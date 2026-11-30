@@ -52,3 +52,8 @@ CLAUDE.md
 
 # deploy packages (scripts/deploy)
 /deploy/
+
+# video
+*.mp4
+# Web encodes of the sign in intro are served from public/, keep them tracked.
+!/public/videos/**/*.mp4

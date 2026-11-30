@@ -1,0 +1,427 @@
+// Sign in intro: full screen brand video, then a layered curtain exit into the sign in form.
+//
+// Exit choreography (phase "outro", times from the moment the video ends or is skipped):
+//   0ms     the video stage lifts away, its picture drifting down inside it (parallax)
+//   120ms   an ember sheet follows it
+//   240ms   a blueprint grid sheet follows, the last layer above the form
+//   420ms+  the form, the card content and the brand panel rise in, staggered
+//   1800ms  the overlay unmounts ($exit_total_ms = SIGNIN_INTRO_EXIT_MS in signin-intro.config.ts)
+//
+// Everything that moves is a transform or opacity, so it stays on the compositor.
+
+// ── Tokens ──────────────────────────────────────────────────────────────────
+
+// Sampled from the video: the first frame (ink), the closing wipe (ember) and its wordmark.
+$ink_color: #091716;
+$ember_color: #e53e2e; // Same as --color-brand-500.
+$ember_deep_color: #c73627;
+
+$ease_curtain: cubic-bezier(0.76, 0, 0.24, 1);
+$ease_reveal: cubic-bezier(0.16, 1, 0.3, 1);
+$ease_soft: cubic-bezier(0.4, 0, 0.2, 1);
+
+$lift_ms: 1000ms;
+$sheet_stagger_ms: 120ms;
+$reveal_start_ms: 420ms;
+$exit_total_ms: 1800ms; // Every reveal below must end before this.
+
+$overlay_z_index: 1000;
+
+// Phone portrait framing: the 16:9 video is scaled past the screen width so the logo stays
+// readable, and letterbox bands above and below take the scene color.
+$portrait_query: "(max-aspect-ratio: 4/5)";
+$portrait_video_width: 170vw;
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+
+@mixin lift($delay: 0ms) {
+  animation: signin-intro-lift $lift_ms $ease_curtain $delay both;
+  will-change: transform;
+}
+
+@mixin reveal($delay, $duration: 800ms, $name: signin-reveal-rise) {
+  animation: $name $duration $ease_reveal $delay both;
+}
+
+// Grid of a printed blueprint, the same drawing as the brand panel (`.auth-shell__blueprint-grid`).
+@mixin blueprint_grid($strong_alpha: 0.07, $fine_alpha: 0.03) {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, $strong_alpha) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, $strong_alpha) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, $fine_alpha) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, $fine_alpha) 1px, transparent 1px);
+  background-size:
+    96px 96px,
+    96px 96px,
+    24px 24px,
+    24px 24px;
+  background-position: center;
+}
+
+// ── Overlay ─────────────────────────────────────────────────────────────────
+
+.signin-intro {
+  position: fixed;
+  inset: 0;
+  z-index: $overlay_z_index;
+  overflow: hidden;
+  // Transparent on purpose: when the layers lift, the form underneath shows through.
+  pointer-events: auto;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.signin-intro__sheet,
+.signin-intro__stage {
+  position: absolute;
+  inset: 0;
+  // Each layer casts a shadow on the next, so the trailing edges read as stacked paper.
+  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.45);
+}
+
+.signin-intro__sheet--blueprint {
+  background-color: $ink_color;
+  @include blueprint_grid;
+
+  // A soft ember glow at the bottom edge, the first thing seen as the sheet lifts.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 45%;
+    background: radial-gradient(ellipse 70% 100% at 50% 100%, rgba($ember_color, 0.22), transparent 70%);
+  }
+}
+
+.signin-intro__sheet--ember {
+  background: linear-gradient(180deg, $ember_color 0%, $ember_deep_color 100%);
+}
+
+// ── Video stage ─────────────────────────────────────────────────────────────
+
+.signin-intro__stage {
+  overflow: hidden;
+  background-color: $ink_color;
+
+  // Letterbox color that follows the video's own wipe to red (only visible in portrait).
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: $ember_color;
+    transform: translate3d(0, 100%, 0);
+    transition: transform 420ms $ease_curtain;
+  }
+}
+
+.signin-intro[data-scene="ember"] .signin-intro__stage::before {
+  transform: translate3d(0, 0, 0);
+}
+
+.signin-intro__frame {
+  position: absolute;
+  inset: 0;
+}
+
+.signin-intro__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  background-color: transparent;
+  pointer-events: none;
+
+  // No player chrome anywhere, including the Safari play badge in Low Power Mode.
+  &::-webkit-media-controls,
+  &::-webkit-media-controls-panel,
+  &::-webkit-media-controls-overlay-play-button,
+  &::-webkit-media-controls-start-playback-button {
+    display: none !important;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
+
+@media #{$portrait_query} {
+  .signin-intro__video {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: $portrait_video_width;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    transform: translate3d(-50%, -50%, 0);
+  }
+}
+
+// Darkens the picture as it leaves, so the eye moves to what comes next.
+.signin-intro__veil {
+  position: absolute;
+  inset: 0;
+  background-color: $ink_color;
+  opacity: 0;
+  pointer-events: none;
+}
+
+// ── Progress line ───────────────────────────────────────────────────────────
+
+.signin-intro__progress {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 2px;
+  background-color: rgba(255, 255, 255, 0.08);
+  opacity: 0;
+  transition: opacity 600ms $ease_soft;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: rgba(255, 255, 255, 0.55);
+    transform: scaleX(var(--signin-intro-progress, 0));
+    transform-origin: left center;
+  }
+}
+
+.signin-intro[data-playing="true"] .signin-intro__progress {
+  opacity: 1;
+}
+
+// ── Skip button ─────────────────────────────────────────────────────────────
+
+.signin-intro__skip {
+  position: absolute;
+  right: max(24px, calc(env(safe-area-inset-right) + 16px));
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px 0 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  cursor: pointer;
+  transition:
+    background-color 200ms $ease_soft,
+    color 200ms $ease_soft,
+    filter 200ms $ease_soft;
+  // Waits a beat, so the opening frames are not interrupted by UI.
+  animation: signin-intro-fade-up 600ms $ease_reveal 1200ms both;
+
+  &:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.18);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+  }
+}
+
+.signin-intro__skip-icon {
+  width: 15px;
+  height: 15px;
+  transition: transform 200ms $ease_soft;
+}
+
+.signin-intro__skip:hover .signin-intro__skip-icon {
+  transform: translate3d(2px, 0, 0);
+}
+
+// ── Exit (phase "outro") ────────────────────────────────────────────────────
+
+.signin-intro[data-phase="outro"] {
+  pointer-events: none;
+
+  .signin-intro__stage {
+    @include lift(0ms);
+  }
+
+  .signin-intro__sheet--ember {
+    @include lift($sheet_stagger_ms);
+  }
+
+  .signin-intro__sheet--blueprint {
+    @include lift($sheet_stagger_ms * 2);
+  }
+
+  .signin-intro__frame {
+    animation: signin-intro-parallax $lift_ms $ease_curtain both;
+  }
+
+  .signin-intro__veil {
+    animation: signin-intro-veil $lift_ms $ease_curtain both;
+  }
+
+  .signin-intro__progress {
+    opacity: 0;
+    transition-duration: 180ms;
+  }
+
+  // Faded with `filter`, not `opacity`: the entrance animation holds `opacity` (fill both),
+  // which would win over a transition, and it may not have run yet on an early skip.
+  .signin-intro__skip {
+    filter: opacity(0);
+    transition-duration: 180ms;
+  }
+}
+
+// ── Sign in page while the intro is on screen ───────────────────────────────
+
+// Lifts the form column (which holds the fixed overlay) above the brand panel and the
+// theme toggle, its `isolation` would otherwise trap the overlay below them.
+.auth-shell:has(.signin-intro) .auth-shell__form-column {
+  z-index: $overlay_z_index;
+}
+
+html:has(.signin-intro[data-phase="intro"]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  // Hidden (not only covered) while the video plays: out of the tab order and screen readers.
+  .auth-shell:has(.signin-intro[data-phase="intro"]) {
+    > .auth-shell__brand-panel,
+    > .auth-shell__form-column > :not(.signin-intro) {
+      visibility: hidden;
+    }
+  }
+
+  // The form rises in as the last sheet uncovers it.
+  .auth-shell:has(.signin-intro[data-phase="outro"]) {
+    > .auth-shell__form-column > :not(.signin-intro) {
+      @include reveal($reveal_start_ms + 100ms, 900ms);
+    }
+
+    .auth-card {
+      @include reveal($reveal_start_ms + 100ms, 1000ms, signin-reveal-card);
+    }
+
+    // Card content, one line after another.
+    @for $index from 1 through 8 {
+      .auth-card__body > :nth-child(#{$index}) {
+        @include reveal($reveal_start_ms + 200ms + $index * 55ms, 700ms);
+      }
+    }
+
+    .auth-shell__blueprint-grid {
+      @include reveal($reveal_start_ms, 1100ms, signin-reveal-grid);
+    }
+
+    @for $index from 1 through 6 {
+      .auth-shell__brand-content > :nth-child(#{$index}) {
+        @include reveal($reveal_start_ms + 100ms + $index * 70ms, 800ms);
+      }
+    }
+
+    .auth-shell__brand-footer {
+      @include reveal($reveal_start_ms + 600ms, 700ms, signin-reveal-fade);
+    }
+  }
+}
+
+// Motion sensitive visitors go straight to the form (the component also skips the video).
+@media (prefers-reduced-motion: reduce) {
+  .signin-intro {
+    display: none;
+  }
+}
+
+// ── Keyframes ───────────────────────────────────────────────────────────────
+
+@keyframes signin-intro-lift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+@keyframes signin-intro-parallax {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(0, 34%, 0) scale(1.06);
+  }
+}
+
+@keyframes signin-intro-veil {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+@keyframes signin-intro-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes signin-reveal-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
+// The card frame settles without blur, a large blurred box would be expensive to paint.
+@keyframes signin-reveal-card {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 36px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes signin-reveal-grid {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes signin-reveal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

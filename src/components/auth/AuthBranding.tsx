@@ -110,7 +110,7 @@ export const AuthBrandPanel: React.FC = () => {
       <div className="absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-brand-500/25 blur-[110px]" />
       <div className="absolute -top-20 -left-16 h-72 w-72 rounded-full bg-sunset-500/15 blur-[110px]" />
 
-      <div className="relative z-1 flex w-full max-w-sm flex-col items-center px-10 text-center">
+      <div className="auth-shell__brand-content relative z-1 flex w-full max-w-sm flex-col items-center px-10 text-center">
         <Link href="/" className="mb-6">
           <LogoTile branding={branding} size="large" />
         </Link>
@@ -137,7 +137,7 @@ export const AuthBrandPanel: React.FC = () => {
         </div>
       </div>
 
-      <div className="absolute bottom-6 flex items-center gap-3 text-white/35">
+      <div className="auth-shell__brand-footer absolute bottom-6 flex items-center gap-3 text-white/35">
         <BlueprintWordmark size={18} name_class_name="text-white/75" />
         <span className="h-3 w-px bg-white/15" aria-hidden="true" />
         <span className="font-mono-accent text-[11px] tracking-[0.1em]">
