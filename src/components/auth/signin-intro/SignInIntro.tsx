@@ -6,7 +6,6 @@ import {
   SIGNIN_INTRO_BAND_SAMPLE_MS,
   SIGNIN_INTRO_COMPACT_ASPECT,
   SIGNIN_INTRO_COMPACT_QUERY,
-  SIGNIN_INTRO_COOKIE,
   SIGNIN_INTRO_EXIT_MS,
   SIGNIN_INTRO_STALL_TIMEOUT_MS,
   SIGNIN_INTRO_WIDE_ASPECT,
@@ -45,18 +44,13 @@ const buildVideoMarkup = (sources: readonly IntroSource[]) =>
     )
     .join("")}</video>`;
 
-const rememberIntroSeen = () => {
-  // Session cookie (no max-age), read by the sign in page on the server.
-  document.cookie = `${SIGNIN_INTRO_COOKIE}=seen; path=/; SameSite=Lax`;
-};
-
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const prefersSavedData = () =>
   (navigator as Navigator & { connection?: NetworkInformationLike }).connection?.saveData === true;
 
 /**
- * Full screen brand intro shown before the sign in form, once per browser session.
+ * Full screen brand intro shown before the sign in form, on every visit.
  *
  * Rendered on the server, so it covers the page from the very first paint and the form never
  * flashes before it. `sources` are the video files found on disk (the page does not render the
@@ -125,8 +119,6 @@ function SignInIntroOverlay({ phase, sources, onFinish }: SignInIntroOverlayProp
     const root = root_ref.current;
     const video = media_ref.current?.querySelector("video");
     if (!root || !video) return;
-
-    rememberIntroSeen();
 
     if (prefersReducedMotion()) {
       onFinish("instant");

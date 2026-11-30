@@ -3,12 +3,6 @@
  * The video files are produced by `scripts/video/encode-signin-intro.sh`.
  */
 
-/** Session cookie set when the intro starts, so it plays once per browser session. */
-export const SIGNIN_INTRO_COOKIE = "blueprint_signin_intro";
-
-/** `/signin?intro=replay` plays the intro again even when the cookie is set (design review, QA). */
-export const SIGNIN_INTRO_REPLAY_PARAM = "replay";
-
 /** Width / height of each framing, see the encode script. */
 export const SIGNIN_INTRO_WIDE_ASPECT = 1920 / 1080;
 export const SIGNIN_INTRO_COMPACT_ASPECT = 1312 / 1080;
