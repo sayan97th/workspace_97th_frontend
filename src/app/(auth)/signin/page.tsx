@@ -2,6 +2,7 @@ import SignInForm from "@/components/auth/SignInForm";
 import { readSearchParam } from "@/components/auth/AuthPrimitives";
 import SignInIntro from "@/components/auth/signin-intro/SignInIntro";
 import { SIGNIN_INTRO_COOKIE, SIGNIN_INTRO_REPLAY_PARAM } from "@/components/auth/signin-intro/signin-intro.config";
+import { getAvailableIntroSources } from "@/components/auth/signin-intro/signin-intro.server";
 import { Metadata } from "next";
 import { cookies } from "next/headers";
 
@@ -28,9 +29,13 @@ export default async function SignIn({ searchParams }: Props) {
   // from a failed Google sign in, where the error message matters more.
   const should_play_intro = is_intro_replay || (!error_code && !cookie_store.has(SIGNIN_INTRO_COOKIE));
 
+  // The videos are not in git, so they can be missing (fresh clone, release built without
+  // them). Without files there is no intro, the form shows right away instead of an error.
+  const intro_sources = should_play_intro ? await getAvailableIntroSources() : [];
+
   return (
     <>
-      {should_play_intro ? <SignInIntro /> : null}
+      {intro_sources.length > 0 ? <SignInIntro sources={intro_sources} /> : null}
       <SignInForm callback_url={readSearchParam(search_params.callbackUrl)} error_code={error_code} />
     </>
   );

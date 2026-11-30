@@ -9,20 +9,39 @@ export const SIGNIN_INTRO_COOKIE = "blueprint_signin_intro";
 /** `/signin?intro=replay` plays the intro again even when the cookie is set (design review, QA). */
 export const SIGNIN_INTRO_REPLAY_PARAM = "replay";
 
-/**
- * Sources in order of preference. The browser takes the first `type` it can decode,
- * so AV1 (about 200 KB) wins wherever it is supported and H.264 (about 500 KB) covers the rest.
- */
-export const SIGNIN_INTRO_SOURCES = [
-  { src: "/videos/signin-intro/blueprint-intro.av1.mp4", type: 'video/mp4; codecs="av01.0.08M.08"' },
-  { src: "/videos/signin-intro/blueprint-intro.h264.mp4", type: 'video/mp4; codecs="avc1.640028"' },
-] as const;
+/** Width / height of each framing, see the encode script. */
+export const SIGNIN_INTRO_WIDE_ASPECT = 1920 / 1080;
+export const SIGNIN_INTRO_COMPACT_ASPECT = 1312 / 1080;
 
 /**
- * Second at which the video wipes from ink to brand red. Phones in portrait show the video
- * letterboxed, and the bands switch color here so they stay part of the frame.
+ * Screens narrower than this (width / height) get the compact framing: phones, iPad, square
+ * windows. It sits halfway (geometric mean) between the two framings, so each screen gets the
+ * one that leaves the least empty space. Keep in sync with `$compact_query` in signin-intro.scss.
  */
-export const SIGNIN_INTRO_EMBER_SCENE_AT = 6.8;
+export const SIGNIN_INTRO_COMPACT_QUERY = "(max-aspect-ratio: 147/100)";
+
+/** One <source> of the intro video. `src` is a path inside public/. */
+export type IntroSource = { src: string; type: string; media?: string };
+
+const AV1_TYPE = 'video/mp4; codecs="av01.0.08M.08"';
+const H264_TYPE = 'video/mp4; codecs="avc1.640028"';
+
+/**
+ * Sources in order of preference. The browser takes the first one whose `media` matches and
+ * whose `type` it can decode: the framing for the screen shape, AV1 (about 200 KB) where
+ * supported and H.264 (about 500 KB) everywhere else. The last one has no conditions, so
+ * something always plays. Files missing on disk are dropped on the server first, see
+ * `getAvailableIntroSources` in signin-intro.server.ts.
+ */
+export const SIGNIN_INTRO_SOURCES: readonly IntroSource[] = [
+  { src: "/videos/signin-intro/blueprint-intro-compact.av1.mp4", type: AV1_TYPE, media: SIGNIN_INTRO_COMPACT_QUERY },
+  { src: "/videos/signin-intro/blueprint-intro-compact.h264.mp4", type: H264_TYPE, media: SIGNIN_INTRO_COMPACT_QUERY },
+  { src: "/videos/signin-intro/blueprint-intro-wide.av1.mp4", type: AV1_TYPE },
+  { src: "/videos/signin-intro/blueprint-intro-wide.h264.mp4", type: H264_TYPE },
+];
+
+/** How often the letterbox bands re-sample the video's edge color. */
+export const SIGNIN_INTRO_BAND_SAMPLE_MS = 80;
 
 /** If playback has not started (or stalls) for this long, the intro gives way to the form. */
 export const SIGNIN_INTRO_STALL_TIMEOUT_MS = 3500;

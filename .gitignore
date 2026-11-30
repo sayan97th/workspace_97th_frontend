@@ -54,6 +54,13 @@ CLAUDE.md
 /deploy/
 
 # video
+# Video files are never committed, they would bloat the repository. The design masters
+# (src/video) and the web encodes (public/videos, built by scripts/video/encode-signin-intro.sh)
+# live only on disk. Without them the sign in page simply skips the intro.
 *.mp4
-# Web encodes of the sign in intro are served from public/, keep them tracked.
-!/public/videos/**/*.mp4
+*.m4v
+*.webm
+*.mov
+*.ogv
+*.avi
+*.mkv

@@ -2,19 +2,29 @@
 # Encodes the sign in intro video for the web.
 #
 # Usage: bash scripts/video/encode-signin-intro.sh [source_video]
-# Default source: src/video/blueprint_login.mp4 (the master export from design, not served).
+# Default source: src/video/blueprint_login.mp4 (the 1920x1080 master from design, not served).
 #
-# Output (served by Next from public/):
-#   public/videos/signin-intro/blueprint-intro.av1.mp4   AV1, first choice (Chrome, Edge, Firefox, Android, Safari on M3/A17+)
-#   public/videos/signin-intro/blueprint-intro.h264.mp4  H.264, universal fallback
+# Videos are git ignored. Run this on any machine that builds a release (scripts/deploy copies
+# public/ from disk), otherwise the sign in page skips the intro and shows the form directly.
 #
-# Both files have no audio track and "faststart" (index at the front), so playback starts
-# before the whole file is downloaded. Keep SIGNIN_INTRO_SOURCES in
-# src/components/auth/signin-intro/signin-intro.config.ts in sync with these names.
+# Two framings, each in two codecs (served by Next from public/videos/signin-intro):
+#   wide     full 16:9 frame, for PC, TV, landscape tablets and phones
+#   compact  1312x1080 center cut that still holds the logo and every pill, for iPhone,
+#            iPad and any narrow or portrait screen (content shows about 1.5x larger)
+#   *.av1.mp4   AV1, first choice (Chrome, Edge, Firefox, Android, Safari on M3/A17+)
+#   *.h264.mp4  H.264, universal fallback (every browser, TV and older iPhone)
+#
+# Files have no audio, BT.709 color tags (so Safari and Chrome render the same colors) and
+# "faststart" (index first, playback starts before the download ends). Keep the names in
+# sync with SIGNIN_INTRO_SOURCES in src/components/auth/signin-intro/signin-intro.config.ts.
 set -euo pipefail
 
 source_video="${1:-src/video/blueprint_login.mp4}"
 output_dir="public/videos/signin-intro"
+
+# Horizontal window of the compact cut. Measured on the master: across the whole video the
+# content stays between x=392 and x=1668, this keeps about 20px of air on each side.
+compact_crop="crop=1312:1080:372:0"
 
 if [ ! -f "$source_video" ]; then
   echo "Source video not found: $source_video" >&2
@@ -24,17 +34,26 @@ fi
 command -v ffmpeg >/dev/null || { echo "ffmpeg is required" >&2; exit 1; }
 mkdir -p "$output_dir"
 
-# AV1: flat motion graphics compress extremely well, about 10x smaller than the master.
-ffmpeg -v error -y -i "$source_video" -an \
-  -c:v libsvtav1 -preset 5 -crf 34 -g 60 -pix_fmt yuv420p \
-  -movflags +faststart \
-  "$output_dir/blueprint-intro.av1.mp4"
+color_tags=(-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv)
 
-# H.264 High@4.0: plays on every browser and device, tuned for flat animation.
-ffmpeg -v error -y -i "$source_video" -an \
-  -c:v libx264 -preset slow -crf 22 -tune animation \
-  -profile:v high -level:v 4.0 -pix_fmt yuv420p -g 60 \
-  -movflags +faststart \
-  "$output_dir/blueprint-intro.h264.mp4"
+encodeAv1() {
+  local filter="$1" output="$2"
+  ffmpeg -v error -y -i "$source_video" -an -vf "$filter" \
+    -c:v libsvtav1 -preset 5 -crf 34 -g 60 -pix_fmt yuv420p "${color_tags[@]}" \
+    -movflags +faststart "$output"
+}
+
+encodeH264() {
+  local filter="$1" output="$2"
+  ffmpeg -v error -y -i "$source_video" -an -vf "$filter" \
+    -c:v libx264 -preset slow -crf 22 -tune animation \
+    -profile:v high -level:v 4.0 -pix_fmt yuv420p -g 60 "${color_tags[@]}" \
+    -movflags +faststart "$output"
+}
+
+encodeAv1 "null" "$output_dir/blueprint-intro-wide.av1.mp4"
+encodeH264 "null" "$output_dir/blueprint-intro-wide.h264.mp4"
+encodeAv1 "$compact_crop" "$output_dir/blueprint-intro-compact.av1.mp4"
+encodeH264 "$compact_crop" "$output_dir/blueprint-intro-compact.h264.mp4"
 
 ls -lh "$output_dir"

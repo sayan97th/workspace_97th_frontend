@@ -27,10 +27,14 @@ $exit_total_ms: 1800ms; // Every reveal below must end before this.
 
 $overlay_z_index: 1000;
 
-// Phone portrait framing: the 16:9 video is scaled past the screen width so the logo stays
-// readable, and letterbox bands above and below take the scene color.
-$portrait_query: "(max-aspect-ratio: 4/5)";
-$portrait_video_width: 170vw;
+// Framing. The video is never cropped: it is fitted whole and the leftover space becomes
+// bands painted with the video's own edge color (sampled live in SignInIntro).
+// Narrow screens get the compact cut (keep in sync with signin-intro.config.ts).
+$wide_aspect: 1.777778; // 1920 x 1080
+$compact_aspect: 1.214815; // 1312 x 1080
+$compact_query: "(max-aspect-ratio: 147/100)";
+// Soft fade where the video meets a band, hides any rounding between video and CSS color.
+$edge_feather: 3%;
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -61,6 +65,11 @@ $portrait_video_width: 170vw;
 // ── Overlay ─────────────────────────────────────────────────────────────────
 
 .signin-intro {
+  // Defaults for the first paint, before the component measures the real video.
+  --signin-intro-aspect: #{$wide_aspect};
+  --signin-intro-band-start: #{$ink_color};
+  --signin-intro-band-end: #{$ink_color};
+
   position: fixed;
   inset: 0;
   z-index: $overlay_z_index;
@@ -68,7 +77,16 @@ $portrait_video_width: 170vw;
   // Transparent on purpose: when the layers lift, the form underneath shows through.
   pointer-events: auto;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  // No pinch, pan or rubber band scroll on phones while the intro plays.
+  touch-action: none;
+  overscroll-behavior: none;
+
+  @media #{$compact_query} {
+    --signin-intro-aspect: #{$compact_aspect};
+  }
 }
 
 .signin-intro__sheet,
@@ -102,37 +120,66 @@ $portrait_video_width: 170vw;
 .signin-intro__stage {
   overflow: hidden;
   background-color: $ink_color;
-
-  // Letterbox color that follows the video's own wipe to red (only visible in portrait).
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-color: $ember_color;
-    transform: translate3d(0, 100%, 0);
-    transition: transform 420ms $ease_curtain;
-  }
 }
 
-.signin-intro[data-scene="ember"] .signin-intro__stage::before {
-  transform: translate3d(0, 0, 0);
-}
-
-.signin-intro__frame {
+.signin-intro__frame,
+.signin-intro__media {
   position: absolute;
   inset: 0;
 }
 
+// The media box is the size reference for the video (container query units below).
+.signin-intro__media {
+  container-type: size;
+}
+
+// ── Letterbox bands ─────────────────────────────────────────────────────────
+
+// The start band (top or left) fills the stage, the end band (bottom or right) covers the
+// second half. The colors follow the video's edges, with a short blend between samples.
+.signin-intro__band {
+  position: absolute;
+  inset: 0;
+  background-color: var(--signin-intro-band-start);
+  transition: background-color 140ms linear;
+}
+
+.signin-intro__band--end {
+  top: 50%;
+  background-color: var(--signin-intro-band-end);
+}
+
+.signin-intro[data-bands="x"] .signin-intro__band--end {
+  top: 0;
+  left: 50%;
+}
+
+.signin-intro[data-bands="none"] .signin-intro__band--end {
+  display: none;
+}
+
+// ── Video ───────────────────────────────────────────────────────────────────
+
+// Always the whole frame, as large as the screen allows, centered.
 .signin-intro__video {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 50%;
+  left: 50%;
   display: block;
-  object-fit: cover;
-  object-position: center;
+  width: min(100vw, calc(100vh * var(--signin-intro-aspect)));
+  height: auto;
+  aspect-ratio: var(--signin-intro-aspect);
+  max-width: none;
+  transform: translate3d(-50%, -50%, 0);
+  // Safety net if a browser picks a framing the CSS did not expect: still never cropped.
+  object-fit: contain;
   background-color: transparent;
   pointer-events: none;
+
+  // Container units follow the real visible area, including the iOS Safari toolbar changes.
+  @supports (width: 1cqw) {
+    width: min(100cqw, calc(100cqh * var(--signin-intro-aspect)));
+  }
 
   // No player chrome anywhere, including the Safari play badge in Low Power Mode.
   &::-webkit-media-controls,
@@ -145,16 +192,17 @@ $portrait_video_width: 170vw;
   }
 }
 
-@media #{$portrait_query} {
-  .signin-intro__video {
-    inset: auto;
-    top: 50%;
-    left: 50%;
-    width: $portrait_video_width;
-    height: auto;
-    aspect-ratio: 16 / 9;
-    transform: translate3d(-50%, -50%, 0);
-  }
+// The edge that meets a band melts into it instead of ending on a hard line.
+.signin-intro[data-bands="y"] .signin-intro__video {
+  $mask: linear-gradient(to bottom, transparent, #000 $edge_feather, #000 100% - $edge_feather, transparent);
+  -webkit-mask-image: $mask;
+  mask-image: $mask;
+}
+
+.signin-intro[data-bands="x"] .signin-intro__video {
+  $mask: linear-gradient(to right, transparent, #000 $edge_feather, #000 100% - $edge_feather, transparent);
+  -webkit-mask-image: $mask;
+  mask-image: $mask;
 }
 
 // Darkens the picture as it leaves, so the eye moves to what comes next.
