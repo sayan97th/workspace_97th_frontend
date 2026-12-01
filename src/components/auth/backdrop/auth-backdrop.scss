@@ -1,0 +1,59 @@
+// Auth backdrop: the brand red stage with the "blueprint" wordmark across the bottom.
+//
+// It reproduces the last frame of the sign in intro video. The wordmark is laid out with the
+// same math the intro uses to fit the video (whole frame, as large as the screen allows), so
+// on 16:9 and wider screens, and on compact screens limited by height, it sits on the exact
+// pixels the video ended on. On taller screens the frame is anchored to the bottom instead of
+// centered, so the letters always rest on the bottom edge.
+
+@use "auth-stage" as *;
+
+.auth-backdrop {
+  --auth-frame-width: #{$wide_frame_width};
+  --auth-frame-center: #{$wide_frame_center};
+
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background-color: $stage_color;
+  pointer-events: none;
+  user-select: none;
+  // The size reference for the wordmark below, like the intro's media box.
+  container-type: size;
+
+  @media #{$compact_query} {
+    --auth-frame-width: #{$compact_frame_width};
+    --auth-frame-center: #{$compact_frame_center};
+  }
+}
+
+.auth-backdrop__wordmark {
+  // Screen pixels per frame unit: the frame fitted whole, like the intro video.
+  --auth-frame-unit: min(calc(100vw / var(--auth-frame-width)), calc(100dvh / #{$frame_height}));
+  // Distance between this bottom anchored frame and the centered video frame of the intro.
+  // Zero whenever the frame fills the height. Used by the intro hand-off in signin-intro.scss.
+  --auth-video-offset: max(0px, calc((100dvh - var(--auth-frame-unit) * #{$frame_height}) / 2));
+
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--auth-frame-unit) * var(--auth-frame-center));
+  display: block;
+  width: calc(var(--auth-frame-unit) * #{$wide_frame_width});
+  height: calc(var(--auth-frame-unit) * #{$frame_height});
+  max-width: none;
+  // The letters bleed past the frame on both sides and below it, as in the video.
+  overflow: visible;
+  fill: $wordmark_color;
+
+  // Container units follow the visible area, including the iOS Safari toolbar changes.
+  @supports (width: 1cqw) {
+    --auth-frame-unit: min(calc(100cqw / var(--auth-frame-width)), calc(100cqh / #{$frame_height}));
+    --auth-video-offset: max(0px, calc((100cqh - var(--auth-frame-unit) * #{$frame_height}) / 2));
+  }
+}
+
+// Overscroll on phones and the page behind a short card show the stage, never white.
+html:has(.auth-backdrop) {
+  background-color: $stage_color;
+}

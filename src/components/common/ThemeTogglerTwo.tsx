@@ -2,14 +2,22 @@
 import { useTheme } from "@/context/ThemeContext";
 import React from "react";
 
-export default function ThemeTogglerTwo() {
+type ThemeTogglerTwoProps = {
+  /** Replaces the default brand colored circle, for pages that need another look. */
+  className?: string;
+};
+
+const default_button_class =
+  "inline-flex size-14 items-center justify-center rounded-full bg-brand-500 text-white transition-colors hover:bg-brand-600";
+
+export default function ThemeTogglerTwo({ className = default_button_class }: ThemeTogglerTwoProps) {
   const { toggleTheme } = useTheme();
   return (
     <button
       type="button"
       onClick={toggleTheme}
       aria-label="Toggle dark mode"
-      className="inline-flex size-14 items-center justify-center rounded-full bg-brand-500 text-white transition-colors hover:bg-brand-600"
+      className={className}
     >
       <svg
         className="hidden dark:block"

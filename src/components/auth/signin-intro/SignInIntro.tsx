@@ -16,12 +16,19 @@ import "./signin-intro.scss";
 
 /**
  * intro: the video plays full screen, the sign in form waits hidden underneath.
- * outro: the video and two sheets lift away while the form rises in (see signin-intro.scss).
+ * outro: the video gives way while the card rises in (see signin-intro.scss).
  * done:  the overlay is gone.
  */
 type IntroPhase = "intro" | "outro" | "done";
 
-type FinishMode = "animated" | "instant";
+/**
+ * handoff: the video ended on its last frame, which is the page behind the card, so the video
+ *          dissolves into the page and only the card arrives.
+ * lift:    skipped or interrupted mid video, the video lifts away and the wordmark rises in.
+ * instant: no animation at all (reduced motion, nothing could load).
+ */
+type FinishMode = "handoff" | "lift" | "instant";
+type ExitMode = Exclude<FinishMode, "instant">;
 
 type NetworkInformationLike = { saveData?: boolean };
 
@@ -59,12 +66,14 @@ const prefersSavedData = () =>
  */
 export default function SignInIntro({ sources }: { sources: readonly IntroSource[] }) {
   const [phase, setPhase] = useState<IntroPhase>("intro");
+  const [exit_mode, setExitMode] = useState<ExitMode>("lift");
   const phase_ref = useRef<IntroPhase>("intro");
 
-  const finishIntro = useCallback((mode: FinishMode = "animated") => {
+  const finishIntro = useCallback((mode: FinishMode = "lift") => {
     if (phase_ref.current !== "intro") return;
     const next_phase: IntroPhase = mode === "instant" ? "done" : "outro";
     phase_ref.current = next_phase;
+    if (mode !== "instant") setExitMode(mode);
     setPhase(next_phase);
   }, []);
 
@@ -99,16 +108,17 @@ export default function SignInIntro({ sources }: { sources: readonly IntroSource
   // Nothing to play: never cover the form (the page already checks, this guards other callers).
   if (phase === "done" || sources.length === 0) return null;
 
-  return <SignInIntroOverlay phase={phase} sources={sources} onFinish={finishIntro} />;
+  return <SignInIntroOverlay phase={phase} exit_mode={exit_mode} sources={sources} onFinish={finishIntro} />;
 }
 
 type SignInIntroOverlayProps = {
   phase: Exclude<IntroPhase, "done">;
+  exit_mode: ExitMode;
   sources: readonly IntroSource[];
   onFinish: (mode?: FinishMode) => void;
 };
 
-function SignInIntroOverlay({ phase, sources, onFinish }: SignInIntroOverlayProps) {
+function SignInIntroOverlay({ phase, exit_mode, sources, onFinish }: SignInIntroOverlayProps) {
   const root_ref = useRef<HTMLDivElement>(null);
   const media_ref = useRef<HTMLDivElement>(null);
   const video_markup = useMemo(() => buildVideoMarkup(sources), [sources]);
@@ -194,7 +204,8 @@ function SignInIntroOverlay({ phase, sources, onFinish }: SignInIntroOverlayProp
       frame_id = window.requestAnimationFrame(syncPlayback);
     };
 
-    const handleEnded = () => onFinish();
+    // The last frame is the page behind the card, so the video can dissolve into it.
+    const handleEnded = () => onFinish("handoff");
 
     // Runtime safety net for a file that existed when the page rendered but cannot be loaded
     // now (deleted since, blocked by a proxy, unsupported codec). <source> errors do not
@@ -202,7 +213,7 @@ function SignInIntroOverlay({ phase, sources, onFinish }: SignInIntroOverlayProp
     // nothing left to try. A video with no usable source at all goes straight to the form.
     const handleSourceError = (event: Event) => {
       if (event.target !== video && event.target !== video.lastElementChild) return;
-      onFinish(video.readyState === HTMLMediaElement.HAVE_NOTHING ? "instant" : "animated");
+      onFinish(video.readyState === HTMLMediaElement.HAVE_NOTHING ? "instant" : "lift");
     };
 
     updateFraming();
@@ -216,9 +227,9 @@ function SignInIntroOverlay({ phase, sources, onFinish }: SignInIntroOverlayProp
     // Every source may have failed before hydration attached the listeners above (the browser
     // starts loading from the server HTML), in which case no error event is coming anymore.
     if (video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE || video.error) {
-      onFinish(video.readyState === HTMLMediaElement.HAVE_NOTHING ? "instant" : "animated");
+      onFinish(video.readyState === HTMLMediaElement.HAVE_NOTHING ? "instant" : "lift");
     } else if (video.ended) {
-      onFinish();
+      onFinish("handoff");
     } else if (!video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
       handlePlaying();
     } else {
@@ -242,11 +253,7 @@ function SignInIntroOverlay({ phase, sources, onFinish }: SignInIntroOverlayProp
   }, [onFinish]);
 
   return (
-    <div ref={root_ref} className="signin-intro" data-phase={phase}>
-      {/* Bottom to top: the sheets trail the video when it lifts away. */}
-      <div className="signin-intro__sheet signin-intro__sheet--blueprint" aria-hidden="true" />
-      <div className="signin-intro__sheet signin-intro__sheet--ember" aria-hidden="true" />
-
+    <div ref={root_ref} className="signin-intro" data-phase={phase} data-exit={phase === "outro" ? exit_mode : undefined}>
       <div className="signin-intro__stage" aria-hidden="true">
         <div className="signin-intro__frame">
           <div className="signin-intro__band signin-intro__band--start" />

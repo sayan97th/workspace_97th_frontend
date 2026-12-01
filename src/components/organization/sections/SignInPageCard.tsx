@@ -5,19 +5,19 @@ import { Field, OrganizationCard, input_class, textarea_class } from "../organiz
 import { FIELD_MAX_LENGTHS } from "../organization-form";
 import type { OrganizationSectionProps } from "./section-props";
 
-/** Welcome copy on the sign in, sign up and invitation pages, next to the organization logo. */
+/** Welcome copy on the sign in card, under its "Welcome back" title. */
 const SignInPageCard: React.FC<OrganizationSectionProps> = ({ draft, field_errors, setField }) => (
   <OrganizationCard
     id="sign_in"
     icon={LogIn}
     title="Sign in page"
-    description="The welcome panel people see before they sign in. It also shows your logo and brand color."
+    description="The welcome copy on the sign in card."
   >
     <div className="grid gap-5">
       <Field
         label="Headline"
         is_optional
-        hint="Leave empty to keep the default headline."
+        hint="Shown under Welcome back. Leave empty to keep the default."
         error={field_errors.login_headline}
         counter={{ length: draft.login_headline.length, max: FIELD_MAX_LENGTHS.login_headline ?? 120 }}
       >
@@ -29,7 +29,7 @@ const SignInPageCard: React.FC<OrganizationSectionProps> = ({ draft, field_error
             onChange={(event) => setField("login_headline", event.target.value)}
             maxLength={FIELD_MAX_LENGTHS.login_headline}
             className={input_class}
-            placeholder="The workspace that keeps your team's content, sprints and clients in sync."
+            placeholder="Sign in to your workspace to pick up where you left off."
           />
         )}
       </Field>

@@ -17,8 +17,6 @@ import {
   AuthFormContainer,
 } from "./AuthPrimitives";
 
-const back_to_sign_in = { href: "/signin", label: "Back to sign in" };
-
 export default function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -46,7 +44,7 @@ export default function ForgotPasswordForm() {
 
   if (isSent) {
     return (
-      <AuthFormContainer back_link={back_to_sign_in}>
+      <AuthFormContainer>
         <AuthCard key="sent">
           <AuthCardHeader
             icon={MailCheck}
@@ -87,7 +85,7 @@ export default function ForgotPasswordForm() {
   }
 
   return (
-    <AuthFormContainer back_link={back_to_sign_in}>
+    <AuthFormContainer>
       <AuthCard key="request">
         <AuthCardHeader
           icon={KeyRound}

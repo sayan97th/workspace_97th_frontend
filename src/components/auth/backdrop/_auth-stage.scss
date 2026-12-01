@@ -1,0 +1,22 @@
+// Shared by the auth backdrop (auth-backdrop.scss) and the sign in intro (signin-intro.scss),
+// so the page behind the card is the exact picture the intro video ends on.
+
+// Decoded from the last frame of both intro encodes (public/videos/signin-intro), not the
+// source file, so they match what the browser paints from the video.
+$stage_color: #e43d2d;
+$wordmark_color: #c53426;
+
+// Video framings, see scripts/video/encode-signin-intro.sh and signin-intro.config.ts.
+// The wordmark is drawn in wide frame units (1920 x 1080). The compact cut starts at x 372,
+// so its center sits at 372 + 1312 / 2 = 1028 wide units.
+$frame_height: 1080;
+$wide_frame_width: 1920;
+$wide_frame_center: 960;
+$compact_frame_width: 1312;
+$compact_frame_center: 1028;
+
+// Screens narrower than this get the compact framing. Keep in sync with
+// SIGNIN_INTRO_COMPACT_QUERY in signin-intro.config.ts.
+$compact_query: "(max-aspect-ratio: 147/100)";
+
+$ease_reveal: cubic-bezier(0.16, 1, 0.3, 1);

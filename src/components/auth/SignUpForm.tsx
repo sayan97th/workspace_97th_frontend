@@ -82,7 +82,7 @@ export default function SignUpForm({ callback_url }: SignUpFormProps) {
   };
 
   return (
-    <AuthFormContainer back_link={{ href: "/", label: "Back to dashboard" }}>
+    <AuthFormContainer>
       <AuthCard>
         <AuthCardHeader title="Create your account" description="Set up your account to start working with your team." />
 

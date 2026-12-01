@@ -14,6 +14,7 @@ import {
   AuthCard,
   AuthCardHeader,
   AuthFieldIcon,
+  AuthFooterLink,
   AuthFormContainer,
   AuthPasswordToggle,
   PasswordMatchHint,
@@ -93,7 +94,7 @@ export default function ResetPasswordForm({ token, initial_email }: Props) {
   }
 
   return (
-    <AuthFormContainer back_link={{ href: "/signin", label: "Back to sign in" }}>
+    <AuthFormContainer>
       <AuthCard key="form">
         <AuthCardHeader
           icon={LockKeyhole}
@@ -188,6 +189,8 @@ export default function ResetPasswordForm({ token, initial_email }: Props) {
             </Button>
           </div>
         </form>
+
+        <AuthFooterLink prompt="Remember your password?" href="/signin" label="Sign in" />
       </AuthCard>
     </AuthFormContainer>
   );

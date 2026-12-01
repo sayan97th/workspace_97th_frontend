@@ -1,33 +1,15 @@
 import React from "react";
 import Link from "next/link";
-import { AlertCircle, Check, ChevronLeft, Eye, EyeOff, Loader2, type LucideIcon, X } from "lucide-react";
+import { AlertCircle, Check, Eye, EyeOff, Loader2, type LucideIcon, X } from "lucide-react";
 import GoogleGlyph from "@/components/integrations/GoogleGlyph";
 
 /** Single value of a page `searchParams` entry, the first one when the key repeats. */
 export const readSearchParam = (value: string | string[] | undefined): string | null =>
   (Array.isArray(value) ? value[0] : value) ?? null;
 
-type AuthFormContainerProps = {
-  back_link?: { href: string; label: string };
-  children: React.ReactNode;
-};
-
-/** Column content of an auth page: optional back link on top, then the vertically centered card. */
-export const AuthFormContainer: React.FC<AuthFormContainerProps> = ({ back_link, children }) => (
-  <>
-    {back_link ? (
-      <div className="auth-shell__content mb-6">
-        <Link
-          href={back_link.href}
-          className="-ml-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm text-gray-500 transition-colors hover:bg-black/[0.04] hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.06] dark:hover:text-white/90"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          {back_link.label}
-        </Link>
-      </div>
-    ) : null}
-    <div className="auth-shell__content auth-shell__content--centered">{children}</div>
-  </>
+/** Page content of an auth page: the card, centered on the brand stage. */
+export const AuthFormContainer: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="auth-shell__content">{children}</div>
 );
 
 export const AuthCard: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = "" }) => (
@@ -47,10 +29,12 @@ type AuthCardHeaderProps = {
   description: React.ReactNode;
   icon?: LucideIcon;
   tone?: keyof typeof badge_tone_classes;
+  /** Optional second line under the description, e.g. the organization's welcome message. */
+  note?: string | null;
 };
 
 /** Card title and supporting copy. With an icon the header is centered under a tinted badge. */
-export const AuthCardHeader: React.FC<AuthCardHeaderProps> = ({ title, description, icon: Icon, tone = "brand" }) => (
+export const AuthCardHeader: React.FC<AuthCardHeaderProps> = ({ title, description, icon: Icon, tone = "brand", note }) => (
   <div className={`mb-7 ${Icon ? "flex flex-col items-center text-center" : ""}`}>
     {Icon ? (
       <span className={`auth-card__badge mb-5 ${badge_tone_classes[tone]}`}>
@@ -59,6 +43,7 @@ export const AuthCardHeader: React.FC<AuthCardHeaderProps> = ({ title, descripti
     ) : null}
     <h1 className="auth-card__title mb-2 text-gray-800 dark:text-white/90">{title}</h1>
     <p className="text-sm leading-relaxed text-gray-500 dark:text-gray-400">{description}</p>
+    {note ? <p className="mt-2 text-xs leading-relaxed text-gray-400 dark:text-gray-500">{note}</p> : null}
   </div>
 );
 

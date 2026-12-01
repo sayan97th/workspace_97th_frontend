@@ -1,127 +1,139 @@
 /* Auth pages (sign in, sign up, password reset, invitations).
-   The shell is a grid with fixed column slots, so the form always sits on the
-   left and the brand panel on the right from the very first paint, whatever
-   order the two finish rendering in. */
+   One centered card on the brand stage (`AuthBackdrop`, see backdrop/auth-backdrop.scss),
+   the picture the sign in intro video ends on. No split layout. */
 
 .auth-shell {
-  --auth-backdrop: var(--color-gray-25);
   --auth-surface: #ffffff;
   --auth-border: rgba(10, 23, 23, 0.08);
-  --auth-dot: rgba(10, 23, 23, 0.09);
-  --auth-glow: color-mix(in srgb, var(--color-brand-500) 9%, transparent);
-  --auth-glow-secondary: color-mix(in srgb, var(--color-sunset-500) 7%, transparent);
+  /* Tinted with the stage red, so the card reads as lifted off the red, not dirtied by gray. */
   --auth-card-shadow:
-    0 1px 2px rgba(10, 23, 23, 0.04),
-    0 18px 40px -18px rgba(10, 23, 23, 0.16);
+    0 1px 2px rgba(92, 16, 8, 0.12),
+    0 12px 24px -12px rgba(92, 16, 8, 0.28),
+    0 40px 80px -32px rgba(92, 16, 8, 0.45);
   --auth-muted: var(--color-gray-500);
 
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
   min-height: 100dvh;
-  background: var(--auth-backdrop);
 }
 
 .dark .auth-shell {
-  --auth-backdrop: var(--color-shell-bg);
   --auth-surface: var(--color-shell-panel);
   --auth-border: var(--color-shell-border);
-  --auth-dot: rgba(255, 255, 255, 0.06);
-  --auth-glow: color-mix(in srgb, var(--color-brand-500) 14%, transparent);
-  --auth-glow-secondary: color-mix(in srgb, var(--color-sunset-500) 8%, transparent);
   --auth-card-shadow:
     0 1px 2px rgba(0, 0, 0, 0.3),
-    0 24px 48px -20px rgba(0, 0, 0, 0.6);
+    0 12px 24px -12px rgba(0, 0, 0, 0.45),
+    0 40px 80px -32px rgba(0, 0, 0, 0.6);
   --auth-muted: var(--color-gray-400);
 }
 
-/* ── Form column ─────────────────────────────────────────────────────────── */
+/* ── Main column ─────────────────────────────────────────────────────────── */
 
-.auth-shell__form-column {
+/* Above the fixed backdrop. Scrolls as a page when the card is taller than the screen
+   (sign up on a phone), while the backdrop stays put. */
+.auth-shell__main {
   position: relative;
-  grid-column: 1;
-  grid-row: 1;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  padding: 24px 16px 40px;
+  min-height: 100dvh;
+  padding:
+    max(24px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
   isolation: isolate;
 }
 
-/* Faint dot grid that fades out toward the edges. */
-.auth-shell__form-column::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image: radial-gradient(var(--auth-dot) 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 75%);
-  pointer-events: none;
+@media (min-width: 640px) {
+  .auth-shell__main {
+    padding: 48px 32px;
+  }
 }
 
-/* Soft brand glow behind the card. */
-.auth-shell__form-column::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(circle at 18% 12%, var(--auth-glow), transparent 42%),
-    radial-gradient(circle at 85% 90%, var(--auth-glow-secondary), transparent 40%);
-  pointer-events: none;
+/* Margin auto centers the card vertically, while a tall card still scrolls from its top
+   instead of being clipped. */
+.auth-shell__content {
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
 }
 
-.auth-shell__brand-panel {
+/* Status screens without a card (Google sign in redirect). */
+.auth-shell__status {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  text-align: center;
+}
+
+.auth-shell__spinner {
+  height: 40px;
+  width: 40px;
+  border-radius: 999px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  animation: auth-spin 800ms linear infinite;
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Theme toggle ────────────────────────────────────────────────────────── */
+
+/* Frosted glass on the red, the same treatment as the intro's Skip button. */
+.auth-shell__theme-toggle {
+  position: fixed;
+  right: max(24px, calc(env(safe-area-inset-right) + 16px));
+  bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px));
+  z-index: 50;
   display: none;
 }
 
 @media (min-width: 640px) {
-  .auth-shell__form-column {
-    padding: 32px 32px 48px;
+  .auth-shell__theme-toggle {
+    display: block;
   }
 }
 
-@media (min-width: 1024px) {
-  .auth-shell {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    height: 100dvh;
-    overflow: hidden;
-  }
-
-  .auth-shell__form-column {
-    height: 100dvh;
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
-
-  .auth-shell__form-column::-webkit-scrollbar {
-    display: none;
-  }
-
-  .auth-shell__brand-panel {
-    grid-column: 2;
-    grid-row: 1;
-    display: flex;
-  }
+.auth-shell__theme-button {
+  display: inline-flex;
+  height: 44px;
+  width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.9);
+  background-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 30px -10px rgba(92, 16, 8, 0.5);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
 }
 
-/* Column content: margin auto centers it vertically while still letting a tall
-   form (sign up) scroll from its top instead of being clipped. */
-.auth-shell__content {
-  width: 100%;
-  max-width: 440px;
-  margin-inline: auto;
+.auth-shell__theme-button:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.24);
 }
 
-.auth-shell__content--centered {
-  margin-block: auto;
+.auth-shell__theme-button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
 }
 
 /* ── Card ────────────────────────────────────────────────────────────────── */
 
 .auth-card {
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--auth-surface);
   box-shadow: var(--auth-card-shadow);
   padding: 24px;
@@ -223,52 +235,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-card__body {
+  .auth-card__body,
+  .auth-shell__spinner {
     animation: none;
   }
-}
-
-/* ── Brand panel drafting grid ───────────────────────────────────────────── */
-
-/* Blueprint paper: a fine 24px grid under a stronger 96px one, fading out toward the
-   edges so the logo and copy stay the focus. */
-.auth-shell__blueprint-grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size:
-    96px 96px,
-    96px 96px,
-    24px 24px,
-    24px 24px;
-  background-position: center;
-  mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 25%, transparent 90%);
-  pointer-events: none;
-}
-
-/* Corner registration marks, the way a printed blueprint is framed. */
-.auth-shell__blueprint-grid::before,
-.auth-shell__blueprint-grid::after {
-  content: "";
-  position: absolute;
-  width: 28px;
-  height: 28px;
-  border-color: rgba(255, 255, 255, 0.22);
-  border-style: solid;
-}
-
-.auth-shell__blueprint-grid::before {
-  top: 28px;
-  left: 28px;
-  border-width: 1px 0 0 1px;
-}
-
-.auth-shell__blueprint-grid::after {
-  right: 28px;
-  bottom: 28px;
-  border-width: 0 1px 1px 0;
 }

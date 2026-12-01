@@ -63,7 +63,7 @@ function GoogleCallbackHandler() {
 
   if (two_factor_challenge) {
     return (
-      <AuthFormContainer back_link={{ href: "/", label: "Back to dashboard" }}>
+      <AuthFormContainer>
         <TwoFactorChallengeCard
           two_factor_token={two_factor_challenge.two_factor_token}
           callback_url={two_factor_challenge.callback_url}
@@ -74,11 +74,9 @@ function GoogleCallbackHandler() {
   }
 
   return (
-    <div className="flex flex-col flex-1 items-center justify-center w-full">
-      <div className="text-center">
-        <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-        <p className="text-sm text-gray-500 dark:text-gray-400">Completing sign in with Google...</p>
-      </div>
+    <div className="auth-shell__status" role="status">
+      <span className="auth-shell__spinner" aria-hidden="true" />
+      <p>Completing sign in with Google…</p>
     </div>
   );
 }

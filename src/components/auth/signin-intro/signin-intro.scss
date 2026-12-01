@@ -1,28 +1,39 @@
-// Sign in intro: full screen brand video, then a layered curtain exit into the sign in form.
+// Sign in intro: full screen brand video, then a hand-off into the sign in card.
 //
-// Exit choreography (phase "outro", times from the moment the video ends or is skipped):
+// The video ends on the brand red with the "blueprint" wordmark, and the auth backdrop behind
+// the card (backdrop/auth-backdrop.scss) is that same picture. Two exits (data-exit):
+//
+// handoff, the video played to the end:
+//   0ms     the video dissolves into the identical page, the wordmark settles to the bottom
+//           edge where the screen is taller than the video (on other screens it does not move)
+//   200ms+  the card and its content rise in, staggered
+//
+// lift, skipped or interrupted mid video:
 //   0ms     the video stage lifts away, its picture drifting down inside it (parallax)
-//   120ms   an ember sheet follows it
-//   240ms   a blueprint grid sheet follows, the last layer above the form
-//   420ms+  the form, the card content and the brand panel rise in, staggered
-//   1800ms  the overlay unmounts ($exit_total_ms = SIGNIN_INTRO_EXIT_MS in signin-intro.config.ts)
+//   300ms   the wordmark rises into place from below the screen
+//   420ms+  the card and its content rise in, staggered
+//
+// 1800ms   the overlay unmounts ($exit_total_ms = SIGNIN_INTRO_EXIT_MS in signin-intro.config.ts)
 //
 // Everything that moves is a transform or opacity, so it stays on the compositor.
 
+@use "../backdrop/auth-stage" as stage;
+
 // ── Tokens ──────────────────────────────────────────────────────────────────
 
-// Sampled from the video: the first frame (ink), the closing wipe (ember) and its wordmark.
+// Sampled from the video's first frame.
 $ink_color: #091716;
-$ember_color: #e53e2e; // Same as --color-brand-500.
-$ember_deep_color: #c73627;
 
 $ease_curtain: cubic-bezier(0.76, 0, 0.24, 1);
-$ease_reveal: cubic-bezier(0.16, 1, 0.3, 1);
+$ease_reveal: stage.$ease_reveal;
 $ease_soft: cubic-bezier(0.4, 0, 0.2, 1);
 
 $lift_ms: 1000ms;
-$sheet_stagger_ms: 120ms;
-$reveal_start_ms: 420ms;
+$dissolve_ms: 700ms;
+$wordmark_ms: 1100ms;
+$lift_wordmark_delay_ms: 300ms;
+$lift_reveal_start_ms: 420ms;
+$handoff_reveal_start_ms: 100ms;
 $exit_total_ms: 1800ms; // Every reveal below must end before this.
 
 $overlay_z_index: 1000;
@@ -32,34 +43,36 @@ $overlay_z_index: 1000;
 // Narrow screens get the compact cut (keep in sync with signin-intro.config.ts).
 $wide_aspect: 1.777778; // 1920 x 1080
 $compact_aspect: 1.214815; // 1312 x 1080
-$compact_query: "(max-aspect-ratio: 147/100)";
+$compact_query: stage.$compact_query;
 // Soft fade where the video meets a band, hides any rounding between video and CSS color.
 $edge_feather: 3%;
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
-@mixin lift($delay: 0ms) {
-  animation: signin-intro-lift $lift_ms $ease_curtain $delay both;
-  will-change: transform;
-}
-
 @mixin reveal($delay, $duration: 800ms, $name: signin-reveal-rise) {
   animation: $name $duration $ease_reveal $delay both;
 }
 
-// Grid of a printed blueprint, the same drawing as the brand panel (`.auth-shell__blueprint-grid`).
-@mixin blueprint_grid($strong_alpha: 0.07, $fine_alpha: 0.03) {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, $strong_alpha) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, $strong_alpha) 1px, transparent 1px),
-    linear-gradient(rgba(255, 255, 255, $fine_alpha) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, $fine_alpha) 1px, transparent 1px);
-  background-size:
-    96px 96px,
-    96px 96px,
-    24px 24px,
-    24px 24px;
-  background-position: center;
+// The card and its content rising in, from $start.
+@mixin card_reveal($start) {
+  > .auth-shell__main > :not(.signin-intro) {
+    @include reveal($start + 100ms, 900ms);
+  }
+
+  .auth-card {
+    @include reveal($start + 100ms, 1000ms, signin-reveal-card);
+  }
+
+  // Card content, one line after another.
+  @for $index from 1 through 8 {
+    .auth-card__body > :nth-child(#{$index}) {
+      @include reveal($start + 200ms + $index * 55ms, 700ms);
+    }
+  }
+
+  > .auth-shell__theme-toggle {
+    @include reveal($start + 600ms, 700ms, signin-reveal-fade);
+  }
 }
 
 // ── Overlay ─────────────────────────────────────────────────────────────────
@@ -89,30 +102,11 @@ $edge_feather: 3%;
   }
 }
 
-.signin-intro__sheet,
 .signin-intro__stage {
   position: absolute;
   inset: 0;
-  // Each layer casts a shadow on the next, so the trailing edges read as stacked paper.
+  // Casts a shadow on the page while it lifts away.
   box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.45);
-}
-
-.signin-intro__sheet--blueprint {
-  background-color: $ink_color;
-  @include blueprint_grid;
-
-  // A soft ember glow at the bottom edge, the first thing seen as the sheet lifts.
-  &::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 45%;
-    background: radial-gradient(ellipse 70% 100% at 50% 100%, rgba($ember_color, 0.22), transparent 70%);
-  }
-}
-
-.signin-intro__sheet--ember {
-  background: linear-gradient(180deg, $ember_color 0%, $ember_deep_color 100%);
 }
 
 // ── Video stage ─────────────────────────────────────────────────────────────
@@ -295,26 +289,6 @@ $edge_feather: 3%;
 .signin-intro[data-phase="outro"] {
   pointer-events: none;
 
-  .signin-intro__stage {
-    @include lift(0ms);
-  }
-
-  .signin-intro__sheet--ember {
-    @include lift($sheet_stagger_ms);
-  }
-
-  .signin-intro__sheet--blueprint {
-    @include lift($sheet_stagger_ms * 2);
-  }
-
-  .signin-intro__frame {
-    animation: signin-intro-parallax $lift_ms $ease_curtain both;
-  }
-
-  .signin-intro__veil {
-    animation: signin-intro-veil $lift_ms $ease_curtain both;
-  }
-
   .signin-intro__progress {
     opacity: 0;
     transition-duration: 180ms;
@@ -328,11 +302,32 @@ $edge_feather: 3%;
   }
 }
 
+.signin-intro[data-exit="lift"] {
+  .signin-intro__stage {
+    animation: signin-intro-lift $lift_ms $ease_curtain both;
+    will-change: transform;
+  }
+
+  .signin-intro__frame {
+    animation: signin-intro-parallax $lift_ms $ease_curtain both;
+  }
+
+  .signin-intro__veil {
+    animation: signin-intro-veil $lift_ms $ease_curtain both;
+  }
+}
+
+// The last frame and the page are the same picture, so a plain dissolve is invisible except
+// where the backdrop is laid out differently (wider or taller screens than the video).
+.signin-intro[data-exit="handoff"] .signin-intro__stage {
+  animation: signin-intro-dissolve $dissolve_ms $ease_soft both;
+}
+
 // ── Sign in page while the intro is on screen ───────────────────────────────
 
-// Lifts the form column (which holds the fixed overlay) above the brand panel and the
-// theme toggle, its `isolation` would otherwise trap the overlay below them.
-.auth-shell:has(.signin-intro) .auth-shell__form-column {
+// Lifts the page content (which holds the fixed overlay) above the theme toggle, its
+// `isolation` would otherwise trap the overlay below it.
+.auth-shell:has(.signin-intro) > .auth-shell__main {
   z-index: $overlay_z_index;
 }
 
@@ -343,41 +338,26 @@ html:has(.signin-intro[data-phase="intro"]) {
 @media (prefers-reduced-motion: no-preference) {
   // Hidden (not only covered) while the video plays: out of the tab order and screen readers.
   .auth-shell:has(.signin-intro[data-phase="intro"]) {
-    > .auth-shell__brand-panel,
-    > .auth-shell__form-column > :not(.signin-intro) {
+    > .auth-shell__main > :not(.signin-intro),
+    > .auth-shell__theme-toggle {
       visibility: hidden;
     }
   }
 
-  // The form rises in as the last sheet uncovers it.
-  .auth-shell:has(.signin-intro[data-phase="outro"]) {
-    > .auth-shell__form-column > :not(.signin-intro) {
-      @include reveal($reveal_start_ms + 100ms, 900ms);
-    }
+  .auth-shell:has(.signin-intro[data-exit="handoff"]) {
+    @include card_reveal($handoff_reveal_start_ms);
 
-    .auth-card {
-      @include reveal($reveal_start_ms + 100ms, 1000ms, signin-reveal-card);
+    // Starts where the centered video drew it, then rests on the bottom edge.
+    .auth-backdrop__wordmark {
+      animation: signin-wordmark-settle $wordmark_ms $ease_reveal both;
     }
+  }
 
-    // Card content, one line after another.
-    @for $index from 1 through 8 {
-      .auth-card__body > :nth-child(#{$index}) {
-        @include reveal($reveal_start_ms + 200ms + $index * 55ms, 700ms);
-      }
-    }
+  .auth-shell:has(.signin-intro[data-exit="lift"]) {
+    @include card_reveal($lift_reveal_start_ms);
 
-    .auth-shell__blueprint-grid {
-      @include reveal($reveal_start_ms, 1100ms, signin-reveal-grid);
-    }
-
-    @for $index from 1 through 6 {
-      .auth-shell__brand-content > :nth-child(#{$index}) {
-        @include reveal($reveal_start_ms + 100ms + $index * 70ms, 800ms);
-      }
-    }
-
-    .auth-shell__brand-footer {
-      @include reveal($reveal_start_ms + 600ms, 700ms, signin-reveal-fade);
+    .auth-backdrop__wordmark {
+      @include reveal($lift_wordmark_delay_ms, $wordmark_ms, signin-wordmark-rise);
     }
   }
 }
@@ -454,14 +434,31 @@ html:has(.signin-intro[data-phase="intro"]) {
   }
 }
 
-@keyframes signin-reveal-grid {
+@keyframes signin-intro-dissolve {
   from {
-    opacity: 0;
-    transform: scale(1.08);
+    opacity: 1;
   }
   to {
-    opacity: 1;
-    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes signin-wordmark-settle {
+  from {
+    transform: translate3d(0, calc(-1 * var(--auth-video-offset, 0px)), 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+// Fully below the screen at the start: the visible letters are under a third of the frame.
+@keyframes signin-wordmark-rise {
+  from {
+    transform: translate3d(0, 36%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
   }
 }
 

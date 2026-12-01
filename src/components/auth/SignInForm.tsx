@@ -21,6 +21,7 @@ import {
   AuthPasswordToggle,
   GoogleAuthButton,
 } from "./AuthPrimitives";
+import { useSignInBranding } from "./AuthBranding";
 import TwoFactorChallengeCard from "./TwoFactorChallengeCard";
 
 // ── Main Component ────────────────────────────────────────────────────────────
@@ -36,6 +37,8 @@ const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
   account_disabled: "Your account has been disabled. Please contact support.",
 };
 
+const DEFAULT_SIGN_IN_DESCRIPTION = "Sign in to your workspace to pick up where you left off.";
+
 type SignInFormProps = {
   /** `callbackUrl` search param, where to go after a successful sign in. */
   callback_url: string | null;
@@ -45,6 +48,8 @@ type SignInFormProps = {
 
 export default function SignInForm({ callback_url, error_code }: SignInFormProps) {
   const { login } = useAuth();
+  // Sign in copy set in Administration > Organization > Sign in page.
+  const branding = useSignInBranding();
 
   // ── Credentials step state ───────────────────────────────────────────────
   const [view, setView] = useState<View>("credentials");
@@ -108,11 +113,15 @@ export default function SignInForm({ callback_url, error_code }: SignInFormProps
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <AuthFormContainer back_link={{ href: "/", label: "Back to dashboard" }}>
+    <AuthFormContainer>
       {/* ── Credentials step ─────────────────────────────────────────────── */}
       {view === "credentials" && (
         <AuthCard key="credentials">
-          <AuthCardHeader title="Welcome back" description="Sign in to your workspace to pick up where you left off." />
+          <AuthCardHeader
+            title="Welcome back"
+            description={branding?.login_headline || DEFAULT_SIGN_IN_DESCRIPTION}
+            note={branding?.login_message}
+          />
 
           <GoogleAuthButton label="Sign in with Google" onClick={handleGoogleSignIn} is_loading={isGoogleLoading} />
 
