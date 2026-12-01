@@ -26,6 +26,12 @@ output_dir="public/videos/signin-intro"
 # content stays between x=392 and x=1668, this keeps about 20px of air on each side.
 compact_crop="crop=1312:1080:372:0"
 
+# Length of the served intro, in seconds (client request: no longer than 7s). The master's
+# animation ends at 6.94s on the red page frame, the rest is that frame held still, so the cut
+# loses nothing and still ends on the frame the sign in page hands off to.
+# Keep in sync with SIGNIN_INTRO_MAX_DURATION_S in signin-intro.config.ts.
+intro_duration_s="7"
+
 if [ ! -f "$source_video" ]; then
   echo "Source video not found: $source_video" >&2
   exit 1
@@ -38,14 +44,14 @@ color_tags=(-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_ran
 
 encodeAv1() {
   local filter="$1" output="$2"
-  ffmpeg -v error -y -i "$source_video" -an -vf "$filter" \
+  ffmpeg -v error -y -i "$source_video" -t "$intro_duration_s" -an -vf "$filter" \
     -c:v libsvtav1 -preset 5 -crf 34 -g 60 -pix_fmt yuv420p "${color_tags[@]}" \
     -movflags +faststart "$output"
 }
 
 encodeH264() {
   local filter="$1" output="$2"
-  ffmpeg -v error -y -i "$source_video" -an -vf "$filter" \
+  ffmpeg -v error -y -i "$source_video" -t "$intro_duration_s" -an -vf "$filter" \
     -c:v libx264 -preset slow -crf 22 -tune animation \
     -profile:v high -level:v 4.0 -pix_fmt yuv420p -g 60 "${color_tags[@]}" \
     -movflags +faststart "$output"

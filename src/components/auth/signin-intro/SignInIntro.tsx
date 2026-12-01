@@ -7,6 +7,7 @@ import {
   SIGNIN_INTRO_COMPACT_ASPECT,
   SIGNIN_INTRO_COMPACT_QUERY,
   SIGNIN_INTRO_EXIT_MS,
+  SIGNIN_INTRO_MAX_DURATION_S,
   SIGNIN_INTRO_STALL_TIMEOUT_MS,
   SIGNIN_INTRO_WIDE_ASPECT,
   type IntroSource,
@@ -180,9 +181,12 @@ function SignInIntroOverlay({ phase, exit_mode, sources, onFinish }: SignInIntro
     };
 
     // Runs until the overlay unmounts, so the bands keep matching while the video lifts away.
+    // Also caps the intro length: past the limit the frame is already the red page, so it
+    // hands off exactly as if the video had ended (onFinish ignores repeat calls).
     const syncPlayback = (now: number) => {
-      if (video.duration > 0) {
-        root.style.setProperty("--signin-intro-progress", String(Math.min(video.currentTime / video.duration, 1)));
+      if (video.currentTime >= SIGNIN_INTRO_MAX_DURATION_S) {
+        video.pause();
+        onFinish("handoff");
       }
       paintBands(now);
       frame_id = window.requestAnimationFrame(syncPlayback);
@@ -199,7 +203,6 @@ function SignInIntroOverlay({ phase, exit_mode, sources, onFinish }: SignInIntro
 
     const handlePlaying = () => {
       window.clearTimeout(stall_timer);
-      root.dataset.playing = "true";
       window.cancelAnimationFrame(frame_id);
       frame_id = window.requestAnimationFrame(syncPlayback);
     };
@@ -267,8 +270,6 @@ function SignInIntroOverlay({ phase, exit_mode, sources, onFinish }: SignInIntro
         </div>
         <div className="signin-intro__veil" />
       </div>
-
-      <div className="signin-intro__progress" aria-hidden="true" />
 
       <button
         type="button"

@@ -34,6 +34,14 @@ export const SIGNIN_INTRO_SOURCES: readonly IntroSource[] = [
   { src: "/videos/signin-intro/blueprint-intro-wide.h264.mp4", type: H264_TYPE },
 ];
 
+/**
+ * Longest the intro may play, in seconds (client request 2026-11-30). The animation in the
+ * master ends at 6.94s on the red page frame, so the encode script cuts the files here
+ * (`intro_duration_s`) and the player hands off at this point even if an older, longer file is
+ * still on disk. Keep in sync with `intro_duration_s` in scripts/video/encode-signin-intro.sh.
+ */
+export const SIGNIN_INTRO_MAX_DURATION_S = 7;
+
 /** How often the letterbox bands re-sample the video's edge color. */
 export const SIGNIN_INTRO_BAND_SAMPLE_MS = 80;
 
