@@ -788,6 +788,7 @@ export function useBoardDiscussionDrawer(config: BoardDiscussionDrawerConfig): B
       updateSchedule: (comment_id, scheduled_at) => boardDiscussionService.updateSchedule(board_id, comment_id, scheduled_at),
       cancelScheduled: (comment_id) => boardDiscussionService.deleteComment(board_id, comment_id),
       toggleBookmark: (comment_id) => boardDiscussionService.toggleBookmark(board_id, comment_id),
+      toggleMentionsOnly: (comment_id) => boardDiscussionService.toggleMentionsOnly(board_id, comment_id),
       toggleResolve: (comment_id) => boardDiscussionService.toggleResolve(board_id, comment_id),
     },
     onError: setCommentsError,

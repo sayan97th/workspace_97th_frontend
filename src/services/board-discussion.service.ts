@@ -152,6 +152,12 @@ export const boardDiscussionService = {
     return response.comment;
   },
 
+  /** POST /api/boards/{board_id}/comments/{comment_id}/mentions-only, toggles "Notify me only when mentioned" on an update. */
+  async toggleMentionsOnly(board_id: number, comment_id: number): Promise<BoardDiscussionCommentDto> {
+    const response = await apiClient.post<{ comment: BoardDiscussionCommentDto }>(`/api/boards/${board_id}/comments/${comment_id}/mentions-only`);
+    return response.comment;
+  },
+
   /** GET /api/boards/{board_id}/comments/scheduled, the viewer's own updates and replies still waiting to be sent, soonest first. */
   async listScheduled(board_id: number): Promise<BoardDiscussionCommentDto[]> {
     const response = await apiClient.get<{ data: BoardDiscussionCommentDto[] }>(`/api/boards/${board_id}/comments/scheduled`);

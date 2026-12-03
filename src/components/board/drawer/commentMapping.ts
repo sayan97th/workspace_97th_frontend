@@ -123,6 +123,7 @@ export const mapSeenByDto = (person: BoardItemCommentSeenByDto): DrawerSeenBy =>
 export const mapCommentDtoToDrawerComment = (dto: BoardItemCommentDto): DrawerComment => ({
   ...mapCommentDtoToDrawerReply(dto),
   seen: dto.seen_by_me,
+  mentions_only_by_me: dto.mentions_only_by_me ?? false,
   seen_by: dto.seen_by.map(mapSeenByDto),
   pinned: dto.pinned,
   is_resolved: dto.is_resolved,

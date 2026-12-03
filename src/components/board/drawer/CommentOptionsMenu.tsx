@@ -1,17 +1,19 @@
 "use client";
-import React, { useRef, useState } from "react";
-import AnchoredMenu, { type AnchoredMenuItem } from "@/components/ui/dropdown/AnchoredMenu";
+import React, { useState } from "react";
+import ActionMenu, { type ActionMenuItem, type ActionMenuSection } from "@/components/ui/dropdown/ActionMenu";
 import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
 import { EditPencilIcon } from "@/icons/board-icons";
 import { DeleteIcon, MoreDotsIcon } from "@/icons/workspace-icons";
 
 export type CommentOptionsMenuProps = {
-  /** Author-only. Omit (with `onDelete`) for someone else's comment, and the menu keeps only `extra_items`. */
+  /** Author-only. Omit (with `onDelete`) for someone else's comment, and the menu keeps only the other rows. */
   onEdit?: () => void;
   onDelete?: () => void;
-  /** Actions anyone can take on a comment, such as copying its link or quoting it, listed above Edit and Delete. */
-  extra_items?: AnchoredMenuItem[];
-  /** Only used for the trigger's aria-label and the delete confirm dialog's copy. */
+  /** Rows that sit with "Edit" in the first group, such as "Notify me only when mentioned" and "Mark as seen". */
+  leading_items?: ActionMenuItem[];
+  /** Groups between the first group and "Delete", each split off by a divider, such as pin and bookmark, then copy link and quote. */
+  sections?: ActionMenuSection[];
+  /** Names the rows ("Edit update", "Delete reply"), the trigger's aria-label and the delete confirm dialog's copy. */
   kind?: "comment" | "reply";
   /** Ask before deleting. Turned off where the drawer offers an "Undo" toast afterwards, which is the friendlier safety net. Defaults to true. */
   confirm_delete?: boolean;
@@ -20,70 +22,79 @@ export type CommentOptionsMenuProps = {
   icon_size?: number;
 };
 
-const TRIGGER_CLASS_NAME =
-  "update-card__tool flex-none";
+const TRIGGER_CLASS_NAME = "update-card__tool flex-none";
+const MENU_WIDTH = 248;
 
 /**
- * "…" options menu for a comment or reply: Edit and Delete for its author, plus
- * whatever `extra_items` the drawer offers everyone, built on the same {@link AnchoredMenu} primitive as {@link TeamOptionsButton}.
- * Shared by every drawer flavor (`CommentThread`'s full Updates tab and
- * Kanban's compact comment list) the same way `CommentAttachmentChip`
- * already is, so the menu + confirm-before-delete behavior only lives here.
+ * "…" options menu for an update or reply, in monday's grouped layout:
+ * Edit and the viewer's own settings first, then the groups the caller
+ * passes, then Delete on its own at the bottom. Built on {@link ActionMenu},
+ * so it shares the board's menu look, keyboard support and divider style.
  */
 const CommentOptionsMenu: React.FC<CommentOptionsMenuProps> = ({
   onEdit,
   onDelete,
-  extra_items = [],
+  leading_items = [],
+  sections = [],
   kind = "comment",
   confirm_delete = true,
   class_name,
   style,
   icon_size = 15,
 }) => {
-  const [is_menu_open, setIsMenuOpen] = useState(false);
+  const [anchor_el, setAnchorEl] = useState<HTMLButtonElement | null>(null);
   const [is_confirm_open, setIsConfirmOpen] = useState(false);
-  const button_ref = useRef<HTMLButtonElement>(null);
+  const noun = kind === "reply" ? "reply" : "update";
 
-  const items: AnchoredMenuItem[] = [
-    ...extra_items,
-    ...(onEdit ? [{ key: "edit", label: "Edit", icon: <EditPencilIcon size={14} />, onClick: onEdit }] : []),
-    ...(onDelete
-      ? [{ key: "delete", label: "Delete", icon: <DeleteIcon size={14} />, onClick: () => (confirm_delete ? setIsConfirmOpen(true) : onDelete()), danger: true }]
-      : []),
+  const first_items: ActionMenuItem[] = [
+    ...(onEdit ? [{ key: "edit", label: `Edit ${noun}`, icon: <EditPencilIcon size={15} />, onClick: onEdit }] : []),
+    ...leading_items,
   ];
+  const delete_items: ActionMenuItem[] = onDelete
+    ? [{ key: "delete", label: `Delete ${noun}`, icon: <DeleteIcon size={15} />, onClick: () => (confirm_delete ? setIsConfirmOpen(true) : onDelete()), danger: true }]
+    : [];
 
-  if (items.length === 0) return null;
+  const menu_sections = [
+    { key: "first", items: first_items },
+    ...sections,
+    { key: "delete", items: delete_items },
+  ].filter((section) => section.items.length > 0);
+
+  if (menu_sections.length === 0) return null;
 
   return (
     <>
       <button
-        ref={button_ref}
         type="button"
-        onClick={() => setIsMenuOpen((open) => !open)}
-        aria-label={`${kind === "reply" ? "Reply" : "Comment"} options`}
+        onClick={(event) => {
+          const trigger = event.currentTarget;
+          setAnchorEl((current) => (current ? null : trigger));
+        }}
+        aria-label={`${kind === "reply" ? "Reply" : "Update"} options`}
         aria-haspopup="menu"
-        aria-expanded={is_menu_open}
+        aria-expanded={anchor_el !== null}
         style={style}
         className={class_name ?? TRIGGER_CLASS_NAME}
       >
         <MoreDotsIcon size={icon_size} />
       </button>
 
-      <AnchoredMenu
-        anchor_el={button_ref.current}
-        is_open={is_menu_open}
-        onClose={() => setIsMenuOpen(false)}
-        items={items}
-        width={190}
+      <ActionMenu
+        anchor_el={anchor_el}
+        is_open={anchor_el !== null}
+        onClose={() => setAnchorEl(null)}
+        sections={menu_sections}
+        aria_label={`${kind === "reply" ? "Reply" : "Update"} options`}
+        width={MENU_WIDTH}
         align="end"
       />
 
       <ConfirmActionModal
         is_open={is_confirm_open}
-        title={kind === "reply" ? "Delete reply" : "Delete comment"}
-        description={`Are you sure you want to delete this ${kind}? This can't be undone.`}
+        title={`Delete ${noun}`}
+        description={`Are you sure you want to delete this ${noun}? This can't be undone.`}
         confirm_label="Delete"
-        danger
+        variant="danger"
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={() => onDelete?.()}
       />

@@ -58,6 +58,27 @@ html.dark {
   top: -4px;
 }
 
+/* Beside a menu row (`MenuRowTooltip`): left aligned text, arrow on the side facing the row. */
+.portal-tooltip--side {
+  max-width: 280px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.portal-tooltip--side::after {
+  top: 50%;
+  left: auto;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.portal-tooltip--side[data-placement="left"]::after {
+  right: -4px;
+}
+
+.portal-tooltip--side[data-placement="right"]::after {
+  left: -4px;
+}
+
 @keyframes portal-tooltip-in {
   from {
     opacity: 0;

@@ -6,10 +6,10 @@ import PersonAvatar from "../PersonAvatar";
 import DeactivatedBadge from "../DeactivatedBadge";
 import { getDeactivatedClass } from "@/lib/deactivated-user";
 import PersonHoverCard from "@/components/people/PersonHoverCard";
-import type { AnchoredMenuItem } from "@/components/ui/dropdown/AnchoredMenu";
+import type { ActionMenuItem, ActionMenuSection } from "@/components/ui/dropdown/ActionMenu";
 import { PinIcon } from "@/icons/board-icons";
 import { QuoteIcon, ReactSmileyIcon, ReplyIcon, SeenIcon, ViewsIcon } from "@/icons/drawer-icons";
-import { BookmarkIcon, LinkIcon } from "@/icons/workspace-icons";
+import { BellIcon, BookmarkIcon, LinkIcon } from "@/icons/workspace-icons";
 import CommentMediaAttachments from "./media/CommentMediaAttachments";
 import { useCommentCollaborationContext } from "./CommentCollaborationContext";
 import { markdownToPlainText } from "./commentFilters";
@@ -187,7 +187,7 @@ type ReplyRowProps = {
   onToggleReaction: (emoji: string) => void;
   onLoadRevisions?: () => Promise<DrawerCommentRevision[]>;
   /** Copy link and quote, offered to everyone next to the author's own Edit and Delete. */
-  extra_menu_items?: AnchoredMenuItem[];
+  menu_sections?: ActionMenuSection[];
   onToggleBookmark?: () => void;
   /** A deep link points at this reply, so it is outlined for a few seconds. */
   is_highlighted?: boolean;
@@ -217,7 +217,7 @@ const ReplyRow: React.FC<ReplyRowProps> = ({
   onCloseReactionPalette,
   onToggleReaction,
   onLoadRevisions,
-  extra_menu_items,
+  menu_sections,
   onToggleBookmark,
   is_highlighted = false,
   has_undo = false,
@@ -242,7 +242,7 @@ const ReplyRow: React.FC<ReplyRowProps> = ({
         <CommentOptionsMenu
           onEdit={reply.author.id === current_user.id ? onStartEditing : undefined}
           onDelete={reply.author.id === current_user.id ? onDelete : undefined}
-          extra_items={extra_menu_items}
+          sections={menu_sections}
           kind="reply"
           confirm_delete={!has_undo}
         />
@@ -379,27 +379,29 @@ const CommentThread: React.FC<CommentThreadProps> = ({
     requestAnimationFrame(() => reply_composer_ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
   };
 
-  // Copy link and quote for a comment (or one of its replies), offered to everyone.
-  const buildExtraItems = (reply_id?: string): AnchoredMenuItem[] =>
-    collaboration
-      ? [
-          {
-            key: "copy-link",
-            label: collaboration.copied_link_id === (reply_id ?? comment.id) ? "Link copied" : "Copy link",
-            icon: <LinkIcon size={14} />,
-            onClick: () => void collaboration.copyCommentLink(comment.id, reply_id),
-          },
-          {
-            key: "quote",
-            label: "Quote in reply",
-            icon: <QuoteIcon size={14} />,
-            onClick: () => {
-              collaboration.quoteComment(comment.id, reply_id);
-              requestAnimationFrame(() => reply_composer_ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
-            },
-          },
-        ]
-      : [];
+  // Copy link and quote for an update (or one of its replies), offered to everyone.
+  const buildShareItems = (reply_id?: string): ActionMenuItem[] => {
+    if (!collaboration) return [];
+    const noun = reply_id ? "reply" : "update";
+    return [
+      {
+        key: "copy-link",
+        label: collaboration.copied_link_id === (reply_id ?? comment.id) ? "Link copied" : `Copy link to ${noun}`,
+        icon: <LinkIcon size={15} />,
+        onClick: () => void collaboration.copyCommentLink(comment.id, reply_id),
+        keep_open: true,
+      },
+      {
+        key: "quote",
+        label: "Quote in reply",
+        icon: <QuoteIcon size={15} />,
+        onClick: () => {
+          collaboration.quoteComment(comment.id, reply_id);
+          requestAnimationFrame(() => reply_composer_ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+        },
+      },
+    ];
+  };
 
   // A deep link to this comment, or one of its replies, scrolls the thread into view once it has loaded.
   const highlighted_id = collaboration?.highlighted_comment_id ?? null;
@@ -413,6 +415,41 @@ const CommentThread: React.FC<CommentThreadProps> = ({
   }, [is_thread_highlighted, highlighted_id]);
   const can_pin = onTogglePin !== undefined && (collaboration?.can_edit ?? true);
   const can_resolve = collaboration !== null && collaboration.can_edit;
+
+  // The update's "..." menu, in monday's groups: the viewer's own settings with Edit, then pin and bookmark, then sharing.
+  const update_settings_items: ActionMenuItem[] = [
+    ...(collaboration
+      ? [
+          {
+            key: "mentions-only",
+            label: comment.mentions_only_by_me ? "Notify me about all activity" : "Notify me only when mentioned",
+            icon: <BellIcon size={15} />,
+            onClick: () => collaboration.toggleMentionsOnly(comment.id),
+          },
+        ]
+      : []),
+    {
+      key: "seen",
+      label: comment.seen ? "Mark as unseen" : "Mark as seen",
+      icon: <SeenIcon size={15} />,
+      onClick: () => onToggleSeen(comment.id),
+    },
+  ];
+  const update_organize_items: ActionMenuItem[] = [
+    ...(can_pin && onTogglePin
+      ? [{ key: "pin", label: comment.pinned ? "Unpin from top" : "Pin to top", icon: <PinIcon size={15} />, onClick: () => onTogglePin(comment.id) }]
+      : []),
+    ...(collaboration
+      ? [
+          {
+            key: "bookmark",
+            label: comment.bookmarked_by_me ? "Remove from bookmarks" : "Bookmark to update feed",
+            icon: <BookmarkIcon size={15} filled={comment.bookmarked_by_me ?? false} />,
+            onClick: () => collaboration.toggleBookmark(comment.id),
+          },
+        ]
+      : []),
+  ];
 
   // Replies are folded when there are many, unless something in the hidden part needs to be seen.
   const must_show_reply_ids = new Set(
@@ -508,19 +545,6 @@ const CommentThread: React.FC<CommentThreadProps> = ({
               </span>
             </div>
             <span className="update-card__tools-divider" aria-hidden="true" />
-            {collaboration && (
-              <button
-                type="button"
-                onClick={() => collaboration.toggleBookmark(comment.id)}
-                aria-label={comment.bookmarked_by_me ? "Remove bookmark" : "Bookmark update"}
-                aria-pressed={comment.bookmarked_by_me ?? false}
-                title={comment.bookmarked_by_me ? "Remove bookmark" : "Bookmark update"}
-                data-tone={comment.bookmarked_by_me ? "bookmarked" : undefined}
-                className="update-card__tool"
-              >
-                <BookmarkIcon size={15} filled={comment.bookmarked_by_me ?? false} />
-              </button>
-            )}
             {can_resolve && collaboration && (
               <button
                 type="button"
@@ -534,23 +558,14 @@ const CommentThread: React.FC<CommentThreadProps> = ({
                 <CheckCircle2 size={16} />
               </button>
             )}
-            {can_pin && onTogglePin && (
-              <button
-                type="button"
-                onClick={() => onTogglePin(comment.id)}
-                aria-label={comment.pinned ? "Unpin update" : "Pin to top"}
-                aria-pressed={comment.pinned}
-                title={comment.pinned ? "Unpin update" : "Pin to top"}
-                data-tone={comment.pinned ? "pinned" : undefined}
-                className="update-card__tool"
-              >
-                <PinIcon size={15} />
-              </button>
-            )}
             <CommentOptionsMenu
               onEdit={comment.author.id === current_user.id ? () => onStartEditing(comment.id) : undefined}
               onDelete={comment.author.id === current_user.id ? () => onDeleteComment(comment.id) : undefined}
-              extra_items={buildExtraItems()}
+              leading_items={update_settings_items}
+              sections={[
+                { key: "organize", items: update_organize_items },
+                { key: "share", items: buildShareItems() },
+              ]}
               kind="comment"
               confirm_delete={collaboration === null}
             />
@@ -603,17 +618,6 @@ const CommentThread: React.FC<CommentThreadProps> = ({
           <ReplyIcon size={16} />
           Reply
         </button>
-        <button
-          type="button"
-          onClick={() => onToggleSeen(comment.id)}
-          aria-pressed={comment.seen}
-          aria-label={comment.seen ? "Seen" : "Mark as seen"}
-          title={comment.seen ? "Seen" : "Mark as seen"}
-          data-active={comment.seen ? "seen" : undefined}
-          className="update-card__action update-card__action--icon"
-        >
-          <SeenIcon size={16} />
-        </button>
       </div>
 
       {comment.replies.length > 0 && (
@@ -650,7 +654,7 @@ const CommentThread: React.FC<CommentThreadProps> = ({
               onCloseReactionPalette={onCloseReactionPalette}
               onToggleReaction={(emoji) => onToggleReaction(comment.id, reply.id, emoji)}
               onLoadRevisions={onLoadRevisions ? () => onLoadRevisions(comment.id, reply.id) : undefined}
-              extra_menu_items={buildExtraItems(reply.id)}
+              menu_sections={[{ key: "share", items: buildShareItems(reply.id) }]}
               onToggleBookmark={collaboration ? () => collaboration.toggleBookmark(comment.id, reply.id) : undefined}
               is_highlighted={highlighted_id === reply.id}
               has_undo={collaboration !== null}

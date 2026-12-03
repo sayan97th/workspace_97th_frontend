@@ -844,16 +844,14 @@ html.dark {
   color: var(--bd-text);
 }
 
-.update-card__tool[data-tone="bookmarked"] {
+/* The "..." trigger while its menu is open, monday's soft blue tile. */
+.update-card__tool[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--bd-link) 14%, transparent);
   color: var(--bd-link);
 }
 
 .update-card__tool[data-tone="resolved"] {
   color: var(--bd-success-strong);
-}
-
-.update-card__tool[data-tone="pinned"] {
-  color: var(--bd-warning-strong);
 }
 
 .update-card__body {
@@ -935,10 +933,6 @@ html.dark {
 
 .update-card__action[data-active="liked"] {
   color: var(--bd-liked);
-}
-
-.update-card__action[data-active="seen"] {
-  color: var(--bd-success);
 }
 
 .update-card__reactions {

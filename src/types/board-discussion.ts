@@ -59,6 +59,8 @@ export type BoardDiscussionCommentDto = {
   seen_by_me: boolean;
   seen_by: BoardDiscussionCommentSeenByDto[];
   bookmarked_by_me: boolean;
+  /** "Notify me only when mentioned" on a top-level update, always false on a reply. */
+  mentions_only_by_me?: boolean;
   /** Set while the update is scheduled and not visible to anyone else yet, null once it is live. */
   scheduled_at: string | null;
   pinned: boolean;

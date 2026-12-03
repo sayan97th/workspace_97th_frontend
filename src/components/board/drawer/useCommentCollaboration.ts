@@ -51,6 +51,7 @@ type UseCommentCollaborationOptions = {
     updateSchedule: (comment_id: number, scheduled_at: string | null) => Promise<unknown>;
     cancelScheduled: (comment_id: number) => Promise<void>;
     toggleBookmark: (comment_id: number) => Promise<unknown>;
+    toggleMentionsOnly: (comment_id: number) => Promise<unknown>;
     toggleResolve: (comment_id: number) => Promise<ResolvedSource>;
   };
   onError: (message: string) => void;
@@ -148,6 +149,27 @@ export function useCommentCollaboration(options: UseCommentCollaborationOptions)
       });
     },
     [updateComments, is_api_backed, api, onError]
+  );
+
+  /** "Notify me only when mentioned" on an update: flips at once, with a short confirmation, and flips back if the server refuses. */
+  const toggleMentionsOnly = useCallback(
+    (comment_id: string) => {
+      const was_on = comments.find((comment) => comment.id === comment_id)?.mentions_only_by_me ?? false;
+      const applyValue = (value: boolean) =>
+        updateComments((current) => current.map((comment) => (comment.id === comment_id ? { ...comment, mentions_only_by_me: value } : comment)));
+
+      applyValue(!was_on);
+      showToast({
+        variant: "success",
+        title: was_on ? "Notifications turned back on" : "You'll only be notified when mentioned",
+      });
+      if (!is_api_backed) return;
+      api.toggleMentionsOnly(Number(comment_id)).catch(() => {
+        applyValue(was_on);
+        onError("Couldn't update your notifications for this update. Please try again.");
+      });
+    },
+    [comments, updateComments, is_api_backed, api, onError, showToast]
   );
 
   /**
@@ -283,6 +305,7 @@ export function useCommentCollaboration(options: UseCommentCollaborationOptions)
   const collaboration: CommentCollaborationApi = {
     can_edit,
     toggleBookmark,
+    toggleMentionsOnly,
     copyCommentLink,
     copied_link_id,
     quoteComment,

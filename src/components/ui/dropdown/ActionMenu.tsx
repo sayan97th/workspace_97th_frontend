@@ -1,7 +1,8 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import BoardPopover from "@/components/board/toolbar/BoardPopover";
 import MenuFlyout from "@/components/ui/dropdown/MenuFlyout";
+import MenuRowTooltip, { isLabelTruncated, type MenuRowTip } from "@/components/ui/dropdown/MenuRowTooltip";
 import { boardTreeFontClassName } from "@/components/board/board-tree-font";
 import { ChevronRightIcon } from "@/icons/workspace-icons";
 import "./action-menu.css";
@@ -134,6 +135,16 @@ const ActionMenuLevel: React.FC<ActionMenuLevelProps> = ({
   const item_refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [open_submenu, setOpenSubmenu] = useState<{ key: string; focus_first: boolean } | null>(null);
   const visible_sections = sections.filter((section) => section.items.length > 0);
+  // The full label of the hovered or focused row, only while that row cuts it off with "…".
+  const [overflow_tip, setOverflowTip] = useState<MenuRowTip | null>(null);
+  const tooltip_id = useId();
+
+  const showOverflowTip = (row: HTMLElement, item: ActionMenuItem) => {
+    // Rows with their own tooltip or a disabled reason keep that one.
+    if (item.tooltip || item.disabled || !isLabelTruncated(row)) return;
+    setOverflowTip({ text: item.label, row_rect: row.getBoundingClientRect() });
+  };
+  const hideOverflowTip = () => setOverflowTip(null);
 
   useEffect(() => {
     const list_el = list_ref.current;
@@ -191,10 +202,15 @@ const ActionMenuLevel: React.FC<ActionMenuLevelProps> = ({
         data-split={is_split || undefined}
         title={item.disabled ? item.disabled_reason : item.tooltip}
         className="action-menu__item"
-        onMouseEnter={() => {
+        aria-describedby={overflow_tip?.text === item.label ? tooltip_id : undefined}
+        onMouseEnter={(event) => {
+          showOverflowTip(event.currentTarget, item);
           if (has_submenu && !item.disabled) openSubmenu(item, false);
           else closeSubmenu();
         }}
+        onMouseLeave={hideOverflowTip}
+        onFocus={(event) => showOverflowTip(event.currentTarget, item)}
+        onBlur={hideOverflowTip}
         onKeyDown={(event) => {
           if (event.key === "ArrowRight" && has_submenu && !item.disabled) {
             event.preventDefault();
@@ -236,6 +252,7 @@ const ActionMenuLevel: React.FC<ActionMenuLevelProps> = ({
         aria-label={aria_label}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
+        onScroll={hideOverflowTip}
         className={`action-menu ${boardTreeFontClassName} ${class_name ?? ""}`}
         data-scrollable={max_height ? true : undefined}
         style={max_height ? { maxHeight: max_height } : undefined}
@@ -252,6 +269,7 @@ const ActionMenuLevel: React.FC<ActionMenuLevelProps> = ({
           </React.Fragment>
         ))}
       </div>
+      <MenuRowTooltip tip={overflow_tip} id={tooltip_id} />
 
       {open_submenu_item && hasSubmenu(open_submenu_item) && (
         <MenuFlyout

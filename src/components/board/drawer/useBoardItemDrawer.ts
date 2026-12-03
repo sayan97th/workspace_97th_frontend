@@ -932,6 +932,7 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
       updateSchedule: (comment_id, scheduled_at) => boardCommentsService.updateSchedule(board_id!, Number(open_row_id), comment_id, scheduled_at),
       cancelScheduled: (comment_id) => boardCommentsService.deleteComment(board_id!, Number(open_row_id), comment_id),
       toggleBookmark: (comment_id) => boardCommentsService.toggleBookmark(board_id!, Number(open_row_id), comment_id),
+      toggleMentionsOnly: (comment_id) => boardCommentsService.toggleMentionsOnly(board_id!, Number(open_row_id), comment_id),
       toggleResolve: (comment_id) => boardCommentsService.toggleResolve(board_id!, Number(open_row_id), comment_id),
     },
     onError: setCommentsError,

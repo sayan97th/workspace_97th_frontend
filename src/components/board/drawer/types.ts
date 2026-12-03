@@ -125,6 +125,8 @@ export type DrawerReferenceItem = {
 /** A top-level comment ("update"), which additionally tracks seen state, attachments and replies. */
 export type DrawerComment = DrawerReply & {
   seen: boolean;
+  /** "Notify me only when mentioned": replies and reactions on this update stop notifying the viewer. Absent on client-side-only mock data. */
+  mentions_only_by_me?: boolean;
   /** Everyone who has viewed this update, for the live "seen by" avatar stack — empty on client-side-only mock data. */
   seen_by: DrawerSeenBy[];
   /** True once pinned via the composer's pin action — pinned updates sort ahead of the rest of the thread. Absent (falsy) on client-side-only mock data. */
@@ -254,6 +256,8 @@ export type CommentCollaborationApi = {
   can_edit: boolean;
   /** Bookmarks a comment (or reply when `reply_id` is given) for the viewer. */
   toggleBookmark: (comment_id: string, reply_id?: string) => void;
+  /** Turns "Notify me only when mentioned" on or off for an update. */
+  toggleMentionsOnly: (comment_id: string) => void;
   /** Copies a direct link that opens the drawer scrolled to that comment. */
   copyCommentLink: (comment_id: string, reply_id?: string) => Promise<void>;
   /** Id of the comment whose link was just copied, for a short "Link copied" hint. */
