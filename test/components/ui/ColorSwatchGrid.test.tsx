@@ -16,10 +16,10 @@ describe("ColorSwatchGrid", () => {
   });
 
   test("checks the current color, ignoring case", () => {
-    render(<ColorSwatchGrid value={PALETTE.sky.toUpperCase()} onSelect={vi.fn()} />);
-    expect(swatch("Sky", PALETTE.sky)).toHaveAttribute("aria-checked", "true");
+    render(<ColorSwatchGrid value={PALETTE.teal.toUpperCase()} onSelect={vi.fn()} />);
+    expect(swatch("Teal", PALETTE.teal)).toHaveAttribute("aria-checked", "true");
     expect(swatch("Red", PALETTE.red)).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByText("Sky")).toBeInTheDocument();
+    expect(screen.getByText("Teal")).toBeInTheDocument();
   });
 
   test("names a color outside the palette as Custom", () => {
@@ -36,17 +36,17 @@ describe("ColorSwatchGrid", () => {
   });
 
   test("has one tab stop and arrow keys move across rows", async () => {
-    render(<ColorSwatchGrid value={PALETTE.blue} onSelect={vi.fn()} />);
+    render(<ColorSwatchGrid value={PALETTE.red} onSelect={vi.fn()} />);
     const tab_stops = screen.getAllByRole("radio").filter((element) => element.tabIndex === 0);
-    expect(tab_stops).toEqual([swatch("Blue", PALETTE.blue)]);
+    expect(tab_stops).toEqual([swatch("Red", PALETTE.red)]);
 
-    swatch("Blue", PALETTE.blue).focus();
+    swatch("Red", PALETTE.red).focus();
     await userEvent.keyboard("{ArrowRight}");
-    expect(swatch("Ocean", PALETTE.ocean)).toHaveFocus();
+    expect(swatch("Crimson", PALETTE.crimson)).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
-    expect(swatch("Jade", PALETTE.jade)).toHaveFocus();
+    expect(swatch("Sage", PALETTE.sage)).toHaveFocus();
     await userEvent.keyboard("{End}");
-    expect(swatch("Silver", PALETTE.silver)).toHaveFocus();
+    expect(swatch("Charcoal", PALETTE.charcoal)).toHaveFocus();
   });
 
   test("a disabled grid ignores clicks", async () => {
