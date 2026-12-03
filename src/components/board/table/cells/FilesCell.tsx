@@ -1,8 +1,10 @@
 "use client";
 
+import { isCoveredByModalLayer, isInsideFloatingLayer } from "@/lib/keyboard";
 import dynamic from "next/dynamic";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { useDropzone } from "react-dropzone";
+import { findCellElement } from "../cellClipboardText";
 import type { CellFile, CellFileSource } from "../types";
 import FilesMenu from "../menus/FilesMenu";
 import FileLinkModal from "../menus/FileLinkModal";
@@ -126,7 +128,8 @@ export default function FilesCell({ node_id, column, value, state, actions, is_m
   const is_active = state.active_cell?.node_id === node_id && state.active_cell?.column_id === column.id;
   const onWindowPaste = useEffectEvent((event: globalThis.ClipboardEvent) => {
     if (event.defaultPrevented || is_menu_open || isTextTarget(event.target)) return;
-    if (document.activeElement?.closest("[role='dialog']")) return;
+    const anchor = findCellElement(node_id, column.id);
+    if (isInsideFloatingLayer(document.activeElement, anchor) || isCoveredByModalLayer(anchor)) return;
     const pasted = filesFromClipboard(event.clipboardData);
     if (pasted.length === 0) {
       actions.pasteIntoActiveCell();

@@ -4,6 +4,36 @@ export const isTypingTarget = (target: EventTarget | null): boolean => {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 };
 
+/** Whether the person has text highlighted on the page, so Cmd/Ctrl+C must copy that text and nothing else. */
+export const hasTextSelection = (): boolean => {
+  if (typeof window === "undefined") return false;
+  const selection = window.getSelection();
+  return !!selection && !selection.isCollapsed && selection.toString().trim() !== "";
+};
+
+const MODAL_LAYER_SELECTOR = '[aria-modal="true"]';
+const FLOATING_LAYER_SELECTOR = '[role="dialog"], [aria-modal="true"], [role="menu"], [role="listbox"]';
+
+/** A layer that is mounted but closed (kept in the DOM under `aria-hidden`) covers nothing. */
+const isShownLayer = (layer: Element): boolean => !layer.closest('[aria-hidden="true"]');
+
+/**
+ * Whether an open modal layer (item drawer, Update Feed, any dialog) covers `anchor`, so shortcuts that act
+ * on `anchor` must stay out of the way. A layer that holds `anchor` itself (a board opened inside an
+ * overlay dialog) does not count. With no anchor, any open modal layer counts.
+ */
+export const isCoveredByModalLayer = (anchor: Element | null): boolean => {
+  if (typeof document === "undefined") return false;
+  return Array.from(document.querySelectorAll(MODAL_LAYER_SELECTOR)).some((layer) => isShownLayer(layer) && !(anchor && layer.contains(anchor)));
+};
+
+/** Whether a key press comes from inside a dialog, menu or other floating layer that does not hold `anchor`. */
+export const isInsideFloatingLayer = (target: EventTarget | null, anchor: Element | null = null): boolean => {
+  if (!(target instanceof Element)) return false;
+  const layer = target.closest(FLOATING_LAYER_SELECTOR);
+  return !!layer && !(anchor && layer.contains(anchor));
+};
+
 /** Whether the platform uses Cmd (macOS) rather than Ctrl as its primary shortcut modifier, for shortcut labels. */
 export const isApplePlatform = (): boolean =>
   typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.userAgent);

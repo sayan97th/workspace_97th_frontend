@@ -59,6 +59,8 @@ import {
   updateNodeById,
   visibleRowSequence,
 } from "./treeUtils";
+import { hasTextSelection, isCoveredByModalLayer, isInsideFloatingLayer, isTypingTarget } from "@/lib/keyboard";
+import { cellClipboardText, findTableShortcutAnchor } from "./cellClipboardText";
 import { canPreviewRowInGroup, itemGroupKey, placeItemAtGroupEdge, placeItemOverRow, reorderTowardPointer } from "./rowDragUtils";
 import { applyRowToggle, keepLevel, toggleSubitemsOf } from "./selectionUtils";
 
@@ -1214,16 +1216,21 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
     });
   }, []);
 
-  /** Ctrl/Cmd+C on the active cell — also best-effort mirrors the value onto the OS clipboard as plain text, for pasting into Excel/Sheets. */
+  /**
+   * Ctrl/Cmd+C on the active cell. Keeps the raw value for an in-board paste and puts the text the cell
+   * shows on the OS clipboard (labels and names, never the option or user ids the board stores), for
+   * pasting into a doc, Slack, Excel or Sheets.
+   */
   const copyActiveCell = useCallback(() => {
-    const active_cell = state_ref.current.active_cell;
+    const s = state_ref.current;
+    const active_cell = s.active_cell;
     if (!active_cell) return;
-    const node = findNode(state_ref.current.groups, active_cell.node_id);
+    const node = findNode(s.groups, active_cell.node_id);
     if (!node) return;
     const value = node.values[active_cell.column_id] ?? null;
-    setState((s) => ({ ...s, clipboard_cell: { value } }));
+    setState((current) => ({ ...current, clipboard_cell: { value } }));
     if (typeof navigator !== "undefined" && navigator.clipboard) {
-      const text = Array.isArray(value) ? value.join(", ") : value == null ? "" : String(value);
+      const text = cellClipboardText(node, active_cell.column_id, s);
       navigator.clipboard.writeText(text).catch(() => {});
     }
   }, []);
@@ -1280,17 +1287,16 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
   }, []);
 
   // Ctrl/Cmd+C / Ctrl/Cmd+V / arrow keys act on the active cell from
-  // anywhere on the page — skipped while the pointer's actual target is a
-  // text input/textarea/contenteditable (the item-name editor, a column
-  // rename field, a picker's search box, ...) so this never hijacks normal
-  // typing, and skipped while any menu/popover/rename is open so its own
-  // keyboard handling (if any) isn't shadowed.
+  // anywhere on the page. Skipped while the key press comes from a text
+  // input/textarea/contenteditable (the item-name editor, a column rename
+  // field, a picker's search box, ...) so this never hijacks normal typing,
+  // while any menu/popover/rename is open so its own keyboard handling isn't
+  // shadowed, and while a modal layer (item drawer, Update Feed, a dialog)
+  // covers the table. Ctrl/Cmd+C is also skipped whenever text is
+  // highlighted: the active cell stays set after the click that opened a
+  // drawer, and copying an update or an item name must copy that text, not
+  // the cell behind it.
   useEffect(() => {
-    const isTypingTarget = (target: EventTarget | null): boolean => {
-      if (!(target instanceof HTMLElement)) return false;
-      const tag = target.tagName;
-      return tag === "INPUT" || tag === "TEXTAREA" || target.isContentEditable;
-    };
     const hasOverlayOpen = (s: BoardTableState): boolean =>
       !!(
         s.editing_id ||
@@ -1308,6 +1314,8 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
     const handleKeyDown = (event: KeyboardEvent) => {
       const s = state_ref.current;
       if (hasOverlayOpen(s) || isTypingTarget(event.target)) return;
+      const anchor = findTableShortcutAnchor(s.active_cell);
+      if (isInsideFloatingLayer(event.target, anchor) || isCoveredByModalLayer(anchor)) return;
 
       // Undo/redo act page-wide (no active cell needed), mirroring every
       // other editor's Ctrl/Cmd+Z — unlike copy/paste/arrow-nav below, which
@@ -1332,6 +1340,7 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
         return;
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "c") {
+        if (hasTextSelection()) return;
         event.preventDefault();
         copyActiveCell();
         return;

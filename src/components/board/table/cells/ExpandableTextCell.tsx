@@ -1,6 +1,8 @@
 "use client";
 
+import { isCoveredByModalLayer, isInsideFloatingLayer, isTypingTarget } from "@/lib/keyboard";
 import { useEffect, useRef, useState } from "react";
+import { findCellElement } from "../cellClipboardText";
 import type { CellValue, ColumnDef } from "../types";
 import type { BoardTableActions, BoardTableState } from "../useBoardTable";
 import { highlightSearchMatches } from "../searchHighlight";
@@ -21,11 +23,6 @@ const LINE_CLAMP_CLASS: Record<BoardTableState["row_height"], string> = {
   triple: "line-clamp-3",
   quad: "line-clamp-4",
 };
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable;
-}
 
 /**
  * Text, Email and Long Text cell. At rest it shows the value clamped to the row
@@ -72,12 +69,14 @@ export default function ExpandableTextCell({ node_id, column, value, state, acti
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Enter" && event.key !== "F2") return;
       if (event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) return;
+      const anchor = findCellElement(node_id, column.id);
+      if (isInsideFloatingLayer(event.target, anchor) || isCoveredByModalLayer(anchor)) return;
       event.preventDefault();
       setDraft(text);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [is_active, is_editing, text]);
+  }, [is_active, is_editing, text, node_id, column.id]);
 
   const clamp_class = is_long_text ? LINE_CLAMP_CLASS[state.row_height] : state.row_height === "single" ? "truncate" : LINE_CLAMP_CLASS[state.row_height];
 
