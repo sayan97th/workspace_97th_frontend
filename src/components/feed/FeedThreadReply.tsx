@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import type { BoardPersonOption } from "@/components/board/toolbar/types";
-import EmojiPalette from "@/components/board/drawer/EmojiPalette";
+import QuickReactionBar from "@/components/board/drawer/QuickReactionBar";
 import LikeReactionButton from "@/components/board/drawer/LikeReactionButton";
 import ReactionPill from "@/components/board/drawer/ReactionPill";
 import ReactionsSummary from "@/components/board/drawer/ReactionsSummary";
@@ -39,12 +39,12 @@ const formatFullDate = (iso: string): string | undefined => {
 /**
  * One reply inline under its update on an Update Feed (Inbox) card, in the
  * same monday bubble the item drawer uses: name, time and message in a soft
- * bubble, emoji pills inside it, then views, Like, React, "Edited" and Reply
+ * bubble, emoji pills inside it, then views, Like (with its reactions bar), "Edited" and Reply
  * underneath. An unread reply gets a blue dot and a soft blue tint until the
  * card is read.
  */
 const FeedThreadReply: React.FC<FeedThreadReplyProps> = ({ reply, current_user, onLike, onReact, onReplyTo }) => {
-  // The React button, or the "+" once the reply has reactions, whichever opened the emoji palette.
+  // The "+" next to the reply's reaction pills, while its reactions bar is open.
   const [palette_anchor, setPaletteAnchor] = useState<HTMLElement | null>(null);
   const [link_copied, setLinkCopied] = useState(false);
 
@@ -150,7 +150,16 @@ const FeedThreadReply: React.FC<FeedThreadReplyProps> = ({ reply, current_user, 
           <RichTextContent html={reply.body} people={reply.mentions} />
         </ThreadReplyBody>
       </ThreadReply>
-      <EmojiPalette anchor_el={palette_anchor} is_open={palette_anchor !== null} onClose={() => setPaletteAnchor(null)} onPick={react} mode="react" />
+      {onReact && (
+        <QuickReactionBar
+          entry={reply}
+          anchor_el={palette_anchor}
+          is_open={palette_anchor !== null}
+          onClose={() => setPaletteAnchor(null)}
+          onToggleLike={() => onLike?.(reply.id)}
+          onToggleReaction={react}
+        />
+      )}
     </>
   );
 };

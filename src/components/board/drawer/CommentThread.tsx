@@ -17,7 +17,7 @@ import CommentComposer from "./CommentComposer";
 import CommentEditForm from "./CommentEditForm";
 import CommentOptionsMenu from "./CommentOptionsMenu";
 import EditedMarker from "./EditedMarker";
-import EmojiPalette from "./EmojiPalette";
+import QuickReactionBar from "./QuickReactionBar";
 import { buildMentionNames, type MentionOption, type MentionTeam } from "./mentionOptions";
 import ReactionPill from "./ReactionPill";
 import LikeReactionButton from "./LikeReactionButton";
@@ -99,6 +99,8 @@ type ReactionsRowProps = {
   onToggleOpen: () => void;
   onClosePalette: () => void;
   onToggle: (emoji: string) => void;
+  /** The bar's thumbs up is the Like itself. */
+  onToggleLike: () => void;
 };
 
 /**
@@ -109,8 +111,8 @@ type ReactionsRowProps = {
  * user's own reaction for that emoji, so a comment can carry any number of
  * different emoji, each from any number of people, at once.
  */
-const ReactionsRow: React.FC<ReactionsRowProps> = ({ entry, current_user, is_palette_open, onToggleOpen, onClosePalette, onToggle }) => {
-  const add_trigger_ref = useRef<HTMLButtonElement>(null);
+const ReactionsRow: React.FC<ReactionsRowProps> = ({ entry, current_user, is_palette_open, onToggleOpen, onClosePalette, onToggle, onToggleLike }) => {
+  const [add_trigger_el, setAddTriggerEl] = useState<HTMLButtonElement | null>(null);
   const { reactions } = entry;
   const has_reactions = reactions.length > 0;
 
@@ -124,7 +126,7 @@ const ReactionsRow: React.FC<ReactionsRowProps> = ({ entry, current_user, is_pal
       {has_reactions && (
         <>
       <button
-        ref={add_trigger_ref}
+        ref={setAddTriggerEl}
         type="button"
         onClick={onToggleOpen}
         aria-label="Add another reaction"
@@ -134,7 +136,14 @@ const ReactionsRow: React.FC<ReactionsRowProps> = ({ entry, current_user, is_pal
       >
         <ReactSmileyIcon size={13} />
       </button>
-      <EmojiPalette anchor_el={add_trigger_ref.current} is_open={is_palette_open} onClose={onClosePalette} onPick={onToggle} mode="react" />
+      <QuickReactionBar
+        entry={entry}
+        anchor_el={add_trigger_el}
+        is_open={is_palette_open}
+        onClose={onClosePalette}
+        onToggleLike={onToggleLike}
+        onToggleReaction={onToggle}
+      />
         </>
       )}
       <ReactionsSummary source={entry} current_user={current_user} />
@@ -247,6 +256,7 @@ const ReplyRow: React.FC<ReplyRowProps> = ({
             onToggleOpen={() => onToggleReactionPalette(reaction_palette_key)}
             onClosePalette={onCloseReactionPalette}
             onToggle={onToggleReaction}
+            onToggleLike={onLike}
           />
         ) : undefined
       }
@@ -576,6 +586,7 @@ const CommentThread: React.FC<CommentThreadProps> = ({
           onToggleOpen={() => onToggleReactionPalette(comment.id)}
           onClosePalette={onCloseReactionPalette}
           onToggle={(emoji) => onToggleReaction(comment.id, null, emoji)}
+          onToggleLike={() => onToggleLike(comment.id)}
         />
 
       </div>

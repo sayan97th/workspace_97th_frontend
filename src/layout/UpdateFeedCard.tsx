@@ -15,7 +15,7 @@ import PersonHoverCard from "@/components/people/PersonHoverCard";
 import { loadFeedBoardPeople, loadFeedBoardTeams } from "@/lib/feed-people";
 import { getDeactivatedClass } from "@/lib/deactivated-user";
 import DeactivatedBadge from "@/components/board/DeactivatedBadge";
-import EmojiPalette from "@/components/board/drawer/EmojiPalette";
+import QuickReactionBar from "@/components/board/drawer/QuickReactionBar";
 import LikeReactionButton from "@/components/board/drawer/LikeReactionButton";
 import ReactionPill from "@/components/board/drawer/ReactionPill";
 import ReactionsSummary from "@/components/board/drawer/ReactionsSummary";
@@ -450,7 +450,16 @@ const UpdateFeedCard: React.FC<UpdateFeedCardProps> = ({
             </button>
           </div>
         )}
-        <EmojiPalette anchor_el={palette_anchor} is_open={palette_anchor !== null} onClose={() => setPaletteAnchor(null)} onPick={react} mode="react" />
+        {onReact && (
+        <QuickReactionBar
+          entry={update}
+          anchor_el={palette_anchor}
+          is_open={palette_anchor !== null}
+          onClose={() => setPaletteAnchor(null)}
+          onToggleLike={() => onLike?.(id)}
+          onToggleReaction={react}
+        />
+      )}
 
         {/* Replies, inline under the update like monday's inbox */}
         {replies.length > 0 && (
