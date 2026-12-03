@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import type { BoardPersonOption } from "@/components/board/toolbar/types";
 import EmojiPalette from "@/components/board/drawer/EmojiPalette";
-import LikeButton from "@/components/board/drawer/LikeButton";
+import LikeReactionButton from "@/components/board/drawer/LikeReactionButton";
 import ReactionPill from "@/components/board/drawer/ReactionPill";
 import ReactionsSummary from "@/components/board/drawer/ReactionsSummary";
 import RichTextContent from "@/components/board/drawer/RichTextContent";
@@ -129,25 +129,14 @@ const FeedThreadReply: React.FC<FeedThreadReplyProps> = ({ reply, current_user, 
         footer={
           <>
             {typeof reply.view_count === "number" && <ThreadReplyViews count={reply.view_count} />}
-            <LikeButton
+            <LikeReactionButton
               entry={reply}
-              current_user={current_user}
-              onToggle={() => onLike?.(reply.id)}
+              onToggleLike={() => onLike?.(reply.id)}
+              onToggleReaction={onReact ? (emoji) => onReact(reply.id, emoji) : undefined}
               class_name={thread_reply_action_class}
               icon_size={15}
               compact
             />
-            {!has_reactions && onReact && (
-              <ThreadReplyAction
-                onClick={togglePalette}
-                aria-expanded={palette_anchor !== null && palette_anchor.dataset.trigger === "react"}
-                data-trigger="react"
-                aria-label="React"
-                title="React"
-              >
-                <ReactSmileyIcon size={15} />
-              </ThreadReplyAction>
-            )}
             {reply.edited_at && (
               <span className="thread-reply__edited" title={`Edited ${formatFullDate(reply.edited_at) ?? ""}`.trim()}>
                 Edited

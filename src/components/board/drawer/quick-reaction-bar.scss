@@ -1,0 +1,138 @@
+// Quick reactions bar raised above the Like button (`LikeReactionButton`),
+// in monday's look: a small white pill with a soft shadow, a row of compact
+// emoji that pop up on hover, and a "+" for the full picker. Colors reuse
+// the `--rx-*` tokens of `reactions-people-card.scss`, light and dark.
+
+$emoji-button-size: 32px;
+$emoji-font-size: 19px;
+$radius: 12px;
+$ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+$ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+.quick-reaction-bar {
+  position: fixed;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: $radius;
+  background: var(--rx-surface);
+  box-shadow:
+    0 8px 24px var(--rx-shadow),
+    0 1px 3px var(--rx-shadow),
+    0 0 0 1px var(--rx-outline);
+  animation: quick-reaction-bar-in 160ms $ease-out both;
+  transform-origin: bottom left;
+
+  &[data-placement="below"] {
+    transform-origin: top left;
+    animation-name: quick-reaction-bar-in-below;
+  }
+}
+
+.quick-reaction-bar__emoji,
+.quick-reaction-bar__more {
+  display: inline-flex;
+  width: $emoji-button-size;
+  height: $emoji-button-size;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+
+  &:focus-visible {
+    outline: 2px solid var(--rx-accent);
+    outline-offset: 1px;
+  }
+}
+
+.quick-reaction-bar__emoji {
+  position: relative;
+  font-size: $emoji-font-size;
+  line-height: 1;
+  animation: quick-reaction-emoji-in 220ms $ease-spring both;
+  animation-delay: calc(var(--qr-index, 0) * 18ms);
+
+  > span {
+    display: inline-block;
+    transition: transform 160ms $ease-spring;
+  }
+
+  &:hover > span,
+  &:focus-visible > span {
+    transform: translateY(-3px) scale(1.28);
+  }
+
+  &:active > span {
+    transform: scale(0.92);
+  }
+
+  // Already picked by the current user: soft blue tile and a dot underneath.
+  &[data-picked] {
+    background: var(--rx-accent-soft);
+
+    &::after {
+      content: "";
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      margin-left: -2px;
+      border-radius: 9999px;
+      background: var(--rx-accent);
+    }
+  }
+}
+
+.quick-reaction-bar__divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--rx-divider);
+}
+
+.quick-reaction-bar__more {
+  color: var(--rx-text-secondary);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+
+  &:hover {
+    background: var(--rx-hover);
+    color: var(--rx-text);
+  }
+}
+
+@keyframes quick-reaction-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+@keyframes quick-reaction-bar-in-below {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+@keyframes quick-reaction-emoji-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-reaction-bar,
+  .quick-reaction-bar__emoji {
+    animation: none;
+  }
+
+  .quick-reaction-bar__emoji > span {
+    transition: none;
+  }
+}

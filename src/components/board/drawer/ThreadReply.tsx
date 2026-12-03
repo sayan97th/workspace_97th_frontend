@@ -190,7 +190,7 @@ export const ThreadReplyButton: React.FC<{ author_name: string; onClick: () => v
   </ThreadReplyAction>
 );
 
-/** Class for a {@link LikeButton} placed in a reply's footer. */
+/** Class for a {@link LikeReactionButton} placed in a reply's footer. */
 export const thread_reply_action_class = "thread-reply__action";
 
 export default ThreadReply;

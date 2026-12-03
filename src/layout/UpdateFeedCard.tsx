@@ -16,7 +16,7 @@ import { loadFeedBoardPeople, loadFeedBoardTeams } from "@/lib/feed-people";
 import { getDeactivatedClass } from "@/lib/deactivated-user";
 import DeactivatedBadge from "@/components/board/DeactivatedBadge";
 import EmojiPalette from "@/components/board/drawer/EmojiPalette";
-import LikeButton from "@/components/board/drawer/LikeButton";
+import LikeReactionButton from "@/components/board/drawer/LikeReactionButton";
 import ReactionPill from "@/components/board/drawer/ReactionPill";
 import ReactionsSummary from "@/components/board/drawer/ReactionsSummary";
 import ActionMenu, { type ActionMenuSection } from "@/components/ui/dropdown/ActionMenu";
@@ -411,15 +411,14 @@ const UpdateFeedCard: React.FC<UpdateFeedCardProps> = ({
                       onToggle={() => onReact?.(id, reaction.emoji)}
                     />
                   ))}
-                {show_actions && onReact && (
+                {show_actions && has_reactions && onReact && (
                   <button
                     type="button"
                     onClick={togglePalette}
-                    aria-label={has_reactions ? "Add another reaction" : "React"}
+                    aria-label="Add another reaction"
                     aria-expanded={palette_anchor !== null}
-                    title={has_reactions ? "Add another reaction" : "React"}
+                    title="Add another reaction"
                     className="uf-card__add-reaction"
-                    data-empty={has_reactions ? undefined : "true"}
                   >
                     <ReactSmileyIcon size={13} />
                   </button>
@@ -439,7 +438,12 @@ const UpdateFeedCard: React.FC<UpdateFeedCardProps> = ({
         {/* Like | Reply */}
         {show_actions && (
           <div className="uf-card__actions">
-            <LikeButton entry={update} current_user={current_user} onToggle={() => onLike?.(id)} class_name="uf-card__action" />
+            <LikeReactionButton
+              entry={update}
+              onToggleLike={() => onLike?.(id)}
+              onToggleReaction={onReact ? (emoji) => onReact(id, emoji) : undefined}
+              class_name="uf-card__action"
+            />
             <button type="button" onClick={openComposer} className="uf-card__action" aria-expanded={is_composer_open}>
               <ReplyIcon size={14} />
               Reply

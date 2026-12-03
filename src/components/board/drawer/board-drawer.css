@@ -891,47 +891,44 @@ html.dark {
   background: var(--bd-border-strong);
 }
 
-/* Like, React, Reply and Seen, one full width row of equal buttons as in monday. */
+/* Like and Reply as compact left aligned text buttons, React and Seen as quiet icons, no dividers, as in monday. */
 .update-card__actions {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 10px;
   border-top: 1px solid var(--bd-border);
 }
 
 .update-card__action {
   display: inline-flex;
-  min-width: 0;
-  flex: 1;
+  flex: none;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  height: 40px;
+  height: 30px;
   padding: 0 8px;
+  border-radius: 6px;
   color: var(--bd-text-secondary);
-  font-size: 14px;
+  font-size: 13px;
   white-space: nowrap;
   transition:
     background-color 150ms ease,
     color 150ms ease;
 }
 
-.update-card__action + .update-card__action,
-.update-card__action-wrap + .update-card__action,
-.update-card__action + .update-card__action-wrap {
-  border-left: 1px solid var(--bd-border);
+/* Icon only actions keep a square hit area. */
+.update-card__action--icon {
+  width: 30px;
+  justify-content: center;
+  padding: 0;
 }
 
 .update-card__action-wrap {
-  display: flex;
-  min-width: 0;
-  flex: 1;
+  display: inline-flex;
 }
 
-.update-card__action-wrap > .update-card__action {
-  width: 100%;
-}
-
-.update-card__action:hover {
+.update-card__action:hover,
+.update-card__action[aria-expanded="true"] {
   background: var(--bd-hover);
   color: var(--bd-text);
 }

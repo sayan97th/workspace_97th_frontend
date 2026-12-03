@@ -21,6 +21,7 @@ import MentionPicker from "./MentionPicker";
 import { usePastedMentions } from "./usePastedMentions";
 import type { MentionOption } from "./mentionOptions";
 import { useMentionPickerNavigation } from "./useMentionPickerNavigation";
+import { useComposerActive } from "./useComposerActive";
 import RichTextComposer, { type ComposerTrigger, type RichTextComposerRef } from "./RichTextComposer";
 import SavedRepliesMenu from "./SavedRepliesMenu";
 import { formatScheduledTime } from "./scheduleFormat";
@@ -147,12 +148,27 @@ const CommentComposer: React.FC<CommentComposerProps> = ({
   const show_notify_picker = notify_target === target;
   const show_emoji_palette = emoji_palette_target === target;
   const can_notify = Boolean(onToggleNotifyPicker && onPickNotifyPerson);
-  // The "Aa" button toggles this directly, independent of `variant`, so it
-  // actually does something for the always-visible "update" box too, not
-  // just the reply box (which only shows the toggle once `has_draft`, same
-  // as the rest of its action row).
+  // The formatting toolbar only shows while the box is in use, so a drawer
+  // full of idle reply boxes stays quiet. "Aa" still hides it while typing.
+  const [is_active, setIsActive] = useComposerActive(editor_root_ref);
   const [toolbar_hidden, setToolbarHidden] = useState(false);
-  const show_toolbar = !toolbar_hidden;
+  const show_toolbar = is_active && !toolbar_hidden;
+  // A reply box stays a single line until it is used or holds a draft.
+  const show_actions = is_update || has_draft || is_active;
+  // Read on press, before the press itself wakes the box: "Aa" on an idle box opens the toolbar instead of hiding it.
+  const was_idle_on_press_ref = useRef(false);
+
+  const handleFormatToggle = (event: React.MouseEvent) => {
+    const opens_from_idle = was_idle_on_press_ref.current && event.detail > 0;
+    was_idle_on_press_ref.current = false;
+    if (opens_from_idle) {
+      setToolbarHidden(false);
+      setIsActive(true);
+      rich_text_ref.current?.focus();
+      return;
+    }
+    setToolbarHidden((hidden) => !hidden);
+  };
 
   // The drawer saves this box's text as a draft while it is typed, see `useComposerDrafts`.
   const draft_scope = useComposerDraftContext();
@@ -353,12 +369,15 @@ const CommentComposer: React.FC<CommentComposerProps> = ({
             onAttachFiles={is_update && onAddFiles ? () => file_input_ref.current?.click() : undefined}
           />
 
-          {(is_update || has_draft) && (
+          {show_actions && (
             <div className="rich-text-actions">
               <div className="rich-text-actions__group">
                 <button
                   type="button"
-                  onClick={() => setToolbarHidden((hidden) => !hidden)}
+                  onPointerDown={() => {
+                    was_idle_on_press_ref.current = !is_active;
+                  }}
+                  onClick={handleFormatToggle}
                   aria-label={show_toolbar ? "Hide formatting options" : "Show formatting options"}
                   aria-pressed={show_toolbar}
                   title={show_toolbar ? "Hide formatting options" : "Show formatting options"}

@@ -20,7 +20,7 @@ import EditedMarker from "./EditedMarker";
 import EmojiPalette from "./EmojiPalette";
 import { buildMentionNames, type MentionOption, type MentionTeam } from "./mentionOptions";
 import ReactionPill from "./ReactionPill";
-import LikeButton from "./LikeButton";
+import LikeReactionButton from "./LikeReactionButton";
 import ReactionsSummary from "./ReactionsSummary";
 import RichTextContent from "./RichTextContent";
 import SeenByList from "./SeenByList";
@@ -102,10 +102,9 @@ type ReactionsRowProps = {
 };
 
 /**
- * A comment or reply's reaction pills, plus a trailing "+" that opens the
- * same Slack-style quick-react popover as the action row's "React" trigger —
- * only rendered once at least one reaction exists, so there's always exactly
- * one way to open the picker (never two competing triggers). Hovering a pill
+ * A comment or reply's reaction pills, plus a trailing "+" to add another
+ * one. The first reaction comes from the bar over the Like button (see
+ * {@link LikeReactionButton}). Hovering a pill
  * lists who reacted (see {@link ReactionPill}), and clicking it toggles the current
  * user's own reaction for that emoji, so a comment can carry any number of
  * different emoji, each from any number of people, at once.
@@ -217,7 +216,6 @@ const ReplyRow: React.FC<ReplyRowProps> = ({
 }) => {
   // Only exact names of the board's people, teams and Everyone are colored as mentions.
   const mention_names = useMemo(() => buildMentionNames(people, mention_teams), [people, mention_teams]);
-  const react_trigger_ref = useRef<HTMLButtonElement>(null);
   const is_palette_open = reaction_palette_id === reaction_palette_key;
   const has_reaction_row = reply.reactions.length > 0 || reply.like_count > 0;
   const is_bookmarked = reply.bookmarked_by_me ?? false;
@@ -255,27 +253,14 @@ const ReplyRow: React.FC<ReplyRowProps> = ({
       footer={
         <>
           {reply.view_count > 0 && <ThreadReplyViews count={reply.view_count} />}
-          <LikeButton entry={reply} current_user={current_user} onToggle={onLike} class_name={thread_reply_action_class} icon_size={15} compact />
-          {reply.reactions.length === 0 && (
-            <>
-              <ThreadReplyAction
-                ref={react_trigger_ref}
-                onClick={() => onToggleReactionPalette(reaction_palette_key)}
-                aria-expanded={is_palette_open}
-                aria-label="React"
-                title="React"
-              >
-                <ReactSmileyIcon size={15} />
-              </ThreadReplyAction>
-              <EmojiPalette
-                anchor_el={react_trigger_ref.current}
-                is_open={is_palette_open}
-                onClose={onCloseReactionPalette}
-                onPick={onToggleReaction}
-                mode="react"
-              />
-            </>
-          )}
+          <LikeReactionButton
+            entry={reply}
+            onToggleLike={onLike}
+            onToggleReaction={onToggleReaction}
+            class_name={thread_reply_action_class}
+            icon_size={15}
+            compact
+          />
           {onToggleBookmark && (
             <ThreadReplyAction
               onClick={onToggleBookmark}
@@ -365,7 +350,6 @@ const CommentThread: React.FC<CommentThreadProps> = ({
   // Only exact names of the board's people, teams and Everyone are colored as mentions.
   const mention_names = useMemo(() => buildMentionNames(mentionable_people, mention_teams), [mentionable_people, mention_teams]);
   const reply_composer_ref = useRef<HTMLDivElement>(null);
-  const react_trigger_ref = useRef<HTMLButtonElement>(null);
   const is_palette_open = reaction_palette_id === comment.id;
   const collaboration = useCommentCollaborationContext();
   // A resolved thread stays folded to one row until it is opened, and a long one keeps only its newest replies in view.
@@ -597,41 +581,27 @@ const CommentThread: React.FC<CommentThreadProps> = ({
       </div>
 
       <div className="update-card__actions">
-        <LikeButton entry={comment} current_user={current_user} onToggle={() => onToggleLike(comment.id)} class_name="update-card__action" />
-        {comment.reactions.length === 0 && (
-          <span className="update-card__action-wrap">
-            <button
-              ref={react_trigger_ref}
-              type="button"
-              onClick={() => onToggleReactionPalette(comment.id)}
-              aria-expanded={is_palette_open}
-              className="update-card__action"
-            >
-              <ReactSmileyIcon />
-              React
-            </button>
-            <EmojiPalette
-              anchor_el={react_trigger_ref.current}
-              is_open={is_palette_open}
-              onClose={onCloseReactionPalette}
-              onPick={(emoji) => onToggleReaction(comment.id, null, emoji)}
-              mode="react"
-            />
-          </span>
-        )}
+        <LikeReactionButton
+          entry={comment}
+          onToggleLike={() => onToggleLike(comment.id)}
+          onToggleReaction={(emoji) => onToggleReaction(comment.id, null, emoji)}
+          class_name="update-card__action"
+          icon_size={16}
+        />
         <button type="button" onClick={focusReplyComposer} className="update-card__action">
-          <ReplyIcon />
+          <ReplyIcon size={16} />
           Reply
         </button>
         <button
           type="button"
           onClick={() => onToggleSeen(comment.id)}
           aria-pressed={comment.seen}
+          aria-label={comment.seen ? "Seen" : "Mark as seen"}
+          title={comment.seen ? "Seen" : "Mark as seen"}
           data-active={comment.seen ? "seen" : undefined}
-          className="update-card__action"
+          className="update-card__action update-card__action--icon"
         >
-          <SeenIcon />
-          {comment.seen ? "Seen" : "Mark as seen"}
+          <SeenIcon size={16} />
         </button>
       </div>
 
