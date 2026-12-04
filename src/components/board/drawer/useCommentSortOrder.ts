@@ -2,7 +2,12 @@
 import { useCallback, useEffect, useState } from "react";
 import type { CommentSortOrder } from "./commentFilters";
 
-const STORAGE_PREFIX = "comment-sort-order:";
+/**
+ * Versioned so a choice saved while the item drawer still defaulted to oldest
+ * first does not keep new updates at the bottom: every thread starts newest
+ * first again (monday), and a new choice is remembered from there.
+ */
+const STORAGE_PREFIX = "comment-sort-order:v2:";
 
 const readStoredOrder = (storage_key: string, fallback: CommentSortOrder): CommentSortOrder => {
   try {
@@ -16,8 +21,8 @@ const readStoredOrder = (storage_key: string, fallback: CommentSortOrder): Comme
 
 /**
  * The order an update thread is read in, remembered per drawer in this browser.
- * The item drawer defaults to oldest first (a conversation), the board
- * discussion to newest first (a feed), and the choice sticks once made.
+ * Every thread defaults to newest first, like monday, and the choice sticks
+ * once made.
  */
 export function useCommentSortOrder(storage_key: string, fallback: CommentSortOrder) {
   const [sort_order, setSortOrderState] = useState<CommentSortOrder>(fallback);

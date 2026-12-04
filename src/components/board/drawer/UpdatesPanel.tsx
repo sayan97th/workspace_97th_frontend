@@ -31,7 +31,7 @@ export type UpdatesPanelProps = {
   composer_scrolls_with_feed?: boolean;
   /** Where the viewer's sort choice is remembered, one key per kind of thread. */
   sort_storage_key?: string;
-  /** Order shown until the viewer picks one. */
+  /** Order shown until the viewer picks one. Newest first, like monday, so a new update lands at the top under any pinned ones. */
   default_sort_order?: CommentSortOrder;
   /** Empty state copy, shown while the thread has no updates at all. */
   empty_title?: string;
@@ -59,7 +59,7 @@ function UpdatesPanel({
   show_viewers = true,
   composer_scrolls_with_feed = false,
   sort_storage_key = "item-drawer",
-  default_sort_order = "oldest",
+  default_sort_order = "newest",
   empty_title = "No updates yet for this item",
   empty_text = "Be the first one to update about progress, mention someone or upload files to share with your team members.",
 }: UpdatesPanelProps) {
@@ -100,6 +100,12 @@ function UpdatesPanel({
     requestAnimationFrame(() =>
       scroll_area_ref.current?.scrollTo({ top: sort_order === "newest" ? 0 : scroll_area_ref.current.scrollHeight, behavior: "smooth" })
     );
+  };
+  // A new update lands at the top while reading newest first, so bring the top
+  // into view in case the viewer had scrolled down through older updates.
+  const postUpdate = () => {
+    drawer.postComment();
+    if (sort_order === "newest") scroll_area_ref.current?.scrollTo({ top: 0, behavior: "smooth" });
   };
   const handleComposerChange = (value: string) => {
     drawer.onComposerTextChange(value);
@@ -205,7 +211,7 @@ function UpdatesPanel({
         target="composer"
         value={drawer.composer_text}
         onChange={handleComposerChange}
-        onSubmit={drawer.postComment}
+        onSubmit={postUpdate}
         placeholder="Write an update and mention others with @"
         submit_label="Update"
         variant="update"
