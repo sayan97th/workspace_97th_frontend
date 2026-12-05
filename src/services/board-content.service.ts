@@ -11,6 +11,7 @@ import type {
   BoardItemChecklistItemDto,
   BoardItemDetailDto,
   BoardItemDto,
+  BoardItemsPageDto,
   BoardItemMoveTargetDto,
   BoardItemValue,
   BoardTagDto,
@@ -309,6 +310,29 @@ export const boardContentService = {
     const query = params.toString() ? `?${params.toString()}` : "";
     const response = await apiClient.get<{ data: BoardItemDto[] }>(`/api/boards/${board_id}/items${query}`);
     return response.data;
+  },
+
+  /**
+   * GET /api/boards/{board_id}/items?group_ids[]=&limit=&offset= , one page of a single table,
+   * in its row order. How a very large table streams in as the viewer scrolls (see
+   * `TableBoardBody`'s `requestGroupItems`) instead of arriving in one huge response.
+   */
+  async getGroupItemsPage(
+    board_id: number,
+    view_id: number | null | undefined,
+    group_id: number,
+    offset: number,
+    limit: number
+  ): Promise<BoardItemsPageDto> {
+    const params = new URLSearchParams();
+    if (view_id) params.set("view_id", String(view_id));
+    params.append("group_ids[]", String(group_id));
+    params.set("limit", String(limit));
+    params.set("offset", String(offset));
+    const response = await apiClient.get<{ data: BoardItemDto[]; meta: { has_more: boolean; next_offset: number } }>(
+      `/api/boards/${board_id}/items?${params.toString()}`
+    );
+    return { items: response.data, has_more: response.meta.has_more, next_offset: response.meta.next_offset };
   },
 
   /** GET /api/boards/{board_id}/items/{item_id} — resolves a pulse for the item detail drawer. */

@@ -8,6 +8,7 @@ import { PHONE_SUB_NAME_COL_WIDTH, computeSubNameColWidth, fitNameColWidth, main
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { PHONE_QUERY } from "@/lib/breakpoints";
 import { applySort } from "../sortUtils";
+import { findScrollRoot } from "../scrollRoot";
 import ItemRow from "../rows/ItemRow";
 import SubitemHeaderRow from "../rows/SubitemHeaderRow";
 import SubitemRow from "../rows/SubitemRow";
@@ -81,6 +82,7 @@ export default function GroupSection({
   const min_width =mainMinWidth(name_col_width, group.base_columns, group.custom_columns);
   const sorted_items = applySort(group.items, state.sort, `main:${group.key}`, group.base_columns.concat(group.custom_columns));
   const is_items_loaded = group.is_items_loaded !== false;
+  const has_more_items = is_items_loaded && !!group.has_more_items;
 
   // Lazily requests this table's real rows (`actions.requestGroupItems`)
   // the moment it scrolls near the viewport, instead of every table in the
@@ -104,7 +106,7 @@ export default function GroupSection({
         actions.requestGroupItems(group.key);
         observer.disconnect();
       },
-      { rootMargin: "800px 0px" }
+      { root: findScrollRoot(node), rootMargin: "800px 0px" }
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -120,8 +122,13 @@ export default function GroupSection({
   // just a fresh `IntersectionObserver` on the same or a moved sentinel)
   // rather than reused, so it always reflects the current reveal state
   // instead of risking a stale observer on a since-unmounted sentinel.
+  //
+  // A big table that is only partly loaded (`has_more_items`) keeps the sentinel after its
+  // last loaded row: once every loaded row is mounted, reaching it fetches the next page.
+  // `sorted_items.length` is a dependency so the observer re-arms when that page lands.
   const [visible_count, setVisibleCount] = useState(RENDER_CHUNK_SIZE);
-  const has_more_rows = visible_count < sorted_items.length;
+  const has_unmounted_rows = visible_count < sorted_items.length;
+  const has_more_rows = has_unmounted_rows || has_more_items;
   const load_more_ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!is_items_loaded || !has_more_rows) return;
@@ -131,13 +138,21 @@ export default function GroupSection({
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
-        setVisibleCount((count) => count + RENDER_CHUNK_SIZE);
+        if (has_unmounted_rows) setVisibleCount((count) => count + RENDER_CHUNK_SIZE);
+        else actions.requestMoreGroupItems(group.key);
       },
-      { rootMargin: "1000px 0px" }
+      { root: findScrollRoot(node), rootMargin: "1000px 0px" }
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [is_items_loaded, has_more_rows, visible_count]);
+  }, [is_items_loaded, has_more_rows, has_unmounted_rows, visible_count, sorted_items.length, actions, group.key]);
+
+  // What reads the whole table can't work on its first pages: its folded summary row and a
+  // sort on one of its columns ask for every remaining row at once.
+  const is_sorted_here = state.sort?.scope_key === `main:${group.key}`;
+  useEffect(() => {
+    if (has_more_items && (is_collapsed || is_sorted_here)) actions.requestRemainingGroupItems(group.key);
+  }, [has_more_items, is_collapsed, is_sorted_here, actions, group.key]);
 
   // Row drag and drop across tables, see `useBoardTable`'s `onDragOverGroup`.
   // Rows handle their own hover. Here the header strips (`data-row-drop-edge="start"`)
@@ -290,14 +305,18 @@ export default function GroupSection({
                 </div>
               )}
 
-              {/* The footer takes a dragged row to the bottom of this table, unless some rows aren't mounted yet (it would land out of sight). */}
-              <div data-row-flip-key={`tail:${group.key}`} data-row-drop-edge={has_more_rows ? undefined : "end"}>
-                {!state.read_only && state.can_create_items && (
-                  <AddItemRow min_width={min_width} color={group.color} onAdd={() => actions.addItem(group.key)} />
-                )}
+              {/* The footer takes a dragged row to the bottom of this table, unless some rows aren't mounted yet (it would land out of sight).
+               *  A partly loaded table has no footer yet: its summary would count only the loaded rows,
+               *  and the viewer reaches it only after scrolling through, which loads every page. */}
+              {!has_more_items && (
+                <div data-row-flip-key={`tail:${group.key}`} data-row-drop-edge={has_more_rows ? undefined : "end"}>
+                  {!state.read_only && state.can_create_items && (
+                    <AddItemRow min_width={min_width} color={group.color} onAdd={() => actions.addItem(group.key)} />
+                  )}
 
-                <GroupSummaryRow group={group} name_col_width={name_col_width} min_width={min_width} state={state} />
-              </div>
+                  <GroupSummaryRow group={group} name_col_width={name_col_width} min_width={min_width} state={state} />
+                </div>
+              )}
             </>
           )}
         </div>

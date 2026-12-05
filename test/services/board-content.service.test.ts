@@ -175,3 +175,17 @@ describe("group menu requests", () => {
     expect(error.status_code).toBe(403);
   });
 });
+
+describe("paged table rows", () => {
+  test("asks for one page of one table and returns its rows with the next offset", async () => {
+    stubFetch(200, { data: [{ id: 1 }, { id: 2 }], meta: { has_more: true, next_offset: 202 } });
+    const page = await boardContentService.getGroupItemsPage(5, 8, 3, 200, 2);
+    const url = new URL(calls[0].url, "http://localhost");
+    expect(url.pathname).toMatch(/\/api\/boards\/5\/items$/);
+    expect(url.searchParams.get("view_id")).toBe("8");
+    expect(url.searchParams.getAll("group_ids[]")).toEqual(["3"]);
+    expect(url.searchParams.get("limit")).toBe("2");
+    expect(url.searchParams.get("offset")).toBe("200");
+    expect(page).toEqual({ items: [{ id: 1 }, { id: 2 }], has_more: true, next_offset: 202 });
+  });
+});

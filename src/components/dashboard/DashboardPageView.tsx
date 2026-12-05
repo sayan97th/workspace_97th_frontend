@@ -22,6 +22,7 @@ import type { DashboardConnectedBoard, DashboardSettings } from "@/types/dashboa
 import type { WorkspaceMember } from "@/types/workspace";
 import ConnectBoardsModal from "./ConnectBoardsModal";
 import DashboardBoardHeader from "./DashboardBoardHeader";
+import DashboardLazyBoard from "./DashboardLazyBoard";
 import DashboardPeopleFilter from "./DashboardPeopleFilter";
 import AddWidgetMenu from "./widgets/AddWidgetMenu";
 import { DashboardWidgetProvider, type DashboardWidgetContextValue } from "./widgets/DashboardWidgetContext";
@@ -353,14 +354,17 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
 
           const board = entry.board;
           const embed: DashboardBoardEmbed = { ...embed_base, header };
+          // An active filter needs every board's match count ("No items match this filter"),
+          // and the server narrows each board to its matches, so every board loads then.
           return (
-            <TableBoardView
-              key={entry.id}
-              node={board}
-              breadcrumb={[...board.breadcrumb.map((crumb) => crumb.label), board.label]}
-              workspace_slug={board.workspace.slug}
-              embed={embed}
-            />
+            <DashboardLazyBoard key={entry.id} header={header} is_forced={is_filter_active}>
+              <TableBoardView
+                node={board}
+                breadcrumb={[...board.breadcrumb.map((crumb) => crumb.label), board.label]}
+                workspace_slug={board.workspace.slug}
+                embed={embed}
+              />
+            </DashboardLazyBoard>
           );
         })}
       </>

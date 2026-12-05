@@ -551,6 +551,13 @@ export interface BoardTableGroup {
    * label and the loading skeleton's row count before `items` is populated.
    */
   item_count?: number;
+  /**
+   * True while a big table is only partly loaded (it streams in page by page): `items` holds
+   * its first rows, `GroupSection` asks for the next page (`actions.requestMoreGroupItems`)
+   * as the viewer reaches the last one, and anything computed over the whole table (footer
+   * summary, folded summary, column sort, "Select all items") waits for, or asks for, the rest.
+   */
+  has_more_items?: boolean;
 }
 
 export interface PersonDef {

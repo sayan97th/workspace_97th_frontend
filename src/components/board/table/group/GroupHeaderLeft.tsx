@@ -92,8 +92,9 @@ export default function GroupHeaderLeft({ group, state, actions, show_menu_butto
         {/* While this table's rows haven't loaded yet (see `GroupSection`'s lazy
          *  loading), `group.items` is a placeholder empty array — `item_count`
          *  (known independently, from the backend's own count) keeps this
-         *  showing the real number instead of flashing "0 items". */}
-        {group.is_items_loaded === false ? (group.item_count ?? 0) : group.items.length} items
+         *  showing the real number instead of flashing "0 items". A big table
+         *  that is only partly loaded (`has_more_items`) shows it too. */}
+        {group.is_items_loaded === false || group.has_more_items ? (group.item_count ?? group.items.length) : group.items.length} items
         {sub_count ? ` · ${sub_count} subitems` : ""}
       </div>
 

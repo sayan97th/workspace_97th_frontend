@@ -270,6 +270,14 @@ export type BoardItemDto = {
   last_updated_by_id?: number | null;
 };
 
+/** One page of a table's rows, see `boardContentService.getGroupItemsPage`. */
+export type BoardItemsPageDto = {
+  items: BoardItemDto[];
+  has_more: boolean;
+  /** Where the next page starts, the count of rows served so far. */
+  next_offset: number;
+};
+
 /** One line of a board item's subtask checklist — see `BoardItemDto.checklist_total_count`. */
 export type BoardItemChecklistItemDto = {
   id: number;

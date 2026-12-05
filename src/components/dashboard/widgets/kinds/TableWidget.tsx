@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { BOARD_SCROLL_ROOT_ATTRIBUTE } from "@/components/board/table/scrollRoot";
 import { useDashboardWidgetContext } from "../DashboardWidgetContext";
 import { WidgetEmpty } from "./WidgetState";
 import type { WidgetBodyProps } from "./types";
@@ -23,7 +24,12 @@ const TableWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
     );
   }
 
-  return <div className="table-widget shell-scrollbar">{renderBoardsStack(widget.settings.board_ids ?? [])}</div>;
+  // The widget scrolls on its own, boards and their tables load as they near its visible area.
+  return (
+    <div className="table-widget shell-scrollbar" {...{ [BOARD_SCROLL_ROOT_ATTRIBUTE]: "" }}>
+      {renderBoardsStack(widget.settings.board_ids ?? [])}
+    </div>
+  );
 };
 
 export default TableWidget;

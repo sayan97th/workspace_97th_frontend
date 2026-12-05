@@ -457,6 +457,10 @@ export interface UseBoardTableConfig {
    * `is_items_loaded` in the first place), this never fires.
    */
   onRequestGroupItems?: (group_key: string) => void;
+  /** A partly loaded table (`has_more_items`) reached its last loaded row: fetch its next page. */
+  onRequestMoreGroupItems?: (group_key: string) => void;
+  /** A partly loaded table is needed whole right away (its sort, its folded summary, "Select all items"): fetch every row it still misses. */
+  onRequestRemainingGroupItems?: (group_key: string) => void;
   /**
    * Row density preset from the board toolbar's "Item height" control
    * (`OverflowControl`/`toolbar.row_height`) — read-only here, `BoardTable`
@@ -1810,7 +1814,23 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
     config_ref.current.onArchiveGroup?.(key);
   }, []);
 
+  // A big table that is only partly loaded (`has_more_items`) is selected once its remaining
+  // rows arrive, so "Select all items" never leaves the rows below the fold unchecked.
+  const pending_group_selection_ref = useRef<string | null>(null);
+
+  /** Whether `key` still misses rows: then it asks for them, and the selection waits for them. */
+  const deferSelectionUntilLoaded = (key: string): boolean => {
+    if (!findGroup(state_ref.current.groups, key)?.has_more_items) return false;
+    pending_group_selection_ref.current = key;
+    config_ref.current.onRequestRemainingGroupItems?.(key);
+    return true;
+  };
+
   const selectAllInGroup = useCallback((key: string) => {
+    if (deferSelectionUntilLoaded(key)) {
+      setState((s) => ({ ...s, open_group_menu_key: null }));
+      return;
+    }
     setState((s) => {
       const group = findGroup(s.groups, key);
       if (!group) return s;
@@ -1819,10 +1839,22 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
       group.items.forEach((it) => (next_selected[it.id] = true));
       return { ...s, selected_map: next_selected, open_group_menu_key: null };
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const key = pending_group_selection_ref.current;
+    if (!key) return;
+    const group = findGroup(state.groups, key);
+    if (group?.has_more_items) return;
+    pending_group_selection_ref.current = null;
+    if (group) selectAllInGroup(key);
+  }, [state.groups, selectAllInGroup]);
 
   /** The column header's checkbox: selects every item of the group, or clears them when all are already selected. */
   const toggleGroupSelection = useCallback((key: string) => {
+    // A partly loaded table can't be all selected yet, so its checkbox selects the whole table.
+    if (deferSelectionUntilLoaded(key)) return;
     setState((s) => {
       const group = findGroup(s.groups, key);
       if (!group || !group.items.length) return s;
@@ -1834,6 +1866,7 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
       });
       return { ...s, selected_map: next_selected };
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const expandAllGroups = useCallback(() => {
@@ -2718,6 +2751,16 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
     config_ref.current.onRequestGroupItems?.(group_key);
   }, []);
 
+  /** `GroupSection`'s trigger for a partly loaded table's next page, see `UseBoardTableConfig.onRequestMoreGroupItems`. */
+  const requestMoreGroupItems = useCallback((group_key: string) => {
+    config_ref.current.onRequestMoreGroupItems?.(group_key);
+  }, []);
+
+  /** Every row a partly loaded table still misses, see `UseBoardTableConfig.onRequestRemainingGroupItems`. */
+  const requestRemainingGroupItems = useCallback((group_key: string) => {
+    config_ref.current.onRequestRemainingGroupItems?.(group_key);
+  }, []);
+
   const copied_row_timer_ref = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
@@ -2936,6 +2979,8 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
       openComments,
       openItem,
       requestGroupItems,
+      requestMoreGroupItems,
+      requestRemainingGroupItems,
       undo,
       redo,
     }),
@@ -2951,7 +2996,7 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
       renameColumn, renameItemTitle, startColumnRename, updateColumnDraft, commitColumnRename, cancelColumnRename, deleteColumn, duplicateColumn, duplicateColumnToBoard, changeColumnKind, fillEmptyCells, updateColumnSettings, resizeColumnPreview, resizeItemColumnPreview, commitItemColumnResize, resizeSubColumnPreview, commitSubColumnResize, onColumnDragStart, onColumnDragOver, onColumnDragEnd, collapseAllGroups, setSort, openCellMenu, closeCellMenu, openOwnerMenu,
       closeOwnerMenu, setPeopleQuery, openLabelEditor, closeLabelEditor, openConfigEditor, closeConfigEditor, addStatusDef, renameStatusDef, setStatusDefColor,
       deleteStatusDef, toggleStatusDefActive, setStatusDefDescription, reorderStatusDefs, addLabelDef, renameLabelDef, setLabelDefColor, deleteLabelDef, createLabelDefOnCell, toggleLabelDefActive, setLabelDefDescription, reorderLabelDefs, addColumnOption, createColumnOptionOnCell, renameColumnOption, recolorColumnOption, deleteColumnOption, toggleColumnOptionActive, setColumnOptionDescription, reorderColumnOptions, toggleColumnNotifyOnAssignment, updateColumnFormula, updateConnectSettings, updateColumnMirror, openTagEditor, closeTagEditor, addTagDef, createTagOnCell,
-      setTagDefColor, renameTagDef, deleteTagDef, setTagQuery, ensureConnectOptions, createConnectItem, fetchConnectedBoards, addMirrorColumn, setLinkedItemValue, openLinkedItem, openBoardItem, submitFeedback, createDependencyItem, closeLinkedItem, fetchLinkedItem, deleteLinkedItem, pressButton, setUpButton, canSetUpButtons, closeAllOverlays, copyRowLink, openRowInNewTab, getRowApps, openRowApp, canExportGroup, exportGroup, openComments, openItem, requestGroupItems, undo, redo,
+      setTagDefColor, renameTagDef, deleteTagDef, setTagQuery, ensureConnectOptions, createConnectItem, fetchConnectedBoards, addMirrorColumn, setLinkedItemValue, openLinkedItem, openBoardItem, submitFeedback, createDependencyItem, closeLinkedItem, fetchLinkedItem, deleteLinkedItem, pressButton, setUpButton, canSetUpButtons, closeAllOverlays, copyRowLink, openRowInNewTab, getRowApps, openRowApp, canExportGroup, exportGroup, openComments, openItem, requestGroupItems, requestMoreGroupItems, requestRemainingGroupItems, undo, redo,
     ]
   );
 
@@ -2970,7 +3015,7 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
     "openPicker", "closePicker", "setPickerQuery", "openCellMenu", "closeCellMenu",
     "openOwnerMenu", "closeOwnerMenu", "setPeopleQuery", "openLabelEditor", "closeLabelEditor",
     "openConfigEditor", "closeConfigEditor", "openTagEditor", "closeTagEditor", "setTagQuery", "ensureConnectOptions", "fetchConnectedBoards", "openLinkedItem", "openBoardItem", "submitFeedback", "closeLinkedItem", "fetchLinkedItem",
-    "closeAllOverlays", "copyRowLink", "openRowInNewTab", "getRowApps", "canExportGroup", "exportGroup", "openComments", "openItem", "requestGroupItems",
+    "closeAllOverlays", "copyRowLink", "openRowInNewTab", "getRowApps", "canExportGroup", "exportGroup", "openComments", "openItem", "requestGroupItems", "requestMoreGroupItems", "requestRemainingGroupItems",
     "setSort", "collapseAllGroups", "expandAllGroups", "setAllSubsOpen",
   ]);
 

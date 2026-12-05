@@ -191,6 +191,7 @@ import type {
   UpdateBoardGroupPayload,
   BoardItemDetailDto,
   BoardItemDto,
+  BoardItemsPageDto,
   BoardItemValue,
   BoardSavedFilterDto,
   BoardTagDto,
@@ -255,6 +256,11 @@ const VIEWER_TIME_ZONE = (() => {
 const CHAT_COLUMN_ID = "comments";
 /** How long typing or quick picks on checked rows wait before going to the server as one bulk write. */
 const BULK_EDIT_WRITE_DELAY_MS = 400;
+/**
+ * Rows per request when a table loads. A table with fewer rows loads in one request as
+ * always, a bigger one streams in page by page as the viewer scrolls through it.
+ */
+const GROUP_ITEMS_PAGE_SIZE = 200;
 
 /** A multi-select cell's raw value, narrowed to the option/person ids it actually holds — `BoardItemValue`'s other array member, `BoardCellFile[]`, is only ever read by a `files` column's own file-list handling. */
 const asStringArray = (value: BoardItemValue): string[] => (Array.isArray(value) ? (value as string[]) : []);
@@ -1650,22 +1656,90 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     });
   }, []);
 
-  /** `useBoardTable`'s `onRequestGroupItems` — fired by a table's own `GroupSection` once it scrolls near the viewport. No-ops if that table is already loaded or has a fetch in flight. */
+  // Tables larger than one page (thousands of rows, a dashboard stacking big boards) stream
+  // in page by page as the viewer scrolls. `paged_group_offsets` holds, per table that is only
+  // partly loaded, where its next page starts. A table that fits in one page goes straight
+  // into `loaded_group_ids`, exactly as before.
+  const [paged_group_offsets, setPagedGroupOffsets] = useState<Map<number, number>>(() => new Map());
+
+  /** Records a fetched page: the table is complete, or it remembers where the next page starts. */
+  const applyGroupPage = useCallback((group_id: number, page: BoardItemsPageDto) => {
+    mergeFetchedItems(page.items);
+    setPagedGroupOffsets((current) => {
+      const next = new Map(current);
+      if (page.has_more) next.set(group_id, page.next_offset);
+      else next.delete(group_id);
+      return next;
+    });
+    if (!page.has_more) setLoadedGroupIds((current) => new Set(current).add(group_id));
+  }, [mergeFetchedItems]);
+
+  /** A table loaded whole (its last page, or every remaining row at once): nothing is pending for it anymore. */
+  const markGroupsComplete = useCallback((group_ids: number[]) => {
+    setLoadedGroupIds((current) => {
+      const next = new Set(current);
+      group_ids.forEach((id) => next.add(id));
+      return next;
+    });
+    setPagedGroupOffsets((current) => {
+      if (!group_ids.some((id) => current.has(id))) return current;
+      const next = new Map(current);
+      group_ids.forEach((id) => next.delete(id));
+      return next;
+    });
+  }, []);
+
+  /** `useBoardTable`'s `onRequestGroupItems` — fired by a table's own `GroupSection` once it scrolls near the viewport. Fetches its first page. No-ops if that table already has rows or a fetch in flight. */
   const requestGroupItems = useCallback(
     (group_key: string) => {
       const group_id = Number(group_key);
-      if (loaded_group_ids.has(group_id) || loading_group_ids_ref.current.has(group_id)) return;
+      if (loaded_group_ids.has(group_id) || paged_group_offsets.has(group_id) || loading_group_ids_ref.current.has(group_id)) return;
+      loading_group_ids_ref.current.add(group_id);
+      boardContentService
+        .getGroupItemsPage(board_id, view_tabs.active_view_id, group_id, 0, GROUP_ITEMS_PAGE_SIZE)
+        .then((page) => applyGroupPage(group_id, page))
+        .catch(() => {})
+        .finally(() => loading_group_ids_ref.current.delete(group_id));
+    },
+    [board_id, view_tabs.active_view_id, loaded_group_ids, paged_group_offsets, applyGroupPage]
+  );
+
+  /** `useBoardTable`'s `onRequestMoreGroupItems` — the viewer scrolled to the end of a partly loaded table's rows: its next page. */
+  const requestMoreGroupItems = useCallback(
+    (group_key: string) => {
+      const group_id = Number(group_key);
+      const offset = paged_group_offsets.get(group_id);
+      if (offset === undefined || loading_group_ids_ref.current.has(group_id)) return;
+      loading_group_ids_ref.current.add(group_id);
+      boardContentService
+        .getGroupItemsPage(board_id, view_tabs.active_view_id, group_id, offset, GROUP_ITEMS_PAGE_SIZE)
+        .then((page) => applyGroupPage(group_id, page))
+        .catch(() => {})
+        .finally(() => loading_group_ids_ref.current.delete(group_id));
+    },
+    [board_id, view_tabs.active_view_id, paged_group_offsets, applyGroupPage]
+  );
+
+  /**
+   * `useBoardTable`'s `onRequestRemainingGroupItems` — something needs a partly loaded table
+   * whole right away (its column sort, its folded summary, "Select all items"): every row it
+   * still misses, in one request.
+   */
+  const requestRemainingGroupItems = useCallback(
+    (group_key: string) => {
+      const group_id = Number(group_key);
+      if (!paged_group_offsets.has(group_id) || loading_group_ids_ref.current.has(group_id)) return;
       loading_group_ids_ref.current.add(group_id);
       boardContentService
         .getItems(board_id, view_tabs.active_view_id, undefined, [group_id])
         .then((fetched) => {
           mergeFetchedItems(fetched);
-          setLoadedGroupIds((current) => new Set(current).add(group_id));
+          markGroupsComplete([group_id]);
         })
         .catch(() => {})
         .finally(() => loading_group_ids_ref.current.delete(group_id));
     },
-    [board_id, view_tabs.active_view_id, loaded_group_ids, mergeFetchedItems]
+    [board_id, view_tabs.active_view_id, paged_group_offsets, mergeFetchedItems, markGroupsComplete]
   );
 
   /**
@@ -1687,15 +1761,11 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       .getItems(board_id, view_tabs.active_view_id, undefined, missing_ids)
       .then((fetched) => {
         mergeFetchedItems(fetched);
-        setLoadedGroupIds((current) => {
-          const next = new Set(current);
-          missing_ids.forEach((id) => next.add(id));
-          return next;
-        });
+        markGroupsComplete(missing_ids);
       })
       .catch(() => {})
       .finally(() => missing_ids.forEach((id) => loading_group_ids_ref.current.delete(id)));
-  }, [groups, loaded_group_ids, board_id, view_tabs.active_view_id, mergeFetchedItems]);
+  }, [groups, loaded_group_ids, board_id, view_tabs.active_view_id, mergeFetchedItems, markGroupsComplete]);
 
   /**
    * Board options menu's "More actions" > "Import items" — fired once the
@@ -1717,11 +1787,11 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         .getItems(board_id, view_tabs.active_view_id, undefined, [result.group_id])
         .then((fetched) => {
           mergeFetchedItems(fetched);
-          setLoadedGroupIds((current) => new Set(current).add(result.group_id));
+          markGroupsComplete([result.group_id]);
         })
         .catch(() => {});
     },
-    [board_id, view_tabs.active_view_id, mergeFetchedItems]
+    [board_id, view_tabs.active_view_id, mergeFetchedItems, markGroupsComplete]
   );
 
   /** The board's trash panel restored an archived group: refetch the tab's groups so it shows up again (its rows lazy-load as usual). */
@@ -3644,8 +3714,12 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         // for every group (not just matched ones): a group with zero matches
         // should render as empty, not sit behind a perpetual skeleton
         // waiting for a real lazy-load that a search never triggers.
-        const is_items_loaded =
-          is_all_items_loaded || loaded_group_ids.has(group_id) || toolbar.search_query.trim() !== "" || is_server_filter_loaded;
+        const is_narrowed = toolbar.search_query.trim() !== "" || is_server_filter_loaded;
+        const is_complete = is_all_items_loaded || loaded_group_ids.has(group_id);
+        const is_items_loaded = is_complete || is_narrowed || paged_group_offsets.has(group_id);
+        // A partly loaded table, its next page comes in as the viewer reaches its last row.
+        // A search or a server filter already brought every matching row, nothing is pending then.
+        const has_more_items = !is_complete && !is_narrowed && paged_group_offsets.has(group_id);
         return {
           key: g.id,
           title: g.name,
@@ -3660,11 +3734,12 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
           sub_custom_columns: [],
           items: g.rows.map(adaptTableItem),
           is_items_loaded,
+          has_more_items,
           item_count: groups_by_id.get(group_id)?.item_count ?? g.rows.length,
         };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [toolbar.groups, toolbar.visible_subitem_ids, table_base_columns, table_sub_base_columns, item_column_label, is_all_items_loaded, loaded_group_ids, toolbar.search_query, is_server_filter_loaded, groups_by_id, hide_empty_embed_groups]
+    [toolbar.groups, toolbar.visible_subitem_ids, table_base_columns, table_sub_base_columns, item_column_label, is_all_items_loaded, loaded_group_ids, paged_group_offsets, toolbar.search_query, is_server_filter_loaded, groups_by_id, hide_empty_embed_groups]
   );
 
   // ── Drag-and-drop row reordering — persists the Table view's own row/subitem
@@ -4212,6 +4287,8 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         if (row) handleRowClick(row);
       },
       onRequestGroupItems: requestGroupItems,
+      onRequestMoreGroupItems: requestMoreGroupItems,
+      onRequestRemainingGroupItems: requestRemainingGroupItems,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
@@ -4248,6 +4325,8 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       table_pinned_count,
       user,
       requestGroupItems,
+      requestMoreGroupItems,
+      requestRemainingGroupItems,
       board_label,
     ]
   );
