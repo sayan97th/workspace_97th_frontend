@@ -22,6 +22,7 @@ import { highlightSearchMatches } from "../searchHighlight";
 import { columnMoveKey } from "../columnMove";
 import { stickyCellStyle, useStickyColumns } from "../stickyColumns";
 import { useActiveRowHighlight } from "./useActiveRowHighlight";
+import { useIsOpenRowMarker } from "../activeRow";
 import "./active-row.scss";
 
 interface SubitemRowProps {
@@ -45,11 +46,15 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
   const name_cell_ref = useRef<HTMLDivElement>(null);
   // The subitem open in the drawer stays highlighted, like monday.com.
   const is_active = useActiveRowHighlight(sub.id, name_cell_ref);
+  // The drawer's own row, once the arrow keys moved the highlight elsewhere.
+  const is_open_marker = useIsOpenRowMarker(sub.id);
   // Editing the name highlights the whole row, like monday.com.
   const row_bg = is_editing
     ? "var(--color-boardtree-selected)"
     : is_active
       ? is_hovered ? "var(--color-boardtree-active-hover)" : "var(--color-boardtree-active)"
+    : is_open_marker
+      ? "var(--color-boardtree-open, var(--color-boardtree-active))"
       : is_selected
         ? "var(--color-boardtree-selected)"
         : "var(--color-boardtree-surface)";
@@ -158,6 +163,8 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
       >
         {is_active && <div className="board-row-active-frame" aria-hidden="true" />}
         <div className="flex items-center justify-center border-r border-boardtree-grid" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[0]), zIndex: 15, background: row_bg }}>
+          {/* Inside the frozen checkbox cell, so it stays put while the row scrolls sideways. */}
+          {is_open_marker && <div className="board-row-open-marker" aria-hidden="true" />}
           <button
             type="button"
             role="checkbox"

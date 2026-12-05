@@ -27,6 +27,14 @@ export const isCoveredByModalLayer = (anchor: Element | null): boolean => {
   return Array.from(document.querySelectorAll(MODAL_LAYER_SELECTOR)).some((layer) => isShownLayer(layer) && !(anchor && layer.contains(anchor)));
 };
 
+/**
+ * Whether a key press comes from the root of a docked side panel (the item drawer beside the board, which
+ * takes focus when it opens) rather than from a control inside it. The board next to a docked panel stays
+ * usable, so its arrow keys still apply from there. Every other shortcut keeps treating the panel as a dialog.
+ */
+export const isDockedPanelRoot = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.matches('[role="dialog"][data-docked]');
+
 /** Whether a key press comes from inside a dialog, menu or other floating layer that does not hold `anchor`. */
 export const isInsideFloatingLayer = (target: EventTarget | null, anchor: Element | null = null): boolean => {
   if (!(target instanceof Element)) return false;

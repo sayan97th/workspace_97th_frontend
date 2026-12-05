@@ -1,4 +1,18 @@
-// Row whose item drawer is open, highlighted like monday.com: a blue tint
+// Tint of the row the drawer shows while the arrow keys moved the highlight to
+// another row. Declared here, in plain CSS loaded with the rows, not in
+// globals.css's `@theme`: Tailwind only emits the theme tokens it sees used by
+// its own utilities, and a missing token left the frozen cells (checkbox, Item,
+// comment icon) of that row transparent, so the cells scrolling under them
+// showed through. Opaque on purpose for the same reason.
+:root {
+  --color-boardtree-open: color-mix(in srgb, var(--color-boardtree-accent) 6%, var(--color-boardtree-surface));
+}
+
+.dark {
+  --color-boardtree-open: color-mix(in srgb, var(--color-boardtree-accent) 11%, var(--color-boardtree-surface));
+}
+
+// Row highlighted while the item drawer is open (its own row, then wherever the arrow keys go), like monday.com: a blue tint
 // (set inline as the row background) plus this thin accent frame drawn on top
 // of the frozen cells, so the row stays easy to find while the drawer is open.
 
@@ -12,6 +26,25 @@
   animation: board-row-active-in 220ms ease-out;
 }
 
+// Row the drawer shows, once the arrow keys moved the full highlight to
+// another row: a light tint (inline row background) and a short accent bar on
+// its leading edge, so it reads as "open" without competing with the highlight.
+// Rendered inside the frozen checkbox cell (always positioned, sticky or
+// relative), so it never scrolls away and never covers another row.
+.board-row-open-marker {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  z-index: 1;
+  width: 3px;
+  pointer-events: none;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-boardtree-accent);
+  opacity: 0.7;
+  animation: board-row-active-in 220ms ease-out;
+}
+
 @keyframes board-row-active-in {
   from {
     opacity: 0;
@@ -22,7 +55,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board-row-active-frame {
+  .board-row-active-frame,
+  .board-row-open-marker {
     animation: none;
   }
 }

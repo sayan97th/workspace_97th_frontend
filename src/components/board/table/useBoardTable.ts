@@ -58,9 +58,10 @@ import {
   reorderWithinList,
   updateNodeById,
   visibleRowSequence,
+  adjacentVisibleRow,
 } from "./treeUtils";
-import { hasTextSelection, isCoveredByModalLayer, isInsideFloatingLayer, isTypingTarget } from "@/lib/keyboard";
-import { cellClipboardText, findTableShortcutAnchor } from "./cellClipboardText";
+import { hasTextSelection, isCoveredByModalLayer, isDockedPanelRoot, isInsideFloatingLayer, isTypingTarget } from "@/lib/keyboard";
+import { cellClipboardText, findCellElement, findTableShortcutAnchor } from "./cellClipboardText";
 import { canPreviewRowInGroup, itemGroupKey, placeItemAtGroupEdge, placeItemOverRow, reorderTowardPointer } from "./rowDragUtils";
 import { applyRowToggle, keepLevel, toggleSubitemsOf } from "./selectionUtils";
 
@@ -447,6 +448,13 @@ export interface UseBoardTableConfig {
    */
   onOpenItem?: (node_id: string) => void;
   /**
+   * Item or subitem open in the item drawer, null when none is. With no cell
+   * active yet, the arrow keys start walking the table from this row. They
+   * never change what the drawer shows: like monday.com, it keeps its item
+   * until another one is opened from the table's own buttons.
+   */
+  open_row_id?: string | null;
+  /**
    * Fired at most once per table (group) whose `is_items_loaded` is
    * `false`, when `GroupSection`'s own `IntersectionObserver` sees it
    * scroll near the viewport — the caller resolves this by fetching that
@@ -725,6 +733,22 @@ const closeAllMenus = {
   open_cell_menu_key: null,
   open_owner_menu_key: null,
   open_picker_key: null,
+};
+
+/** Scrolls the board, once the move has rendered, so the cell the arrow keys landed on stays in view. */
+function revealActiveCellSoon(readActiveCell: () => ActiveCell | null) {
+  requestAnimationFrame(() => {
+    const active_cell = readActiveCell();
+    if (!active_cell) return;
+    findCellElement(active_cell.node_id, active_cell.column_id)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+}
+
+const ARROW_KEY_DIRECTIONS: Record<string, "up" | "down" | "left" | "right" | undefined> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
 };
 
 export function useBoardTable(config: UseBoardTableConfig = {}) {
@@ -1319,7 +1343,11 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
       const s = state_ref.current;
       if (hasOverlayOpen(s) || isTypingTarget(event.target)) return;
       const anchor = findTableShortcutAnchor(s.active_cell);
-      if (isInsideFloatingLayer(event.target, anchor) || isCoveredByModalLayer(anchor)) return;
+      const direction = ARROW_KEY_DIRECTIONS[event.key];
+      // The docked item drawer takes focus when it opens. Arrow keys pressed
+      // there (not inside one of its own controls) still belong to the board beside it.
+      const is_board_arrow = !!direction && isDockedPanelRoot(event.target);
+      if ((!is_board_arrow && isInsideFloatingLayer(event.target, anchor)) || isCoveredByModalLayer(anchor)) return;
 
       // Undo/redo act page-wide (no active cell needed), mirroring every
       // other editor's Ctrl/Cmd+Z — unlike copy/paste/arrow-nav below, which
@@ -1336,7 +1364,24 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
         return;
       }
 
-      if (!s.active_cell) return;
+      // Drawer open and no cell picked yet: the arrow keys start from the row
+      // the drawer shows (the next or previous row for Up/Down, its first cell
+      // for Left/Right). The drawer itself keeps its item.
+      if (!s.active_cell) {
+        const open_row_id = config_ref.current.open_row_id ?? null;
+        if (!direction || !open_row_id) return;
+        const rows = visibleRowSequence(s.groups, s.collapsed_groups, s.open_map);
+        const start_row =
+          direction === "up" || direction === "down"
+            ? adjacentVisibleRow(rows, open_row_id, direction === "up" ? -1 : 1)
+            : rows.find((row) => row.node_id === open_row_id) ?? null;
+        const start_column_id = start_row?.columns[0]?.id;
+        if (!start_row || !start_column_id) return;
+        event.preventDefault();
+        setActiveCell(start_row.node_id, start_column_id);
+        revealActiveCellSoon(() => state_ref.current.active_cell);
+        return;
+      }
 
       if (event.key === "Escape") {
         if (s.fill_drag) cancelFillDrag();
@@ -1357,17 +1402,16 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
         pasteIntoActiveCell();
         return;
       }
-      if (event.key === "ArrowUp" || event.key === "ArrowDown" || event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      if (direction) {
         event.preventDefault();
-        moveActiveCell(
-          event.key === "ArrowUp" ? "up" : event.key === "ArrowDown" ? "down" : event.key === "ArrowLeft" ? "left" : "right"
-        );
+        moveActiveCell(direction);
+        revealActiveCellSoon(() => state_ref.current.active_cell);
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [clearActiveCell, copyActiveCell, pasteIntoActiveCell, moveActiveCell, cancelFillDrag, undo, redo]);
+  }, [setActiveCell, clearActiveCell, copyActiveCell, pasteIntoActiveCell, moveActiveCell, cancelFillDrag, undo, redo]);
 
   // Commits (or cancels) an in-progress fill-handle drag as soon as the
   // mouse button is released anywhere on the page — the drag doesn't rely on

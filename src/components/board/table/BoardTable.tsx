@@ -6,7 +6,7 @@ import type { ColumnAutomationShortcut, ColumnDef, ColumnKind } from "./types";
 import { STATUS_PALETTE } from "./constants";
 import { computeNameColWidth, fitNameColWidth, mainMinWidth } from "./layoutUtils";
 import { StickyColumnsContext } from "./stickyColumns";
-import { ActiveRowContext } from "./activeRow";
+import { ActiveRowContext, OpenRowContext } from "./activeRow";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { PHONE_QUERY } from "@/lib/breakpoints";
 import { boardTreeFontClassName } from "../board-tree-font";
@@ -241,7 +241,16 @@ export default function BoardTable({
   edit_item_request = null,
   active_row_id = null,
 }: BoardTableProps) {
-  const { state, actions: base_actions, summary_text } = useBoardTable(config);
+  // The arrow keys start from the open item's row when no cell is active yet, see `UseBoardTableConfig.open_row_id`.
+  const table_config = useMemo(() => ({ ...config, open_row_id: active_row_id }), [config, active_row_id]);
+  const { state, actions: base_actions, summary_text } = useBoardTable(table_config);
+
+  // Opening another item in the drawer brings the highlight back to it: a cell
+  // still active from before would otherwise keep the highlight on its old row.
+  const clearActiveCell = base_actions.clearActiveCell;
+  useEffect(() => {
+    if (active_row_id) clearActiveCell();
+  }, [active_row_id, clearActiveCell]);
 
   const [cell_menu_target, setCellMenuTarget] = useState<CellFilterContextMenuTarget | null>(null);
   const closeCellFilterMenu = useCallback(() => setCellMenuTarget(null), []);
@@ -602,12 +611,18 @@ export default function BoardTable({
   useRowDragSession(row_move_root_ref, is_row_dragging, actions.onDragEnd);
   const dragging_column_key = state.column_drag ? columnMoveKey(state.column_drag.scope, state.column_drag.column_id) : null;
 
+  // While the drawer is open the whole row is highlighted, like monday.com: the
+  // drawer's row at first, then the row of the active cell as the arrow keys
+  // (or a click) move it. The drawer keeps its item, see `OpenRowContext`.
+  const highlighted_row_id = active_row_id ? (state.active_cell?.node_id ?? active_row_id) : null;
+
   // Phones turn the frozen columns off (checkbox, Item, comment icon, pinned columns), so the whole
   // row scrolls sideways instead of a fixed Item column covering most of the screen. Larger screens
   // keep them exactly as before. See `stickyColumns.ts`.
   const grid = (
     <StickyColumnsContext.Provider value={!is_phone}>
-    <ActiveRowContext.Provider value={active_row_id}>
+    <OpenRowContext.Provider value={active_row_id}>
+    <ActiveRowContext.Provider value={highlighted_row_id}>
     <ColumnMoveAnimator order_key={column_order_key} dragging_key={dragging_column_key}>
     <RowMoveAnimator groups={state.groups} is_dragging={is_row_dragging} landing={state.last_row_drop} root_ref={row_move_root_ref}>
       {!embedded && <div className="h-[26px]" />}
@@ -655,6 +670,7 @@ export default function BoardTable({
     </RowMoveAnimator>
     </ColumnMoveAnimator>
     </ActiveRowContext.Provider>
+    </OpenRowContext.Provider>
     </StickyColumnsContext.Provider>
   );
 

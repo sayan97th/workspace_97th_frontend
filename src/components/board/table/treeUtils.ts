@@ -196,6 +196,17 @@ export function visibleRowSequence(
 }
 
 /**
+ * The visible row one step above (`-1`) or below (`1`) `node_id`, walking
+ * groups, items and expanded subitems in screen order like the arrow keys do.
+ * Null at either end of the board or when `node_id` is not on screen.
+ */
+export function adjacentVisibleRow(rows: VisibleRow[], node_id: string, step: -1 | 1): VisibleRow | null {
+  const index = rows.findIndex((row) => row.node_id === node_id);
+  if (index < 0) return null;
+  return rows[index + step] ?? null;
+}
+
+/**
  * Valid predecessor candidates for one row's Dependency cell: every other
  * row (item or subitem, across every group) except `node_id` itself and
  * anything already reachable *from* `node_id` by walking existing

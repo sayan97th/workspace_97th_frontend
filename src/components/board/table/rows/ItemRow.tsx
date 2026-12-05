@@ -23,6 +23,7 @@ import { ITEM_NAME_MAX_LENGTH } from "../constants";
 import "./item-name-cell.scss";
 import { stickyCellStyle, useStickyColumns } from "../stickyColumns";
 import { useActiveRowHighlight } from "./useActiveRowHighlight";
+import { useIsOpenRowMarker } from "../activeRow";
 import "./active-row.scss";
 
 /** Wraps the (case-insensitive) first occurrence of `query` inside `text` in a `<mark>`, for the item-title span's Ctrl/Cmd+F active-match highlight. Returns `text` unchanged when there's no match. */
@@ -48,11 +49,15 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
   const name_cell_ref = useRef<HTMLDivElement>(null);
   // The item open in the drawer stays highlighted, like monday.com.
   const is_active = useActiveRowHighlight(item.id, name_cell_ref);
+  // The drawer's own row, once the arrow keys moved the highlight elsewhere.
+  const is_open_marker = useIsOpenRowMarker(item.id);
   // Editing the name highlights the whole row, like monday.com.
   const row_bg = is_editing
     ? "var(--color-boardtree-selected)"
     : is_active
       ? is_hovered ? "var(--color-boardtree-active-hover)" : "var(--color-boardtree-active)"
+    : is_open_marker
+      ? "var(--color-boardtree-open, var(--color-boardtree-active))"
     : is_selected
       ? "var(--color-boardtree-selected)"
     : row_color
@@ -199,11 +204,13 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
         </div>
       )}
 
-      <TreeBar variant="gutter" color={group.color} is_active={is_hovered || is_selected || is_active} />
+      <TreeBar variant="gutter" color={group.color} is_active={is_hovered || is_selected || is_active || is_open_marker} />
 
       <div className="relative flex-1 border-b border-boardtree-grid" style={{ display: "grid", gridTemplateColumns: main_tpl }}>
         {is_active && <div className="board-row-active-frame" aria-hidden="true" />}
         <div className="flex items-center justify-center" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[0]), zIndex: 15, background: row_bg }}>
+          {/* Inside the frozen checkbox cell, so it stays put while the row scrolls sideways. */}
+          {is_open_marker && <div className="board-row-open-marker" aria-hidden="true" />}
           <button
             type="button"
             role="checkbox"
