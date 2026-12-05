@@ -206,6 +206,12 @@ export type UseBoardViewTabsConfig = {
    * per viewer "Remember my filters" state instead.
    */
   can_auto_save_view?: boolean;
+  /**
+   * Whether toolbar changes may be written anywhere at all (the view itself or the
+   * viewer's remembered state). False for a board embedded in a dashboard, whose
+   * toolbar is driven by the dashboard's own filter and must never leak into the board.
+   */
+  can_persist_state?: boolean;
   /** Called when an automatic view save fails, e.g. to show a toast. */
   onAutoSaveError?: (error: unknown) => void;
   /** Called right after a tab becomes active — e.g. to push `/boards/{id}/views/{id}`. Most boards don't have view-scoped URLs, so this is optional. */
@@ -284,6 +290,7 @@ export function useBoardViewTabs(config: UseBoardViewTabsConfig): UseBoardViewTa
     initial_personal_states,
     toolbar,
     can_auto_save_view = false,
+    can_persist_state = true,
     onAutoSaveError,
     onViewActivated,
   } = config;
@@ -441,10 +448,10 @@ export function useBoardViewTabs(config: UseBoardViewTabsConfig): UseBoardViewTa
   const personal_snapshot_ref = useRef(personal_snapshot);
   personal_snapshot_ref.current = personal_snapshot;
 
-  const is_auto_saving_view = can_auto_save_view && active_view !== null && !active_view.is_locked;
+  const is_auto_saving_view = can_persist_state && can_auto_save_view && active_view !== null && !active_view.is_locked;
 
   useEffect(() => {
-    if (!is_view_applied || active_view_id === null || active_view_json === null) return;
+    if (!can_persist_state || !is_view_applied || active_view_id === null || active_view_json === null) return;
     const view_key = String(active_view_id);
     const matches_view = personal_json === active_view_json;
     // While changes go straight to the view, only forget leftover remembered changes, never store new ones.
@@ -462,7 +469,7 @@ export function useBoardViewTabs(config: UseBoardViewTabsConfig): UseBoardViewTa
       boardContentService.savePersonalViewState(board_id, active_view_id, snapshot).catch(() => {});
     }, PERSONAL_STATE_SAVE_DELAY_MS);
     return () => window.clearTimeout(timeout);
-  }, [is_view_applied, active_view_id, active_view_json, personal_json, stored_personal_json, board_id, is_auto_saving_view]);
+  }, [can_persist_state, is_view_applied, active_view_id, active_view_json, personal_json, stored_personal_json, board_id, is_auto_saving_view]);
 
   const resetToView = () => {
     if (!active_view) return;

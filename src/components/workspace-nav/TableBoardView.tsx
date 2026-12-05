@@ -64,6 +64,7 @@ import {
   type BoardOptionActions,
   type BoardGroup as BoardGroupRow,
   type BoardHeaderInfo,
+  type BoardShellProps,
   type BoardItemDrawerConfig,
   type BoardPersonOption,
   type BoardTableGroup,
@@ -215,6 +216,29 @@ export type WorkspaceViewProps = {
   initial_open_item_id?: number;
   /** Deep-link support for `/boards/{id}/views/{view_id}` — selects this tab on mount. */
   active_view_id?: number;
+};
+
+/**
+ * Renders a board inside a dashboard ("Connect boards", like monday.com) instead of on its
+ * own page: only its Main table, under `header`, with no title row, tabs or toolbar. The
+ * dashboard's shared filter drives the board's search and People filter, and nothing the
+ * board shows here is written back to its views, its personal state or the page URL. The
+ * item drawer opens in place instead of navigating to `/boards/{id}/pulses/{item_id}`.
+ */
+export type DashboardBoardEmbed = {
+  /** The dashboard's "Type to filter" text. */
+  search_query: string;
+  /** The dashboard's People filter: user ids, as the People columns store them. */
+  person_ids: string[];
+  /** The board's row on the dashboard (name, privacy, workspace), drawn above its tables. */
+  header: React.ReactNode;
+  /** How many items match the dashboard filter once it is applied, null while no filter is active. */
+  onMatchCountChange?: (board_id: number, count: number | null) => void;
+};
+
+export type TableBoardViewProps = WorkspaceViewProps & {
+  /** Set when the board is stacked on a dashboard, see {@link DashboardBoardEmbed}. */
+  embed?: DashboardBoardEmbed;
 };
 
 const ITEM_COLUMN_ID = "name";
@@ -510,13 +534,15 @@ const buildBoardInfo = (
  * with any number of tables (groups), a server-searchable item list, saved
  * views/tabs, and a drawer addressable at `/boards/{id}/pulses/{item_id}`.
  */
-const TableBoardView: React.FC<WorkspaceViewProps> = ({
+const TableBoardView: React.FC<TableBoardViewProps> = ({
   node,
   breadcrumb,
   workspace_slug,
   initial_open_item_id,
   active_view_id,
+  embed,
 }) => {
+  const is_embedded = embed !== undefined;
   const [board_type, setBoardType] = useState<BoardType>(node.board_type);
   const [is_change_type_open, setIsChangeTypeOpen] = useState(false);
 
@@ -677,7 +703,8 @@ const TableBoardView: React.FC<WorkspaceViewProps> = ({
         const default_view = views.views.find((view) => view.id === views.personal_default_view_id);
         // A link that carries its own view or filters wins over the default view.
         const has_explicit_target = active_view_id != null || window.location.search.length > 0;
-        if (is_first_load && !has_explicit_target && default_view && !default_view.is_primary) {
+        // On a dashboard the board always shows its Main table, never the viewer's default tab.
+        if (!is_embedded && is_first_load && !has_explicit_target && default_view && !default_view.is_primary) {
           loader_router.replace(`/boards/${node.id}/views/${default_view.id}`);
           return;
         }
@@ -711,7 +738,7 @@ const TableBoardView: React.FC<WorkspaceViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [node.id, active_view_id, loader_router]);
+  }, [node.id, active_view_id, loader_router, is_embedded]);
 
   const handleChangeBoardType = async (next_board_type: BoardType) => {
     await import("@/services/workspace.service").then(({ workspaceService }) =>
@@ -745,7 +772,19 @@ const TableBoardView: React.FC<WorkspaceViewProps> = ({
 
   // While the board's content loads there is no active view yet, so the tab shows just the
   // board name. `TableBoardBody` takes over (board and view, or the open item) once mounted.
-  useDocumentTitle(loaded || has_error ? null : buildPageTitle(node.label));
+  useDocumentTitle(is_embedded || loaded || has_error ? null : buildPageTitle(node.label));
+
+  if (embed && (has_error || !loaded)) {
+    return (
+      <EmbeddedBoardShell embed_header={embed.header}>
+        {has_error ? (
+          <p className="dashboard-board__notice">This board could not be loaded.</p>
+        ) : (
+          <div className="dashboard-board__loading" aria-label="Loading board" />
+        )}
+      </EmbeddedBoardShell>
+    );
+  }
 
   if (has_error) {
     return (
@@ -790,9 +829,11 @@ const TableBoardView: React.FC<WorkspaceViewProps> = ({
           initial_personal_order={loaded.personal_order}
           initial_hidden_view_ids={loaded.personal_hidden_view_ids}
           initial_default_view_id={loaded.personal_default_view_id}
-          initial_personal_states={loaded.personal_states}
+          // On a dashboard the board shows its Main table as saved, the dashboard filter goes on top.
+          initial_personal_states={is_embedded ? {} : loaded.personal_states}
           initial_collapsed_group_ids={loaded.collapsed_group_ids}
-          initial_open_item_id={initial_open_item_id ?? null}
+          initial_open_item_id={is_embedded ? null : (initial_open_item_id ?? null)}
+          embed={embed}
         />
       </BoardPrivacyProvider>
       <ChangeBoardTypeModal
@@ -858,6 +899,8 @@ type TableBoardBodyProps = {
   /** Ids of this tab's tables the viewer had collapsed the last time they visited — see `useBoardTable`'s `initial_collapsed_groups`. */
   initial_collapsed_group_ids: number[];
   initial_open_item_id: number | null;
+  /** Set when the board is stacked on a dashboard, see {@link DashboardBoardEmbed}. */
+  embed?: DashboardBoardEmbed;
 };
 
 /**
@@ -919,7 +962,9 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   initial_personal_states,
   initial_collapsed_group_ids,
   initial_open_item_id,
+  embed,
 }) => {
+  const is_embedded = embed !== undefined;
   const router = useRouter();
   const pathname = usePathname();
   const search_params = useSearchParams();
@@ -1421,8 +1466,9 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     initial_personal_states,
     toolbar,
     can_auto_save_view: node.can_edit,
+    can_persist_state: !is_embedded,
     onAutoSaveError: (error) => toast.error(getApiErrorMessage(error, "Couldn't save your filters to this view. Please try again.")),
-    onViewActivated: (view) => router.push(buildViewUrl(view)),
+    onViewActivated: is_embedded ? undefined : (view) => router.push(buildViewUrl(view)),
   });
 
   // Unsaved filter/sort/group-by state lives in `?filters=...`, so a filtered board can be shared as a link.
@@ -1432,7 +1478,19 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     active_view_id: view_tabs.active_view_id,
     is_view_applied: view_tabs.is_view_applied,
     current_filter_state: view_tabs.current_filter_state,
+    is_enabled: !is_embedded,
   });
+
+  // On a dashboard, the dashboard's text and People filter drive this board's toolbar. Applied
+  // once the Main table's own saved state has replayed, so it is never overwritten by it.
+  const embed_search_query = embed?.search_query ?? "";
+  const embed_person_ids_key = (embed?.person_ids ?? []).join(",");
+  useEffect(() => {
+    if (!is_embedded || !view_tabs.is_view_applied) return;
+    toolbar.setSearchQuery(embed_search_query);
+    toolbar.setSelectedPersonIds(embed_person_ids_key ? embed_person_ids_key.split(",") : []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [is_embedded, view_tabs.is_view_applied, embed_search_query, embed_person_ids_key]);
 
   const handleAddView = async (view_type?: BoardViewKind) => {
     const created = await view_tabs.addView(view_type);
@@ -1799,13 +1857,18 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
    * broad superset, narrowed further client-side. Debounced so each
    * keystroke doesn't fire its own request.
    */
+  // The query whose server matches are already merged into `items`, so a dashboard knows when its count is final.
+  const [searched_query, setSearchedQuery] = useState<string | null>(null);
   useEffect(() => {
     const query = toolbar.search_query.trim();
     if (!query) return;
     const timeout = window.setTimeout(() => {
       boardContentService
         .getItems(board_id, view_tabs.active_view_id, query)
-        .then(mergeFetchedItems)
+        .then((fetched) => {
+          mergeFetchedItems(fetched);
+          setSearchedQuery(query);
+        })
         .catch(() => {});
     }, 300);
     return () => window.clearTimeout(timeout);
@@ -1815,6 +1878,8 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // browser's in-page find, so the Table view's Ctrl/Cmd+F match navigation
   // (`active_search_match_grid` above) is what the shortcut actually reaches.
   useEffect(() => {
+    // A dashboard stacks several boards, none of them owns the page's Ctrl/Cmd+F.
+    if (is_embedded) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
         e.preventDefault();
@@ -1823,7 +1888,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [toolbar.openSearch]);
+  }, [toolbar.openSearch, is_embedded]);
 
   // Item-detail deep link (`/boards/{id}/pulses/{item_id}`) into a table
   // that hasn't lazy-loaded yet: the drawer-sync effect below (which reads
@@ -3215,16 +3280,22 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // Browser tab title: the open item wins, then the board updates panel, then the active view.
   // "Launch plan | Client Hub | Blueprint", "Client Hub | Main table | Blueprint".
   useDocumentTitle(
-    drawer.is_open
-      ? buildPageTitle(drawer.open_row_title, node.label)
-      : discussion_drawer.is_open
-        ? buildPageTitle("Board updates", node.label)
-        : buildPageTitle(node.label, view_tabs.active_view?.label)
+    is_embedded
+      ? drawer.is_open
+        ? buildPageTitle(drawer.open_row_title, node.label)
+        : null
+      : drawer.is_open
+        ? buildPageTitle(drawer.open_row_title, node.label)
+        : discussion_drawer.is_open
+          ? buildPageTitle("Board updates", node.label)
+          : buildPageTitle(node.label, view_tabs.active_view?.label)
   );
 
   const handleRowClick = (row: BoardItemDto) => {
     drawer.openRow(row);
     fetchItemDetail(String(row.id));
+    // On a dashboard the drawer opens in place, the page stays on the dashboard.
+    if (is_embedded) return;
     // Carries the active tab along so the board underneath the drawer keeps
     // showing that tab's content instead of falling back to the primary tab.
     const suffix =
@@ -3234,6 +3305,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
 
   const handleDrawerClose = () => {
     drawer.close();
+    if (is_embedded) return;
     router.push(view_tabs.active_view ? buildViewUrl(view_tabs.active_view) : `/boards/${board_id}`);
   };
 
@@ -3328,6 +3400,8 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // does so only when the URL itself changes (deep link, tab switch, browser
   // back/forward), which is the only case this effect needs to react to.
   useEffect(() => {
+    // On a dashboard the drawer is local state, there is no item URL to follow.
+    if (is_embedded) return;
     if (!initial_open_item_id) {
       if (drawer.open_row_id != null) drawer.close();
       return;
@@ -3385,6 +3459,20 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // monday's "Collapse header" on a Doc tab, per visit.
   const [is_doc_header_collapsed, setIsDocHeaderCollapsed] = useState(false);
   const filtered_rows = useMemo(() => toolbar.groups.flatMap((g) => g.rows), [toolbar.groups]);
+
+  // On a dashboard, tells it how many of this board's items match its filter, once every
+  // matching row has arrived (tables load lazily, so an early count would read as "no matches").
+  const onEmbedMatchCountChange = embed?.onMatchCountChange;
+  const embed_search_trimmed = embed_search_query.trim();
+  const is_embed_filter_active = is_embedded && (embed_search_trimmed !== "" || embed_person_ids_key !== "");
+  const is_embed_filter_settled =
+    groups.length === 0 ||
+    is_all_items_loaded ||
+    ((embed_person_ids_key === "" || is_server_filter_loaded) && (embed_search_trimmed === "" || searched_query === embed_search_trimmed));
+  const embed_match_count = is_embed_filter_active && is_embed_filter_settled && view_tabs.is_view_applied ? filtered_rows.length : null;
+  useEffect(() => {
+    onEmbedMatchCountChange?.(board_id, embed_match_count);
+  }, [onEmbedMatchCountChange, board_id, embed_match_count]);
 
 
   // Active people first, so their avatar colors do not shift when someone is deactivated. Everyone in
@@ -3541,9 +3629,11 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // `item_count` stay a Table-view-only concern — see `groups_by_id` below.
   const groups_by_id = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
 
+  // On a dashboard with its filter applied, only the tables that hold a match stay, like monday.com.
+  const hide_empty_embed_groups = is_embed_filter_active && is_embed_filter_settled;
   const table_groups: BoardTableGroup[] = useMemo(
     () =>
-      toolbar.groups.map((g) => {
+      (hide_empty_embed_groups ? toolbar.groups.filter((g) => g.rows.length > 0) : toolbar.groups).map((g) => {
         const group_id = Number(g.id);
         // `is_all_items_loaded` covers both the eager (non-`"table"` view,
         // or a filter/sort/group-by fallback) case and a "group by column"
@@ -3574,7 +3664,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [toolbar.groups, toolbar.visible_subitem_ids, table_base_columns, table_sub_base_columns, item_column_label, is_all_items_loaded, loaded_group_ids, toolbar.search_query, is_server_filter_loaded, groups_by_id]
+    [toolbar.groups, toolbar.visible_subitem_ids, table_base_columns, table_sub_base_columns, item_column_label, is_all_items_loaded, loaded_group_ids, toolbar.search_query, is_server_filter_loaded, groups_by_id, hide_empty_embed_groups]
   );
 
   // ── Drag-and-drop row reordering — persists the Table view's own row/subitem
@@ -3706,10 +3796,12 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
    */
   /** Translates the toolbar's active search match (real column ids, `"name"` for the item title) into the grid's own virtual-column convention (`"__name"`) — see `table_config`'s `active_search_match` field below. */
   const active_search_match_grid = useMemo(() => {
+    // A dashboard stacks several boards, none of them jumps the page to its own first match.
+    if (is_embedded) return null;
     const match = toolbar.search_matches[toolbar.active_match_index];
     if (!match) return null;
     return { node_id: match.row_id, column_id: match.column_id === ITEM_COLUMN_ID ? "__name" : match.column_id };
-  }, [toolbar.search_matches, toolbar.active_match_index]);
+  }, [toolbar.search_matches, toolbar.active_match_index, is_embedded]);
 
   // ── Group menu. Every action changes `groups` first (which flows back into the
   // table as `initial_groups`) and then persists, so the table never shows a state
@@ -5012,8 +5104,13 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   const kanban_next_row =
     kanban_open_row_index >= 0 && kanban_open_row_index < kanban_ordered_rows.length - 1 ? kanban_ordered_rows[kanban_open_row_index + 1] : null;
 
+  // On a dashboard only the tables show, under the dashboard's own row for this board.
+  const Shell: React.ComponentType<BoardShellProps & { embed_header?: React.ReactNode; embed_is_empty?: boolean }> = is_embedded ? EmbeddedBoardShell : BoardShell;
+
   return (
-    <BoardShell
+    <Shell
+      embed_header={embed?.header}
+      embed_is_empty={embed_match_count === 0}
       // A Doc tab lays out its own toolbar and scroll area edge to edge, and can fold the title row away.
       fill_body={active_view_type === "doc" && !!active_doc_view}
       is_header_collapsed={active_view_type === "doc" && is_doc_header_collapsed}
@@ -5149,7 +5246,8 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     >
       {/* A Doc tab's own header (creator/created/updated) already anchors it — the
           parent-path breadcrumb above the item-grid views would just be noise here. */}
-      {active_view_type !== "doc" && breadcrumb.length > 1 && (
+      {/* On a dashboard the board's own row already shows where it lives. */}
+      {!is_embedded && active_view_type !== "doc" && breadcrumb.length > 1 && (
         <div className="mb-3 flex flex-wrap items-center gap-1 text-[12.5px] text-shell-text-muted">
           {breadcrumb.slice(0, -1).map((crumb, index) => (
             <span key={`${crumb}-${index}`} className="flex items-center gap-1">
@@ -5600,6 +5698,34 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
           group={group_export_target}
         />
       )}
-    </BoardShell>
+    </Shell>
   );
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+type EmbeddableShellProps = Partial<BoardShellProps> & {
+  children: React.ReactNode;
+  /** The dashboard's row for this board, see {@link DashboardBoardEmbed.header}. */
+  embed_header?: React.ReactNode;
+  /** No item of this board matches the dashboard filter, so only its row shows. */
+  embed_is_empty?: boolean;
+};
+
+/**
+ * {@link BoardShell}'s stand-in on a dashboard: the board's row and its tables, no title row,
+ * tabs or toolbar, and no scroll container of its own (the dashboard owns the page's single
+ * scroll, so every board's sticky table headers stick to the same edge). The selection bar
+ * floats at the bottom of the window while rows of this board are checked.
+ */
+const EmbeddedBoardShell: React.FC<EmbeddableShellProps> = ({ embed_header, embed_is_empty = false, selectionBar, children }) => (
+  <section className="dashboard-board" data-empty={embed_is_empty}>
+    {embed_header}
+    <div className="dashboard-board__body">{children}</div>
+    {selectionBar && (
+      <div className="dashboard-board__selection">
+        <div className="pointer-events-auto">{selectionBar}</div>
+      </div>
+    )}
+  </section>
+);

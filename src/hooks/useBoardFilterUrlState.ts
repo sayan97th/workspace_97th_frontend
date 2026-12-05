@@ -26,6 +26,8 @@ export type UseBoardFilterUrlStateConfig = {
   /** Whether the active view's saved state has finished replaying onto the toolbar. */
   is_view_applied: boolean;
   current_filter_state: BoardToolbarFilterState;
+  /** False for a board embedded in a dashboard: the page URL belongs to the dashboard, never to one of its boards. */
+  is_enabled?: boolean;
 };
 
 const encodeBase64Url = (text: string): string => {
@@ -133,9 +135,9 @@ const writeUrlParam = (value: string | null) => {
  * view it was opened on, after that view's own state has been replayed.
  */
 export function useBoardFilterUrlState(config: UseBoardFilterUrlStateConfig): void {
-  const { toolbar, active_view, active_view_id, is_view_applied, current_filter_state } = config;
+  const { toolbar, active_view, active_view_id, is_view_applied, current_filter_state, is_enabled = true } = config;
   // Read once on mount: the link's state belongs to the view the page opened on.
-  const [pending_state] = useState(readUrlState);
+  const [pending_state] = useState(() => (is_enabled ? readUrlState() : null));
   const initial_view_id_ref = useRef(active_view_id);
   const [is_link_consumed, setIsLinkConsumed] = useState(pending_state === null);
 
@@ -172,9 +174,9 @@ export function useBoardFilterUrlState(config: UseBoardFilterUrlStateConfig): vo
   useEffect(() => {
     // Wait until the link (if any) has been applied and the view's own state
     // has replayed, otherwise the pending link would be wiped before use.
-    if (!is_link_consumed || !is_view_applied || saved_json === null) return;
+    if (!is_enabled || !is_link_consumed || !is_view_applied || saved_json === null) return;
     writeUrlParam(current_json === saved_json ? null : encodeBase64Url(current_json));
-  }, [is_link_consumed, is_view_applied, current_json, saved_json]);
+  }, [is_enabled, is_link_consumed, is_view_applied, current_json, saved_json]);
 }
 
 export default useBoardFilterUrlState;

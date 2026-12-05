@@ -593,6 +593,7 @@ export function useBoardToolbar<TRow>(config: BoardToolbarConfig<TRow>): BoardTo
 
     selected_person_ids,
     togglePersonId,
+    setSelectedPersonIds,
     clearPersonFilter,
     selected_team_ids,
     toggleTeamId,

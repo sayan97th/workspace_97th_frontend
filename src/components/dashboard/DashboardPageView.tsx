@@ -1,0 +1,456 @@
+"use client";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { BoardInviteModal } from "@/components/board";
+import type { BoardPersonOption } from "@/components/board/toolbar/types";
+import TableBoardView, { type DashboardBoardEmbed } from "@/components/workspace-nav/TableBoardView";
+import type { WorkspaceViewProps } from "@/components/workspace-nav/TableBoardView";
+import Tooltip from "@/components/ui/tooltip/Tooltip";
+import { useToast } from "@/components/ui/toast/ToastProvider";
+import { BoardLoadingSpinner, CenteredMessage } from "@/app/(admin)/boards/_components/BoardRouteStates";
+import { useAuth } from "@/context/AuthContext";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { CloseIcon, InviteIcon, LockIcon, SearchIcon, StarIcon } from "@/icons/workspace-icons";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { buildPageTitle } from "@/lib/page-title";
+import { boardInvitationService } from "@/services/board-invitation.service";
+import { dashboardService } from "@/services/dashboard.service";
+import { personalService } from "@/services/personal.service";
+import { workspaceService } from "@/services/workspace.service";
+import type { BoardAccessEntry } from "@/types/board-invitation";
+import type { DashboardConnectedBoard, DashboardSettings } from "@/types/dashboard";
+import type { WorkspaceMember } from "@/types/workspace";
+import ConnectBoardsModal from "./ConnectBoardsModal";
+import DashboardBoardHeader from "./DashboardBoardHeader";
+import DashboardPeopleFilter from "./DashboardPeopleFilter";
+import "./dashboard.scss";
+
+/** How long the "Type to filter" box waits after the last keystroke before filtering the boards. */
+const FILTER_DELAY_MS = 300;
+const DEFAULT_MAX_BOARDS = 50;
+const EMPTY_SETTINGS: DashboardSettings = { search_query: "", person_ids: [] };
+
+/** Which boards the viewer folded on this dashboard, kept on this device only. */
+const collapsedStorageKey = (dashboard_id: number) => `dashboard_collapsed_boards_${dashboard_id}`;
+
+const readCollapsedIds = (dashboard_id: number): number[] => {
+  if (typeof window === "undefined") return [];
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(collapsedStorageKey(dashboard_id)) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is number => typeof id === "number") : [];
+  } catch {
+    return [];
+  }
+};
+
+const getInitials = (full_name: string): string =>
+  full_name
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+const sameIds = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join(",") === [...b].sort().join(",");
+
+/** monday.com's "N connected boards" glyph: a panel split into a narrow and a wide column. */
+const ConnectedBoardsIcon: React.FC = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
+    <path d="M6 3 V13" stroke="currentColor" strokeWidth="1.3" />
+  </svg>
+);
+
+const SaveFilterIcon: React.FC = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path d="M3 3.5 A0.5 0.5 0 0 1 3.5 3 H10.6 L13 5.4 V12.5 A0.5 0.5 0 0 1 12.5 13 H3.5 A0.5 0.5 0 0 1 3 12.5 Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+    <path d="M5.5 3 V6 H10 V3" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+    <rect x="5.5" y="8.6" width="5" height="4.4" stroke="currentColor" strokeWidth="1.3" />
+  </svg>
+);
+
+/**
+ * A dashboard (`view_key: "dashboard"`), monday.com's "Connect boards": the Main table of
+ * every connected board stacked on one page, so a viewer sees their active work across boards
+ * in one place. The text box and the People filter apply to every board at once, and can be
+ * saved as the dashboard's filter for everyone who opens it. Each board keeps working as on
+ * its own page (cells, items, the item drawer), under that board's own permissions.
+ */
+const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
+  const { user } = useAuth();
+  const toast = useToast();
+  const dashboard_id = node.id;
+  useDocumentTitle(buildPageTitle(node.label));
+
+  const [connected, setConnected] = useState<DashboardConnectedBoard[] | null>(null);
+  const [has_error, setHasError] = useState(false);
+  const [can_edit_boards, setCanEditBoards] = useState(false);
+  const [max_boards, setMaxBoards] = useState(DEFAULT_MAX_BOARDS);
+  const [saved_settings, setSavedSettings] = useState<DashboardSettings>(EMPTY_SETTINGS);
+  const [search_input, setSearchInput] = useState("");
+  const [search_query, setSearchQuery] = useState("");
+  const [person_ids, setPersonIds] = useState<string[]>([]);
+  const [is_saving_filter, setIsSavingFilter] = useState(false);
+  const [is_connect_open, setIsConnectOpen] = useState(false);
+  const [match_counts, setMatchCounts] = useState<Record<number, number | null>>({});
+  const [collapsed_ids, setCollapsedIds] = useState<number[]>(() => readCollapsedIds(dashboard_id));
+  const [is_favorite, setIsFavorite] = useState(node.is_favorite);
+  const [people, setPeople] = useState<BoardPersonOption[]>([]);
+  const [access, setAccess] = useState<BoardAccessEntry[]>([]);
+  const [workspace_members, setWorkspaceMembers] = useState<WorkspaceMember[]>([]);
+  const [is_invite_open, setIsInviteOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setConnected(null);
+    setHasError(false);
+    dashboardService
+      .getBoards(dashboard_id)
+      .then((response) => {
+        if (cancelled) return;
+        setConnected(response.data);
+        setCanEditBoards(response.can_edit);
+        setMaxBoards(response.max_boards);
+        setSavedSettings(response.settings);
+        setSearchInput(response.settings.search_query);
+        setSearchQuery(response.settings.search_query);
+        setPersonIds(response.settings.person_ids);
+      })
+      .catch(() => {
+        if (!cancelled) setHasError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dashboard_id]);
+
+  // Who can open the dashboard, for the Invite button, like any board.
+  useEffect(() => {
+    let cancelled = false;
+    boardInvitationService
+      .listAccess(dashboard_id)
+      .then((data) => {
+        if (!cancelled) setAccess(data);
+      })
+      .catch(() => {});
+    workspaceService
+      .getWorkspaceMembers(node.workspace.slug)
+      .then((data) => {
+        if (!cancelled) setWorkspaceMembers(data.filter((member) => !member.is_deactivated));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [dashboard_id, node.workspace.slug]);
+
+  // The "Type to filter" text reaches the boards once typing settles, each board searches its server.
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setSearchQuery(search_input), FILTER_DELAY_MS);
+    return () => window.clearTimeout(timeout);
+  }, [search_input]);
+
+  const accessible_board_ids = useMemo(
+    () => (connected ?? []).filter((entry) => entry.board).map((entry) => entry.id),
+    [connected]
+  );
+  const accessible_key = accessible_board_ids.join(",");
+
+  // The People filter offers everyone added to at least one connected board, the viewer first.
+  useEffect(() => {
+    if (!accessible_key) {
+      setPeople([]);
+      return;
+    }
+    let cancelled = false;
+    Promise.all(accessible_key.split(",").map((id) => boardInvitationService.listMembers(Number(id)).catch(() => [])))
+      .then((lists) => {
+        if (cancelled) return;
+        const by_id = new Map<string, BoardPersonOption>();
+        lists.flat().forEach((member) => {
+          const id = String(member.id);
+          if (by_id.has(id)) return;
+          by_id.set(id, {
+            id,
+            name: member.full_name,
+            initials: getInitials(member.full_name),
+            avatar_seed: by_id.size,
+            avatar_url: member.profile_photo_url ?? undefined,
+            job_title: member.job_title?.trim() || undefined,
+          });
+        });
+        const current_id = user ? String(user.id) : null;
+        setPeople(
+          Array.from(by_id.values()).sort((a, b) => {
+            if (a.id === current_id) return -1;
+            if (b.id === current_id) return 1;
+            return a.name.localeCompare(b.name);
+          })
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [accessible_key, user]);
+
+  const handleMatchCountChange = useCallback((board_id: number, count: number | null) => {
+    setMatchCounts((current) => (current[board_id] === count ? current : { ...current, [board_id]: count }));
+  }, []);
+
+  const toggleCollapsed = (board_id: number) => {
+    setCollapsedIds((current) => {
+      const next = current.includes(board_id) ? current.filter((id) => id !== board_id) : [...current, board_id];
+      try {
+        window.localStorage.setItem(collapsedStorageKey(dashboard_id), JSON.stringify(next));
+      } catch {
+        // Private browsing can refuse storage, folding still works for this visit.
+      }
+      return next;
+    });
+  };
+
+  const handleSaveBoards = async (board_ids: number[]) => {
+    const data = await dashboardService.syncBoards(dashboard_id, board_ids);
+    setConnected(data);
+    setMatchCounts({});
+    toast.success(board_ids.length === 1 ? "1 board connected" : `${board_ids.length} boards connected`);
+  };
+
+  const handleToggleFavorite = async () => {
+    const next_value = !is_favorite;
+    setIsFavorite(next_value);
+    try {
+      await personalService.setFavorite(dashboard_id, next_value);
+    } catch {
+      setIsFavorite(!next_value);
+    }
+  };
+
+  const trimmed_search = search_query.trim();
+  const is_filter_active = trimmed_search !== "" || person_ids.length > 0;
+  const is_filter_dirty = trimmed_search !== saved_settings.search_query || !sameIds(person_ids, saved_settings.person_ids);
+
+  const handleSaveFilter = async () => {
+    setIsSavingFilter(true);
+    try {
+      const saved = await dashboardService.saveSettings(dashboard_id, { search_query: search_input.trim(), person_ids });
+      setSavedSettings(saved);
+      toast.success("Filter saved");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "The filter could not be saved. Please try again."));
+    } finally {
+      setIsSavingFilter(false);
+    }
+  };
+
+  const clearFilter = () => {
+    setSearchInput("");
+    setSearchQuery("");
+    setPersonIds([]);
+  };
+
+  // Every expanded board answered and none of them has a match: one clear message for the page.
+  const expanded_accessible_ids = accessible_board_ids.filter((id) => !collapsed_ids.includes(id));
+  const has_no_results =
+    is_filter_active &&
+    expanded_accessible_ids.length > 0 &&
+    expanded_accessible_ids.every((id) => match_counts[id] === 0);
+
+  const embed_base = useMemo(
+    () => ({ search_query: trimmed_search, person_ids, onMatchCountChange: handleMatchCountChange }),
+    [trimmed_search, person_ids, handleMatchCountChange]
+  );
+
+  const connected_count = connected?.length ?? 0;
+  const connect_label = connected_count === 1 ? "1 connected board" : `${connected_count} connected boards`;
+
+  const renderBody = () => {
+    if (has_error) {
+      return <CenteredMessage title="Something went wrong" detail="We couldn't load this dashboard. Please try again." />;
+    }
+    if (!connected) return <BoardLoadingSpinner />;
+    if (connected.length === 0) {
+      return (
+        <div className="dashboard-empty">
+          <div className="dashboard-empty__art" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+          <h2 className="dashboard-empty__title">No connected boards</h2>
+          <p className="dashboard-empty__hint">See tasks from several boards in one place.</p>
+          {can_edit_boards && (
+            <button type="button" className="dashboard-primary-button" onClick={() => setIsConnectOpen(true)}>
+              <ConnectedBoardsIcon />
+              Connect boards
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <>
+        {has_no_results && (
+          <div className="dashboard-no-results" role="status">
+            <span>No items match this filter</span>
+            <button type="button" onClick={clearFilter}>
+              Clear filter
+            </button>
+          </div>
+        )}
+        {connected.map((entry) => {
+          const is_collapsed = collapsed_ids.includes(entry.id);
+          const header = (
+            <DashboardBoardHeader
+              entry={entry}
+              is_collapsed={is_collapsed}
+              onToggleCollapsed={() => toggleCollapsed(entry.id)}
+              match_count={is_filter_active && !is_collapsed ? (match_counts[entry.id] ?? null) : null}
+            />
+          );
+
+          if (!entry.board || is_collapsed) {
+            return (
+              <section key={entry.id} className={`dashboard-board ${entry.board ? "" : "dashboard-board--locked"}`}>
+                {header}
+              </section>
+            );
+          }
+
+          const board = entry.board;
+          const embed: DashboardBoardEmbed = { ...embed_base, header };
+          return (
+            <TableBoardView
+              key={entry.id}
+              node={board}
+              breadcrumb={[...board.breadcrumb.map((crumb) => crumb.label), board.label]}
+              workspace_slug={board.workspace.slug}
+              embed={embed}
+            />
+          );
+        })}
+      </>
+    );
+  };
+
+  return (
+    <div className="dashboard-page board-chrome-theme">
+      <div className="dashboard-page__chrome">
+        <header className="dashboard-header">
+          <div className="dashboard-header__title">
+            {node.board_type === "private" && (
+              <span className="dashboard-header__lock" title="Private dashboard">
+                <LockIcon size={20} />
+              </span>
+            )}
+            <h1 title={node.label}>{node.label}</h1>
+            <button
+              type="button"
+              className="dashboard-header__star"
+              aria-pressed={is_favorite}
+              aria-label={is_favorite ? "Remove from favorites" : "Add to favorites"}
+              onClick={() => void handleToggleFavorite()}
+            >
+              <StarIcon size={18} filled={is_favorite} />
+            </button>
+          </div>
+          <div className="dashboard-header__actions">
+            <button type="button" className="dashboard-outline-button" onClick={() => setIsInviteOpen(true)}>
+              <InviteIcon size={16} />
+              {access.length > 0 ? `Invite / ${access.length}` : "Invite"}
+            </button>
+          </div>
+        </header>
+
+        <div className="dashboard-toolbar" role="toolbar" aria-label="Dashboard filters">
+          <Tooltip content={can_edit_boards ? "Choose which boards this dashboard shows" : "Only dashboard owners can change the connected boards"} className="flex">
+            <button
+              type="button"
+              className="dashboard-outline-button"
+              onClick={() => setIsConnectOpen(true)}
+              disabled={!can_edit_boards || connected === null}
+            >
+              <ConnectedBoardsIcon />
+              {connect_label}
+            </button>
+          </Tooltip>
+
+          <span className="dashboard-toolbar__divider" aria-hidden="true" />
+
+          <label className="dashboard-search">
+            <SearchIcon size={15} />
+            <input
+              value={search_input}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Type to filter"
+              aria-label="Filter items on every board"
+            />
+            {search_input && (
+              <button type="button" className="dashboard-search__clear" onClick={() => setSearchInput("")} aria-label="Clear text filter">
+                <CloseIcon size={12} />
+              </button>
+            )}
+          </label>
+          {node.can_edit && (
+            <Tooltip content="Save filter for everyone" className="flex">
+              <button
+                type="button"
+                className="dashboard-icon-button"
+                onClick={() => void handleSaveFilter()}
+                disabled={!is_filter_dirty || is_saving_filter}
+                aria-label="Save filter"
+              >
+                <SaveFilterIcon />
+              </button>
+            </Tooltip>
+          )}
+
+          <span className="dashboard-toolbar__divider" aria-hidden="true" />
+
+          <DashboardPeopleFilter
+            people={people}
+            current_person_id={user ? String(user.id) : null}
+            selected_ids={person_ids}
+            onChange={setPersonIds}
+          />
+
+          {is_filter_active && (
+            <button type="button" className="dashboard-text-button" onClick={clearFilter}>
+              Clear filter
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="dashboard-page__scroll shell-scrollbar">{renderBody()}</div>
+
+      {connected && (
+        <ConnectBoardsModal
+          is_open={is_connect_open}
+          dashboard_id={dashboard_id}
+          connected={connected}
+          max_boards={max_boards}
+          onClose={() => setIsConnectOpen(false)}
+          onSave={handleSaveBoards}
+        />
+      )}
+
+      <BoardInviteModal
+        is_open={is_invite_open}
+        onClose={() => setIsInviteOpen(false)}
+        board_id={dashboard_id}
+        board_label={node.label}
+        board_type={node.board_type}
+        workspace_name={node.workspace.name}
+        can_manage={node.can_manage}
+        members={workspace_members}
+        initial_access={access}
+        onAccessChange={setAccess}
+      />
+    </div>
+  );
+};
+
+export default DashboardPageView;

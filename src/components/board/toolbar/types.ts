@@ -393,6 +393,8 @@ export type BoardToolbarApi<TRow> = BoardToolbarConfig<TRow> & {
 
   selected_person_ids: string[];
   togglePersonId: (id: string) => void;
+  /** Replaces the People filter at once, used when an outer filter (a dashboard's People filter) drives an embedded board. */
+  setSelectedPersonIds: (ids: string[]) => void;
   clearPersonFilter: () => void;
   selected_team_ids: string[];
   toggleTeamId: (id: string) => void;

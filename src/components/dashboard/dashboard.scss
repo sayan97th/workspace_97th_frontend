@@ -1,0 +1,858 @@
+// Dashboard page ("Connect boards", monday.com parity): title row, toolbar and the stack of
+// connected boards. Colors read the monday palette tokens `board-chrome-theme` scopes on the
+// page (see `board/monday-palette.css`), so light and dark mode follow the board chrome.
+
+@use "../../styles/responsive/breakpoints" as *;
+
+$dashboard-gutter: 24px;
+$dashboard-accent: var(--color-boardtree-accent);
+$dashboard-text: var(--color-shell-text);
+$dashboard-muted: var(--color-shell-text-secondary);
+$dashboard-faint: var(--color-shell-text-faint);
+$dashboard-line: var(--color-shell-border);
+$dashboard-hover: var(--color-boardtree-hover);
+
+// ── Page shell ───────────────────────────────────────────────────────────────
+
+.dashboard-page {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-boardtree-surface, #fff);
+  color: $dashboard-text;
+}
+
+.dashboard-page__chrome {
+  flex: none;
+  padding: 16px $dashboard-gutter 0;
+  border-bottom: 1px solid $dashboard-line;
+}
+
+.dashboard-page__scroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 8px $dashboard-gutter 96px;
+}
+
+// Tables sit on the same white as their rows (un-contained tables), like a board's Main table.
+html:not(.dark) .dashboard-page {
+  --color-shell-bg: #ffffff;
+}
+
+.dashboard-text-button {
+  height: 32px;
+  border-radius: 4px;
+  padding: 0 8px;
+  color: $dashboard-accent;
+  font-size: 14px;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--color-boardtree-hover);
+  }
+}
+
+// ── Title row ────────────────────────────────────────────────────────────────
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.dashboard-header__title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+
+  h1 {
+    overflow: hidden;
+    margin: 0;
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 32px;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.dashboard-header__lock {
+  display: flex;
+  flex: none;
+  color: $dashboard-muted;
+}
+
+.dashboard-header__star {
+  display: flex;
+  height: 28px;
+  width: 28px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: $dashboard-faint;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: var(--color-shell-hover);
+    color: $dashboard-text;
+  }
+
+  &[aria-pressed="true"] {
+    color: #ffcb00;
+  }
+}
+
+.dashboard-header__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashboard-outline-button {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--color-shell-border-strong);
+  border-radius: 4px;
+  padding: 0 10px;
+  background: transparent;
+  color: $dashboard-text;
+  font-size: 14px;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-shell-hover);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+// ── Toolbar ──────────────────────────────────────────────────────────────────
+
+.dashboard-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.dashboard-toolbar__divider {
+  height: 20px;
+  width: 1px;
+  flex: none;
+  background: $dashboard-line;
+}
+
+.dashboard-toolbar__spacer {
+  flex: 1;
+}
+
+.dashboard-search {
+  display: flex;
+  height: 32px;
+  width: 200px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--color-shell-border-strong);
+  border-radius: 4px;
+  padding: 0 8px;
+  color: $dashboard-muted;
+  transition: border-color 0.15s ease, width 0.2s ease;
+
+  &:focus-within {
+    width: 260px;
+    border-color: $dashboard-accent;
+  }
+
+  input {
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: $dashboard-text;
+    font-size: 14px;
+    outline: none;
+
+    &::placeholder {
+      color: $dashboard-faint;
+    }
+  }
+}
+
+.dashboard-search__clear,
+.dashboard-icon-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: $dashboard-muted;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-shell-hover);
+    color: $dashboard-text;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+.dashboard-search__clear {
+  height: 20px;
+  width: 20px;
+}
+
+.dashboard-icon-button {
+  height: 32px;
+  width: 32px;
+}
+
+// ── People filter panel (extends the board's `filter-panel`/`toolbar-panel` look) ──
+
+.dashboard-people__me {
+  display: inline-flex;
+  margin-left: 4px;
+  border-radius: 999px;
+  padding: 0 6px;
+  background: var(--color-boardtree-accent-surface);
+  color: var(--color-boardtree-text);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+// ── One connected board ──────────────────────────────────────────────────────
+
+.dashboard-board {
+  position: relative;
+  margin-top: 28px;
+
+  &:first-child {
+    margin-top: 12px;
+  }
+}
+
+.dashboard-board__head {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.dashboard-board__toggle {
+  display: flex;
+  height: 24px;
+  width: 24px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: $dashboard-muted;
+  transition: background-color 0.15s ease, transform 0.2s ease;
+
+  &:hover {
+    background: var(--color-shell-hover);
+  }
+
+  svg {
+    transition: transform 0.2s ease;
+  }
+
+  &[aria-expanded="true"] svg {
+    transform: rotate(90deg);
+  }
+}
+
+.dashboard-board__name {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  color: $dashboard-text;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+  text-decoration: none;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover span {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.dashboard-board__separator {
+  height: 18px;
+  width: 1px;
+  flex: none;
+  background: var(--color-shell-border-strong);
+}
+
+.dashboard-board__location {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: $dashboard-faint;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.dashboard-board__crumb {
+  overflow: hidden;
+  max-width: 220px;
+  text-overflow: ellipsis;
+}
+
+.dashboard-board__chevron {
+  flex: none;
+  color: $dashboard-faint;
+}
+
+.dashboard-board__count {
+  border-radius: 999px;
+  padding: 1px 8px;
+  background: var(--color-boardtree-hover-strong);
+  color: $dashboard-muted;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+
+  &[data-empty="true"] {
+    background: transparent;
+    color: $dashboard-faint;
+  }
+}
+
+.dashboard-board__body {
+  min-width: 0;
+}
+
+// Nothing on this board matches the dashboard filter: its row says so, the empty grid is left out.
+.dashboard-board[data-empty="true"] .dashboard-board__body .table-board-view {
+  display: none;
+}
+
+.dashboard-board__notice {
+  margin: 4px 0 0 32px;
+  color: $dashboard-muted;
+  font-size: 14px;
+}
+
+// Board stays in place while its tables load, a soft shimmering bar where the first table goes.
+.dashboard-board__loading {
+  height: 120px;
+  margin: 8px 0 0 32px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, $dashboard-hover 0%, var(--color-boardtree-hover-strong) 50%, $dashboard-hover 100%);
+  background-size: 200% 100%;
+  animation: dashboard-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes dashboard-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.dashboard-board__selection {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 40;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.dashboard-board--locked .dashboard-board__name {
+  color: $dashboard-muted;
+  cursor: default;
+
+  &:hover span {
+    text-decoration: none;
+  }
+}
+
+// ── Empty and no results states ──────────────────────────────────────────────
+
+.dashboard-empty {
+  display: flex;
+  max-width: 420px;
+  margin: 72px auto 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.dashboard-empty__art {
+  position: relative;
+  display: grid;
+  height: 120px;
+  width: 168px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--color-boardtree-accent-surface);
+
+  span {
+    border-radius: 6px;
+    background: var(--color-boardtree-surface, #fff);
+    box-shadow: 0 1px 2px rgba(50, 51, 56, 0.08);
+
+    &:nth-child(1) {
+      grid-row: span 2;
+    }
+
+    &:nth-child(4) {
+      grid-column: span 2;
+    }
+  }
+}
+
+.dashboard-empty__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.dashboard-empty__hint {
+  margin: -8px 0 0;
+  color: $dashboard-muted;
+  font-size: 14px;
+}
+
+.dashboard-primary-button {
+  display: inline-flex;
+  height: 36px;
+  align-items: center;
+  gap: 6px;
+  border-radius: 4px;
+  padding: 0 16px;
+  background: $dashboard-accent;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-boardtree-accent-hover);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.dashboard-no-results {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: $dashboard-hover;
+  color: $dashboard-muted;
+  font-size: 14px;
+
+  button {
+    color: $dashboard-accent;
+    font-weight: 500;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// ── Connect boards dialog ────────────────────────────────────────────────────
+
+.connect-boards-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.connect-boards-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(41, 47, 76, 0.5);
+  animation: connect-boards-fade 0.15s ease-out;
+}
+
+.connect-boards {
+  position: relative;
+  display: flex;
+  height: min(620px, calc(100vh - 48px));
+  width: min(840px, 100%);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--color-boardtree-surface, #fff);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.24);
+  color: var(--color-boardtree-text);
+  animation: connect-boards-rise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes connect-boards-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes connect-boards-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+.connect-boards__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px 16px;
+
+  h2 {
+    margin: 0;
+    flex: 1;
+    font-size: 24px;
+    font-weight: 500;
+  }
+}
+
+.connect-boards__close {
+  display: flex;
+  height: 32px;
+  width: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--color-boardtree-text-secondary);
+
+  &:hover {
+    background: var(--color-boardtree-hover);
+  }
+}
+
+.connect-boards__columns {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  border-top: 1px solid var(--color-boardtree-border-soft);
+  border-bottom: 1px solid var(--color-boardtree-border-soft);
+}
+
+.connect-boards__pane {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 16px 0 0;
+
+  & + & {
+    border-left: 1px solid var(--color-boardtree-border-soft);
+    background: var(--color-boardtree-panel-alt);
+  }
+}
+
+.connect-boards__pane-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 20px 10px;
+  font-size: 14px;
+  font-weight: 600;
+
+  small {
+    color: var(--color-boardtree-text-faint);
+    font-size: 12px;
+    font-weight: 400;
+  }
+}
+
+.connect-boards__search {
+  display: flex;
+  height: 36px;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 8px;
+  border: 1px solid var(--color-boardtree-control-border);
+  border-radius: 4px;
+  padding: 0 10px;
+  color: var(--color-boardtree-text-secondary);
+
+  &:focus-within {
+    border-color: $dashboard-accent;
+  }
+
+  input {
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--color-boardtree-text);
+    font-size: 14px;
+    outline: none;
+  }
+}
+
+.connect-boards__list {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+}
+
+.connect-boards__group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 8px 4px;
+  color: var(--color-boardtree-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.connect-boards__option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  border-radius: 6px;
+  padding: 7px 8px;
+  text-align: left;
+  transition: background-color 0.12s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-boardtree-hover);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.connect-boards__check {
+  display: flex;
+  height: 16px;
+  width: 16px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-boardtree-control-border);
+  border-radius: 4px;
+  color: #fff;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+
+  &[data-checked="true"] {
+    border-color: $dashboard-accent;
+    background: $dashboard-accent;
+  }
+}
+
+.connect-boards__option-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.connect-boards__option-name {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connect-boards__option-path {
+  overflow: hidden;
+  color: var(--color-boardtree-text-faint);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connect-boards__selected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  padding: 7px 8px;
+  background: var(--color-boardtree-surface, #fff);
+  box-shadow: 0 1px 2px rgba(50, 51, 56, 0.08);
+  cursor: grab;
+  transition: box-shadow 0.15s ease, opacity 0.15s ease;
+
+  &:hover {
+    box-shadow: 0 2px 6px rgba(50, 51, 56, 0.14);
+  }
+
+  &[data-dragging="true"] {
+    opacity: 0.45;
+  }
+
+  &[data-drop-target="true"] {
+    box-shadow: inset 0 2px 0 $dashboard-accent;
+  }
+}
+
+.connect-boards__handle {
+  flex: none;
+  color: var(--color-boardtree-text-faint);
+}
+
+.connect-boards__remove {
+  display: flex;
+  height: 24px;
+  width: 24px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--color-boardtree-text-secondary);
+
+  &:hover {
+    background: var(--color-boardtree-hover);
+    color: var(--color-boardtree-danger);
+  }
+}
+
+.connect-boards__empty {
+  margin: 24px 12px;
+  color: var(--color-boardtree-text-faint);
+  font-size: 14px;
+  text-align: center;
+}
+
+.connect-boards__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 24px;
+}
+
+.connect-boards__error {
+  margin-right: auto;
+  color: var(--color-boardtree-danger);
+  font-size: 13px;
+}
+
+.connect-boards__text-button {
+  height: 36px;
+  border-radius: 4px;
+  padding: 0 16px;
+  color: var(--color-boardtree-text);
+  font-size: 14px;
+
+  &:hover {
+    background: var(--color-boardtree-hover);
+  }
+}
+
+// ── Phones and tablets ───────────────────────────────────────────────────────
+
+@include tablet-down {
+  .dashboard-toolbar {
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+
+  .dashboard-board__location {
+    display: none;
+  }
+
+  .dashboard-board__separator {
+    display: none;
+  }
+}
+
+@include phone {
+  .dashboard-page__chrome {
+    padding: 10px $phone-gutter 0;
+  }
+
+  .dashboard-page__scroll {
+    padding-inline: 8px;
+  }
+
+  .dashboard-header__title h1 {
+    font-size: 20px;
+  }
+
+  .dashboard-search,
+  .dashboard-search:focus-within {
+    width: 160px;
+  }
+
+  .dashboard-board__name {
+    font-size: 17px;
+  }
+
+  .connect-boards-overlay {
+    padding: 0;
+  }
+
+  .connect-boards {
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .connect-boards__columns {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .connect-boards__pane + .connect-boards__pane {
+    border-top: 1px solid var(--color-boardtree-border-soft);
+    border-left: 0;
+  }
+}

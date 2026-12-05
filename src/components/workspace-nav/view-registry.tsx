@@ -2,6 +2,7 @@
 import React from "react";
 import { WorkspaceManage } from "@/components/workspace-manage";
 import DocPageView from "@/components/board/doc/DocPageView";
+import DashboardPageView from "@/components/dashboard/DashboardPageView";
 import TableBoardView, { type WorkspaceViewProps } from "./TableBoardView";
 
 /**
@@ -20,6 +21,8 @@ export const VIEW_REGISTRY: Record<string, React.ComponentType<WorkspaceViewProp
   workspace_manage: WorkspaceManage,
   // A Doc ("Create Doc" in the sidebar) is a Notion style document page, not a table.
   doc: DocPageView,
+  // A Dashboard stacks the Main tables of the boards connected to it ("Connect boards").
+  dashboard: DashboardPageView,
 };
 
 /** Resolve the component for a view key, defaulting to the generic table board view. */
