@@ -5,7 +5,7 @@ import type { WorkspaceNavNode } from "@/types/workspace";
 import { workspaceService } from "@/services/workspace.service";
 import { apiErrorMessage } from "@/services/profile-preferences.service";
 import { useToast } from "@/components/ui/toast/ToastProvider";
-import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import { CloseIcon, DeleteIcon, TemplateIcon } from "@/icons/workspace-icons";
 import NavItemIcon, { navItemTypeLabel } from "./NavItemIcon";
 
@@ -244,12 +244,13 @@ const BoardTemplatePickerModal: React.FC<BoardTemplatePickerModalProps> = ({ is_
         </form>
       </div>
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={pending_delete !== null}
-        title="Delete template"
-        description={<>&ldquo;{pending_delete?.label}&rdquo; will no longer be offered as a template. Boards already created from it are not affected.</>}
+        title="Delete template?"
+        description="Boards already made from it stay as they are."
+        targets={pending_delete ? [{ id: pending_delete.id, label: pending_delete.label, icon: <TemplateIcon size={16} />, meta: "Template" }] : []}
+        is_permanent
         confirm_label="Delete template"
-        danger
         onConfirm={() => (pending_delete ? deleteTemplate(pending_delete) : undefined)}
         onClose={() => setPendingDelete(null)}
       />

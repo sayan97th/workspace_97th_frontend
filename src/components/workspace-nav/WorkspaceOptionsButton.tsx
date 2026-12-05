@@ -5,10 +5,11 @@ import WorkspacePanelMenu, { type WorkspacePanelActions } from "./WorkspacePanel
 import NavItemFormModal from "./NavItemFormModal";
 import ChangeWorkspaceTypeModal from "./ChangeWorkspaceTypeModal";
 import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import EditWorkspaceModal, {
   type EditWorkspaceSubmission,
 } from "@/layout/EditWorkspaceModal";
-import { MoreDotsIcon } from "@/icons/workspace-icons";
+import { MoreDotsIcon, WorkspaceTypeIcon } from "@/icons/workspace-icons";
 import type { UpdateWorkspacePayload } from "@/types/workspace";
 import useFavorites from "@/hooks/useFavorites";
 
@@ -260,17 +261,17 @@ const WorkspaceOptionsButton: React.FC<WorkspaceOptionsButtonProps> = ({
           onClose={closeDialog}
         />
 
-        <ConfirmActionModal
+        <ConfirmDeleteDialog
           is_open={open_dialog === "delete"}
-          title="Delete workspace"
-          description={`Are you sure you want to delete "${workspace.name}"?`}
-          confirm_label="Delete workspace"
-          danger
-          risk_items={[
-            "Every board, file, and conversation in this workspace will be moved to trash for all members.",
-            "Members lose access immediately, including anyone currently viewing it.",
-            "You can restore it from Trash within 30 days — after that, it's gone for good.",
+          title="Delete workspace?"
+          targets={[{ id: workspace.id, label: workspace.name, icon: <WorkspaceTypeIcon size={16} />, meta: "Workspace" }]}
+          consequences={[
+            "Every board, file and conversation in it goes to Trash.",
+            "Members lose access right away.",
           ]}
+          recovery_note="You can restore it from Trash within 30 days."
+          confirm_text={workspace.name}
+          confirm_label="Delete workspace"
           onConfirm={handleDelete}
           onClose={closeDialog}
         />

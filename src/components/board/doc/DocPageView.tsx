@@ -18,7 +18,8 @@ import {
   UserPlus,
 } from "lucide-react";
 import ActionMenu, { type ActionMenuSection } from "@/components/ui/dropdown/ActionMenu";
-import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
+import { FileIcon } from "@/icons/workspace-icons";
 import { useToast } from "@/components/ui/toast/ToastProvider";
 import { useBoardDiscussionDrawer } from "@/components/board/drawer";
 import PresenceAvatarStack from "@/components/board/PresenceAvatarStack";
@@ -534,12 +535,12 @@ const DocPageBody: React.FC<DocPageBodyProps> = ({
           </>
         }
       />
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={is_delete_open}
         title="Delete this doc?"
-        description={`"${label}" will be moved to the trash.`}
-        confirm_label="Delete"
-        variant="danger"
+        targets={[{ id: node.id, label, icon: <FileIcon size={16} />, meta: "Doc" }]}
+        recovery_note="You can restore it from Trash within 30 days."
+        confirm_label="Delete doc"
         onClose={() => setIsDeleteOpen(false)}
         onConfirm={async () => {
           await workspaceService.deleteNavItem(node.workspace.slug, node.id);

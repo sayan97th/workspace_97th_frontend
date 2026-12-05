@@ -7,7 +7,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { BlockedIcon, CloseIcon, DragHandleIcon, PaintBucketIcon, PlusIcon, TextLinesIcon } from "@/icons/board-icons";
 import { DeleteIcon, EyeIcon, MoreDotsIcon } from "@/icons/workspace-icons";
-import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import MenuFlyout from "@/components/ui/dropdown/MenuFlyout";
 import Tooltip from "@/components/ui/tooltip/Tooltip";
 import { boardTreeFontClassName } from "../../board-tree-font";
@@ -488,16 +488,24 @@ export default function DropdownMenu({
         )}
       </MenuFlyout>
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={pending_delete !== null}
         title="Delete label?"
-        description={
-          <>
-            Delete <strong>{pending_delete?.label}</strong>? It will be removed from this column. This can&rsquo;t be undone.
-          </>
+        description="It is removed from this column."
+        targets={
+          pending_delete
+            ? [
+                {
+                  id: pending_delete.id,
+                  label: pending_delete.label,
+                  icon: <span className="confirm-delete__swatch" style={{ background: pending_delete.color }} />,
+                  meta: "Label",
+                },
+              ]
+            : []
         }
+        is_permanent
         confirm_label="Delete label"
-        variant="danger"
         onConfirm={() => {
           if (pending_delete) option_actions.onDelete(pending_delete.id);
         }}

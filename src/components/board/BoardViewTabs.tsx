@@ -15,7 +15,6 @@ import {
 import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { restrictToHorizontalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
 import ActionMenu, { type ActionMenuItem, type ActionMenuSection } from "@/components/ui/dropdown/ActionMenu";
-import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
 import CopyLinkModal from "@/components/ui/modal/CopyLinkModal";
 import {
   ChevronDownIcon,
@@ -40,6 +39,7 @@ import PortalTooltip from "@/components/ui/tooltip/PortalTooltip";
 import AddBoardViewMenu from "./AddBoardViewMenu";
 import type { BoardViewKind, BoardViewTypeOption } from "./boardViewTypes";
 import BoardViewEmojiPicker from "./BoardViewEmojiPicker";
+import DeleteViewDialog from "./view-tabs/DeleteViewDialog";
 import ManageViewsModal from "./view-tabs/ManageViewsModal";
 import MoreViewsMenu from "./view-tabs/MoreViewsMenu";
 import SortableViewTab, { VIEW_TAB_TRANSITION } from "./view-tabs/SortableViewTab";
@@ -108,7 +108,7 @@ export type BoardViewTabsProps =
       /** Assigns (or clears, with `null`) a tab's emoji. */
       onChangeEmoji?: (id: number | string, emoji: string | null) => void;
       /** Deletes a non-primary tab. Omit to hide the delete option. */
-      onDeleteView?: (id: number | string) => void;
+      onDeleteView?: (id: number | string) => void | Promise<void>;
       /** Toggles whether a tab is pinned. Omit to hide the pin option. */
       onPinView?: (id: number | string) => void;
       /** Duplicates a tab's label + saved filter/sort/display config. Omit to hide the duplicate option. */
@@ -759,20 +759,10 @@ const InteractiveBoardViewTabs: React.FC<InteractiveBoardViewTabsProps> = ({
       />
 
       {onDeleteView && (
-        <ConfirmActionModal
-          is_open={pending_delete_tab !== null}
-          title="Delete view"
-          description={
-            <>
-              Are you sure you want to delete &ldquo;{pending_delete_tab?.label}&rdquo;? This can&rsquo;t be undone.
-            </>
-          }
-          confirm_label="Delete view"
-          danger
+        <DeleteViewDialog
+          tab={pending_delete_tab ? { ...pending_delete_tab, is_primary: isPrimary(pending_delete_tab) } : null}
+          onConfirm={(tab) => onDeleteView(tab.id)}
           onClose={() => setPendingDeleteId(null)}
-          onConfirm={() => {
-            if (pending_delete_tab) onDeleteView(pending_delete_tab.id);
-          }}
         />
       )}
 

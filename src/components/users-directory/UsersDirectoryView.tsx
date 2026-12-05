@@ -5,9 +5,10 @@ import { useAuth } from "@/context/AuthContext";
 import { BoardLoadingSpinner } from "@/app/(admin)/boards/_components/BoardRouteStates";
 import PortalTooltip from "@/components/ui/tooltip/PortalTooltip";
 import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import InviteUserModal from "@/components/administration/InviteUserModal";
 import { useTeamInvite } from "@/components/teams/useTeamInvite";
-import { AlertCircleIcon, ChevronLeftIcon, CloseIcon, PlusIcon, UploadIcon } from "@/icons/workspace-icons";
+import { AlertCircleIcon, ChevronLeftIcon, CloseIcon, PlusIcon, UploadIcon, PersonIcon } from "@/icons/workspace-icons";
 import "@/components/invitations/invitations.scss";
 import "./users-directory.scss";
 import UsersAccessDenied from "./UsersAccessDenied";
@@ -178,23 +179,25 @@ const UsersDirectoryView: React.FC = () => {
         onClose={directory.cancelToggleActive}
       />
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={directory.user_pending_delete !== null}
-        title="Delete user"
-        description={
-          <>
-            This will delete &quot;{directory.user_pending_delete?.full_name}&quot;&apos;s account. Their name, email
-            and photo are kept, so their past comments and assignments still show who they were, faded, and you can
-            restore the account later.
-          </>
+        title="Delete user?"
+        description="Their past comments and assignments keep their name."
+        targets={
+          directory.user_pending_delete
+            ? [
+                {
+                  id: directory.user_pending_delete.id,
+                  label: directory.user_pending_delete.full_name,
+                  icon: <PersonIcon size={16} />,
+                  meta: directory.user_pending_delete.email,
+                },
+              ]
+            : []
         }
+        consequences={["They lose access right away.", "They leave people pickers and mentions."]}
+        recovery_note="You can restore the account from the Deleted card."
         confirm_label="Delete user"
-        variant="danger"
-        risk_items={[
-          "The account will lose access immediately.",
-          "They will no longer appear in people pickers or mentions.",
-          "You can restore the account from the Deleted card.",
-        ]}
         onConfirm={directory.confirmDelete}
         onClose={directory.cancelDelete}
       />

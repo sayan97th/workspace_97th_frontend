@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { CloseIcon, PlusIcon } from "@/icons/board-icons";
 import { FilesTabIcon } from "@/icons/drawer-icons";
-import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
+import { FileIcon } from "@/icons/workspace-icons";
 import FileGalleryDropzone from "../file-gallery/FileGalleryDropzone";
 import CommentAttachmentChip from "./CommentAttachmentChip";
 import type { DrawerAttachment, DrawerFilesApi } from "./types";
@@ -106,16 +107,16 @@ function FilesPanel({ drawer, empty_text }: FilesPanelProps) {
             </div>
           )}
 
-          <ConfirmActionModal
+          <ConfirmDeleteDialog
             is_open={pending_delete_attachment !== null}
-            title="Delete file"
-            description={
-              <>
-                Are you sure you want to delete &ldquo;{pending_delete_attachment?.file_name}&rdquo;? This can&rsquo;t be undone.
-              </>
+            title="Delete file?"
+            targets={
+              pending_delete_attachment
+                ? [{ id: pending_delete_attachment.id, label: pending_delete_attachment.file_name, icon: <FileIcon size={16} />, meta: "File" }]
+                : []
             }
+            is_permanent
             confirm_label="Delete file"
-            danger
             onClose={() => setPendingDeleteAttachment(null)}
             onConfirm={() => {
               if (pending_delete_attachment) drawer.deleteAttachment(pending_delete_attachment.id);

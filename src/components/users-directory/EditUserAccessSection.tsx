@@ -1,7 +1,8 @@
 "use client";
 import React, { useState } from "react";
 import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
-import { DeleteIcon, LockIcon, RefreshIcon, ShieldIcon, UnlockIcon } from "@/icons/workspace-icons";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
+import { DeleteIcon, LockIcon, RefreshIcon, ShieldIcon, UnlockIcon, PersonIcon } from "@/icons/workspace-icons";
 import type { AdminUserDto } from "@/types/administration/admin-users";
 import EditUserSection from "./EditUserSection";
 
@@ -124,21 +125,14 @@ const EditUserAccessSection: React.FC<EditUserAccessSectionProps> = ({ user, onT
         onClose={close}
       />
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={pending_action === "delete"}
-        title="Delete user"
-        description={
-          <>
-            This will delete &quot;{user.full_name}&quot;&apos;s account. Their name, email and photo are kept, so their
-            past comments and assignments still show who they were, and you can restore the account later.
-          </>
-        }
+        title="Delete user?"
+        description="Their past comments and assignments keep their name."
+        targets={[{ id: user.id, label: user.full_name, icon: <PersonIcon size={16} />, meta: user.email }]}
+        consequences={["They lose access right away.", "They leave people pickers and mentions."]}
+        recovery_note="You can restore the account later."
         confirm_label="Delete user"
-        variant="danger"
-        risk_items={[
-          "The account will lose access immediately.",
-          "They will no longer appear in people pickers or mentions.",
-        ]}
         onConfirm={onDelete}
         onClose={close}
       />

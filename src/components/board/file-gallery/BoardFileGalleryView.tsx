@@ -1,8 +1,8 @@
 "use client";
 import React, { useState } from "react";
-import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import { CloseIcon } from "@/icons/board-icons";
-import { BoardGridIcon } from "@/icons/workspace-icons";
+import { BoardGridIcon, FileIcon } from "@/icons/workspace-icons";
 import type { BoardViewFileDto } from "@/types/board-view-files";
 import { BoardLoadingSpinner, CenteredMessage } from "@/app/(admin)/boards/_components/BoardRouteStates";
 import FileGalleryDropzone from "./FileGalleryDropzone";
@@ -93,16 +93,12 @@ const BoardFileGalleryView: React.FC<BoardFileGalleryViewProps> = ({ board_id, v
         )}
       </FileGalleryDropzone>
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={pending_delete_file !== null}
-        title="Delete file"
-        description={
-          <>
-            Are you sure you want to delete &ldquo;{pending_delete_file?.file_name}&rdquo;? This can&rsquo;t be undone.
-          </>
-        }
+        title="Delete file?"
+        targets={pending_delete_file ? [{ id: pending_delete_file.id, label: pending_delete_file.file_name, icon: <FileIcon size={16} />, meta: "File" }] : []}
+        is_permanent
         confirm_label="Delete file"
-        danger
         onClose={() => setPendingDeleteFile(null)}
         onConfirm={() => {
           if (pending_delete_file) void gallery.deleteFile(pending_delete_file.id);

@@ -2,6 +2,7 @@
 import React, { useRef, useState } from "react";
 import AnchoredMenu, { type AnchoredMenuItem } from "@/components/ui/dropdown/AnchoredMenu";
 import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import { DownloadIcon } from "@/icons/board-icons";
 import { ArchiveIcon, ChevronRightIcon, DeleteIcon, LinkIcon, MoreDotsIcon, MoveToIcon } from "@/icons/workspace-icons";
 import MoveItemModal, { type MoveItemModalMode } from "./MoveItemModal";
@@ -143,12 +144,12 @@ function BoardItemOptionsMenu<TRow>({ drawer, onItemRemoved }: BoardItemOptionsM
         onConfirm={() => confirmRemoval(drawer.archiveItem, "Couldn't archive this item. Please try again.")}
       />
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={is_delete_confirm_open}
-        title="Delete item"
-        description="Are you sure you want to delete this item? Its subitems will be deleted too."
-        confirm_label="Delete"
-        variant="danger"
+        title="Delete item?"
+        consequences={["Its subitems are deleted with it."]}
+        recovery_note="You can restore it from the board's Trash."
+        confirm_label="Delete item"
         onClose={() => setIsDeleteConfirmOpen(false)}
         onConfirm={() => confirmRemoval(drawer.deleteItem, "Couldn't delete this item. Please try again.")}
       />

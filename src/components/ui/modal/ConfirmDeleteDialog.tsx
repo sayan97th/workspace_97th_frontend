@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircleIcon, CloseIcon, DeleteIcon } from "@/icons/workspace-icons";
+import { AlertCircleIcon, CheckIcon, CloseIcon, DeleteIcon, LockIcon } from "@/icons/workspace-icons";
 import { apiErrorMessage } from "@/services/profile-preferences.service";
 import "./confirm-delete-dialog.scss";
 
@@ -25,6 +25,15 @@ export type ConfirmDeleteDialogProps = {
   consequences?: string[];
   /** Reassurance line in the footer area, for example how to restore from Trash. */
   recovery_note?: React.ReactNode;
+  /** Marks a delete with no Trash: shows a "can't be undone" note instead of the recovery note. */
+  is_permanent?: boolean;
+  /** Text shown when `is_permanent` is set. */
+  permanent_note?: React.ReactNode;
+  /**
+   * Typed safety check for high stakes deletes (a workspace, a user). The
+   * confirm button stays disabled until the user types this exact text.
+   */
+  confirm_text?: string;
   confirm_label?: string;
   loading_label?: string;
   cancel_label?: string;
@@ -54,7 +63,9 @@ const Spinner: React.FC = () => (
 
 /**
  * Destructive confirmation dialog with personality: a pulsing trash badge,
- * a preview of what is about to go, a short warning list and a recovery note.
+ * a preview of what is about to go, a short warning list, an optional typed
+ * safety check and a recovery (Trash) or permanent (no undo) note. Every
+ * delete in the app uses it, so they all look and behave the same.
  * Portal rendered, scroll locked, focus trapped (Cancel first), Escape to
  * close, and it can't be dismissed while the request is in flight. On phones
  * it becomes a bottom sheet with full width, thumb sized buttons.
@@ -71,6 +82,9 @@ const ConfirmDeleteDialogBody: React.FC<ConfirmDeleteDialogProps> = ({
   targets = [],
   consequences = [],
   recovery_note,
+  is_permanent = false,
+  permanent_note = "This can't be undone.",
+  confirm_text,
   confirm_label = "Delete",
   loading_label = "Deleting...",
   cancel_label = "Cancel",
@@ -82,10 +96,16 @@ const ConfirmDeleteDialogBody: React.FC<ConfirmDeleteDialogProps> = ({
   const description_id = useId();
   const card_ref = useRef<HTMLDivElement>(null);
   const cancel_ref = useRef<HTMLButtonElement>(null);
+  const type_input_ref = useRef<HTMLInputElement>(null);
+  const type_input_id = useId();
 
   const [is_submitting, setIsSubmitting] = useState(false);
   const [is_shaking, setIsShaking] = useState(false);
   const [error_message, setErrorMessage] = useState<string | null>(null);
+  const [typed_text, setTypedText] = useState("");
+
+  const needs_typed_text = Boolean(confirm_text);
+  const is_typed_match = !needs_typed_text || typed_text.trim() === confirm_text?.trim();
 
   // Latest values for the mount only keyboard listener.
   const live_ref = useRef({ onClose, is_submitting });
@@ -105,7 +125,8 @@ const ConfirmDeleteDialogBody: React.FC<ConfirmDeleteDialogProps> = ({
     const previous_focus = document.activeElement as HTMLElement | null;
     const previous_overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    cancel_ref.current?.focus();
+    // The typed check takes focus when present, otherwise Cancel (the safe default).
+    (type_input_ref.current ?? cancel_ref.current)?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -140,6 +161,11 @@ const ConfirmDeleteDialogBody: React.FC<ConfirmDeleteDialogProps> = ({
 
   const handleConfirm = async () => {
     if (is_submitting) return;
+    if (!is_typed_match) {
+      setIsShaking(true);
+      type_input_ref.current?.focus();
+      return;
+    }
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
@@ -227,6 +253,39 @@ const ConfirmDeleteDialogBody: React.FC<ConfirmDeleteDialogProps> = ({
             </ul>
           )}
 
+          {needs_typed_text && (
+            <div className={`confirm-delete__type ${is_typed_match ? "confirm-delete__type--match" : ""}`}>
+              <label htmlFor={type_input_id} className="confirm-delete__type-label">
+                Type <strong>{confirm_text}</strong> to confirm
+              </label>
+              <span className="confirm-delete__type-field">
+                <input
+                  ref={type_input_ref}
+                  id={type_input_id}
+                  type="text"
+                  value={typed_text}
+                  onChange={(event) => setTypedText(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      void handleConfirm();
+                    }
+                  }}
+                  disabled={is_submitting}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder={confirm_text}
+                  className="confirm-delete__type-input"
+                />
+                <span className="confirm-delete__type-check" aria-hidden="true">
+                  <CheckIcon size={14} />
+                </span>
+              </span>
+            </div>
+          )}
+
           {error_message && (
             <p className="confirm-delete__error" role="alert">
               <AlertCircleIcon size={14} />
@@ -234,11 +293,18 @@ const ConfirmDeleteDialogBody: React.FC<ConfirmDeleteDialogProps> = ({
             </p>
           )}
 
-          {recovery_note && (
-            <p className="confirm-delete__recovery">
-              <RestoreIcon />
-              <span>{recovery_note}</span>
+          {is_permanent ? (
+            <p className="confirm-delete__permanent">
+              <LockIcon size={13} />
+              <span>{permanent_note}</span>
             </p>
+          ) : (
+            recovery_note && (
+              <p className="confirm-delete__recovery">
+                <RestoreIcon />
+                <span>{recovery_note}</span>
+              </p>
+            )
           )}
         </div>
 
@@ -246,7 +312,13 @@ const ConfirmDeleteDialogBody: React.FC<ConfirmDeleteDialogProps> = ({
           <button ref={cancel_ref} type="button" onClick={requestClose} disabled={is_submitting} className="confirm-delete__button confirm-delete__button--cancel">
             {cancel_label}
           </button>
-          <button type="button" onClick={handleConfirm} disabled={is_submitting} className="confirm-delete__button confirm-delete__button--danger">
+          <button
+            type="button"
+            onClick={handleConfirm}
+            disabled={is_submitting || !is_typed_match}
+            aria-busy={is_submitting}
+            className="confirm-delete__button confirm-delete__button--danger"
+          >
             {is_submitting ? <Spinner /> : <DeleteIcon size={15} />}
             <span>{is_submitting ? loading_label : confirm_label}</span>
           </button>

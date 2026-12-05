@@ -6,6 +6,8 @@ import { ArrowLeft, Search, UserPlus, UserRound } from "lucide-react";
 import { Pagination } from "@/components/content";
 import InviteUserModal from "@/components/administration/InviteUserModal";
 import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
+import { TeamsIcon } from "@/icons/workspace-icons";
 import { readWorkspacePath } from "@/layout/sidebar-routes";
 import { accountTeamsService } from "@/services/account-teams.service";
 import AddTeamBoardsModal from "./AddTeamBoardsModal";
@@ -256,25 +258,24 @@ const TeamsView: React.FC = () => {
       </div>
 
       <ConfirmActionModal
-        is_open={pending !== null}
-        title={pending?.kind === "delete" ? "Delete team?" : "Leave team?"}
-        description={
-          pending?.kind === "delete"
-            ? `"${pending.team.name}" will be deleted for everyone.`
-            : `You will no longer be a member of "${pending?.team.name}".`
-        }
-        risk_items={
-          pending?.kind === "delete"
-            ? [
-                "Its sub-teams move up a level, they are not deleted.",
-                "Members keep access to the boards the team joined.",
-              ]
-            : pending?.team.is_viewer_owner
-              ? ["You also stop being one of its owners."]
-              : undefined
-        }
-        confirm_label={pending?.kind === "delete" ? "Delete team" : "Leave team"}
-        variant={pending?.kind === "delete" ? "danger" : "warning"}
+        is_open={pending !== null && pending.kind !== "delete"}
+        title="Leave team?"
+        description={`You will no longer be a member of "${pending?.team.name}".`}
+        risk_items={pending?.team.is_viewer_owner ? ["You also stop being one of its owners."] : undefined}
+        confirm_label="Leave team"
+        variant="warning"
+        onConfirm={teams.confirmPendingAction}
+        onClose={teams.cancelPendingAction}
+      />
+
+      <ConfirmDeleteDialog
+        is_open={pending?.kind === "delete"}
+        title="Delete team?"
+        description="It is deleted for everyone."
+        targets={pending ? [{ id: pending.team.id, label: pending.team.name, icon: <TeamsIcon size={16} />, meta: "Team" }] : []}
+        consequences={["Its sub-teams move up a level, they are not deleted.", "Members keep access to the boards the team joined."]}
+        is_permanent
+        confirm_label="Delete team"
         onConfirm={teams.confirmPendingAction}
         onClose={teams.cancelPendingAction}
       />

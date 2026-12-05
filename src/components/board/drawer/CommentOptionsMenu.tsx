@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import ActionMenu, { type ActionMenuItem, type ActionMenuSection } from "@/components/ui/dropdown/ActionMenu";
-import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import { EditPencilIcon } from "@/icons/board-icons";
 import { DeleteIcon, MoreDotsIcon } from "@/icons/workspace-icons";
 
@@ -89,12 +89,11 @@ const CommentOptionsMenu: React.FC<CommentOptionsMenuProps> = ({
         align="end"
       />
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={is_confirm_open}
-        title={`Delete ${noun}`}
-        description={`Are you sure you want to delete this ${noun}? This can't be undone.`}
-        confirm_label="Delete"
-        variant="danger"
+        title={`Delete ${noun}?`}
+        is_permanent
+        confirm_label={`Delete ${noun}`}
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={() => onDelete?.()}
       />

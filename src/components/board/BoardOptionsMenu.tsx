@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AnchoredMenu, { type AnchoredMenuItem } from "@/components/ui/dropdown/AnchoredMenu";
 import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import {
   ActivityLogIcon,
   ConvertProjectIcon,
@@ -23,6 +24,7 @@ import {
   RenameIcon,
   ShareIcon,
   WorkspaceTypeIcon,
+  BoardGridIcon,
 } from "@/icons/workspace-icons";
 import { CommentIcon, DownloadIcon } from "@/icons/board-icons";
 import { RestoreIcon } from "@/icons/trash-icons";
@@ -311,12 +313,13 @@ const BoardOptionsMenu: React.FC<BoardOptionsMenuProps> = ({
         onClose={() => setConfirmKind(null)}
       />
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={confirm_kind === "delete"}
         title="Delete this board?"
-        description={`"${board_label}" and everything on it will be moved to the trash. You can still restore it from there.`}
+        description="Everything on it goes to Trash with it."
+        targets={[{ id: board_label, label: board_label, icon: <BoardGridIcon size={16} />, meta: "Board" }]}
+        recovery_note="You can restore it from Trash within 30 days."
         confirm_label="Delete board"
-        danger
         onConfirm={onDelete}
         onClose={() => setConfirmKind(null)}
       />

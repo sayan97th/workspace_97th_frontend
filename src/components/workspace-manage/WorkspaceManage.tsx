@@ -11,6 +11,7 @@ import {
   MemberIcon,
   MoreDotsIcon,
   PermissionsIcon,
+  WorkspaceTypeIcon,
 } from "@/icons/workspace-icons";
 import {
   ChangeWorkspaceTypeModal,
@@ -22,6 +23,7 @@ import EditWorkspaceModal, {
 } from "@/layout/EditWorkspaceModal";
 import type { WorkspaceViewProps } from "@/components/workspace-nav/TableBoardView";
 import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import InfoDropdown from "@/components/ui/dropdown/InfoDropdown";
 import { useAuth } from "@/context/AuthContext";
 import { INVITATION_MANAGER_ROLES } from "@/components/invitations";
@@ -449,17 +451,17 @@ const WorkspaceManage: React.FC<WorkspaceManageProps> = ({
         onClose={closeDialog}
       />
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={open_dialog === "delete"}
-        title="Delete workspace"
-        description={`Are you sure you want to delete "${workspace_name}"?`}
-        confirm_label="Delete workspace"
-        danger
-        risk_items={[
-          "Every board, file, and conversation in this workspace will be moved to trash for all members.",
-          "Members lose access immediately, including anyone currently viewing it.",
-          "You can restore it from Trash within 30 days. After that, it's gone for good.",
+        title="Delete workspace?"
+        targets={[{ id: workspace_name, label: workspace_name, icon: <WorkspaceTypeIcon size={16} />, meta: "Workspace" }]}
+        consequences={[
+          "Every board, file and conversation in it goes to Trash.",
+          "Members lose access right away.",
         ]}
+        recovery_note="You can restore it from Trash within 30 days."
+        confirm_text={workspace_name}
+        confirm_label="Delete workspace"
         onConfirm={handleDelete}
         onClose={closeDialog}
       />

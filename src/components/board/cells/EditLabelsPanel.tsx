@@ -20,7 +20,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { BlockedIcon, DragHandleIcon, PaintBucketIcon, PlusIcon, TextLinesIcon } from "@/icons/board-icons";
 import { DeleteIcon, EyeIcon, MoreDotsIcon } from "@/icons/workspace-icons";
-import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import MenuFlyout from "@/components/ui/dropdown/MenuFlyout";
 import { boardTreeFontClassName } from "../board-tree-font";
 import { COLUMN_OPTION_PALETTE } from "../columnTypes";
@@ -411,18 +411,24 @@ const EditLabelsPanel: React.FC<EditLabelsPanelProps> = ({
         </button>
       </div>
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={pending_delete !== null}
         title="Delete label?"
-        description={
-          <>
-            Delete <strong>{pending_delete?.label}</strong>?
-            {used_option_ids === undefined && " Items currently set to this label will show no status."} This
-            can&rsquo;t be undone.
-          </>
+        targets={
+          pending_delete
+            ? [
+                {
+                  id: pending_delete.id,
+                  label: pending_delete.label,
+                  icon: <span className="confirm-delete__swatch" style={{ background: pending_delete.color }} />,
+                  meta: "Label",
+                },
+              ]
+            : []
         }
+        consequences={used_option_ids === undefined ? ["Items set to this label will show no status."] : []}
+        is_permanent
         confirm_label="Delete label"
-        danger
         onConfirm={() => {
           if (pending_delete) actions.onDelete(pending_delete.id);
         }}

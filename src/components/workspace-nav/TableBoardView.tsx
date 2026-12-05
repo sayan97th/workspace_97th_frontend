@@ -127,6 +127,7 @@ import { useAuth } from "@/context/AuthContext";
 import FilterViewSourceBadge from "@/components/board/view-tabs/FilterViewSourceBadge";
 import { useToast } from "@/components/ui/toast/ToastProvider";
 import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import ColumnPermissionsModal from "@/components/board/ColumnPermissionsModal";
 import {
   applyGroupOrder,
@@ -5315,16 +5316,13 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       selectionBar={
         active_view_type === "table" && node.can_edit ? (
           <>
-          <ConfirmActionModal
+          <ConfirmDeleteDialog
             is_open={bulk_delete_request !== null}
             title={bulk_delete_request ? `Delete ${bulk_delete_request.ids.length} ${selectionNoun(bulk_delete_request.level, bulk_delete_request.ids.length)}?` : "Delete"}
-            description={
-              bulk_delete_request?.level === "item"
-                ? "The selected items and their subitems will be moved to the board's trash. You can undo this right after, or restore them from the trash later."
-                : "The selected subitems will be moved to the board's trash. You can undo this right after, or restore them from the trash later."
-            }
+            description="They go to the board's Trash."
+            consequences={bulk_delete_request?.level === "item" ? ["Their subitems are deleted with them."] : []}
+            recovery_note="Undo right after, or restore them from Trash."
             confirm_label="Delete"
-            variant="danger"
             onClose={() => setBulkDeleteRequest(null)}
             onConfirm={handleConfirmBulkDelete}
           />
@@ -5418,15 +5416,20 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
               storage_key={`${board_id}:${view_tabs.active_view_id ?? "primary"}`}
             />
             <ConfirmActionModal
-              is_open={kanban_card_confirm !== null}
-              title={kanban_card_confirm?.kind === "delete" ? "Delete task" : "Archive task"}
-              description={
-                kanban_card_confirm?.kind === "delete"
-                  ? "Are you sure you want to delete this task? Its subitems will be deleted too."
-                  : "This task and its subitems will be hidden from the board. You can restore it later from the board's archive."
-              }
-              confirm_label={kanban_card_confirm?.kind === "delete" ? "Delete" : "Archive"}
-              variant={kanban_card_confirm?.kind === "delete" ? "danger" : "neutral"}
+              is_open={kanban_card_confirm?.kind === "archive"}
+              title="Archive task"
+              description="This task and its subitems will be hidden from the board. You can restore it later from the board's archive."
+              confirm_label="Archive"
+              variant="neutral"
+              onClose={() => setKanbanCardConfirm(null)}
+              onConfirm={handleConfirmKanbanCardAction}
+            />
+            <ConfirmDeleteDialog
+              is_open={kanban_card_confirm?.kind === "delete"}
+              title="Delete task?"
+              consequences={["Its subitems are deleted with it."]}
+              recovery_note="You can restore it from the board's Trash."
+              confirm_label="Delete task"
               onClose={() => setKanbanCardConfirm(null)}
               onConfirm={handleConfirmKanbanCardAction}
             />
@@ -5777,19 +5780,23 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         }}
       />
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={group_pending_delete !== null}
-        variant="danger"
-        title="Delete group"
-        description={
-          <>
-            Delete <strong>{group_pending_delete?.name}</strong> from this board? This cannot be undone.
-          </>
+        title="Delete group?"
+        targets={
+          group_pending_delete
+            ? [
+                {
+                  id: group_pending_delete.id,
+                  label: group_pending_delete.name,
+                  icon: <span className="confirm-delete__swatch" style={{ background: group_pending_delete.accent_color }} />,
+                  meta: `${group_pending_delete.item_count} ${group_pending_delete.item_count === 1 ? "item" : "items"}`,
+                },
+              ]
+            : []
         }
-        risk_items={[
-          `${group_pending_delete?.item_count ?? 0} ${group_pending_delete?.item_count === 1 ? "item" : "items"} and all their subitems, updates and files will be deleted with it.`,
-          "To keep them, use Archive group instead.",
-        ]}
+        consequences={["Its items, subitems, updates and files are deleted with it.", "To keep them, use Archive group instead."]}
+        is_permanent
         confirm_label="Delete group"
         onConfirm={handleConfirmDeleteTableGroup}
         onClose={() => setGroupPendingDelete(null)}
