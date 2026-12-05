@@ -191,7 +191,7 @@ const LogoAssetsCard: React.FC<LogoAssetsCardProps> = ({
           {...shared_props}
           asset="favicon"
           title="Favicon"
-          description="The small icon on browser tabs and bookmarks. Use a square image, 32 by 32 or larger."
+          description="Browser tab and bookmark icon. Square PNG, 512 by 512 px."
           image_url={organization.favicon_url}
           is_busy={busy_asset === "favicon"}
         />

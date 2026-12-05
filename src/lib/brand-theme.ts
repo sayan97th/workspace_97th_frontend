@@ -101,7 +101,8 @@ export const applyBrandColor = (hex: string | null): void => {
 
 /**
  * Points every `<link rel="icon">` at the organization favicon, or restores the default
- * `/favicon.ico` Next.js emitted when `favicon_url` is null.
+ * `/favicon.ico` and `/icon.png` Next.js emitted when `favicon_url` is null. Uploads are square
+ * PNGs of at most 512 px (the API normalizes them), so retina tabs on macOS stay sharp.
  */
 export const applyFavicon = (favicon_url: string | null): void => {
   if (typeof document === "undefined") return;
