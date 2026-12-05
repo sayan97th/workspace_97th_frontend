@@ -25,7 +25,7 @@ import {
   ExpandFoldersIcon,
 } from "@/icons/workspace-icons";
 import NavTreeRow from "./NavTreeRow";
-import NavItemIcon from "./NavItemIcon";
+import NavItemIcon, { navItemIconLabel } from "./NavItemIcon";
 import FolderColorPopover from "./FolderColorPopover";
 import ActionMenu, { type ActionMenuSection } from "@/components/ui/dropdown/ActionMenu";
 import AddNewContentMenu from "./AddNewContentMenu";
@@ -36,9 +36,10 @@ import MoveToWorkspaceModal from "./MoveToWorkspaceModal";
 import NavItemMenu, { type NavItemCreateKind, type NavItemMenuActions } from "./NavItemMenu";
 import BoardOverlay from "./BoardOverlay";
 import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
+import ConfirmDeleteDialog, { type ConfirmDeleteTarget } from "@/components/ui/modal/ConfirmDeleteDialog";
 import { useToast } from "@/components/ui/toast/ToastProvider";
 import { apiErrorMessage } from "@/services/profile-preferences.service";
-import { collectGroupIds, getLeafHref, locateNavNode } from "./helpers";
+import { collectGroupIds, countNavContents, getLeafHref, locateNavNode } from "./helpers";
 import {
   buildDropPayload,
   filterNavTree,
@@ -547,6 +548,34 @@ const NavTree: React.FC<NavTreeProps> = ({ nav, workspace_slug, search_query = "
     }
   };
 
+  /** Moves the selection to Trash. Errors are rethrown so the delete dialog shows them inline and stays open. */
+  const confirmDelete = async (nodes: WorkspaceNavNode[]) => {
+    await nav.bulkAction({ action: "delete", item_ids: nodes.map((node) => node.id) });
+    clearSelection();
+    toast.success(`Moved ${nodes.length === 1 ? `"${nodes[0].label}"` : `${nodes.length} items`} to trash`);
+  };
+
+  const describeNavContents = (node: WorkspaceNavNode): string => {
+    const { folders, items } = countNavContents(node);
+    if (folders === 0 && items === 0) return "Folder · Empty";
+    const parts = [
+      items > 0 ? `${items} ${items === 1 ? "item" : "items"}` : null,
+      folders > 0 ? `${folders} ${folders === 1 ? "folder" : "folders"}` : null,
+    ].filter(Boolean);
+    return `Folder · ${parts.join(", ")} inside`;
+  };
+
+  const delete_targets: ConfirmDeleteTarget[] = pending_delete.map((node) => ({
+    id: node.id,
+    label: node.label,
+    icon: <NavItemIcon source={node} size={18} />,
+    meta: node.type === "group" ? describeNavContents(node) : navItemIconLabel(node),
+  }));
+  const is_single_delete = pending_delete.length === 1;
+  const is_folder_delete = is_single_delete && pending_delete[0].type === "group";
+  const has_nested_delete = pending_delete.some((node) => node.type === "group" && node.children.length > 0);
+  const delete_title = is_single_delete ? (is_folder_delete ? "Delete folder" : "Delete view") : `Delete ${pending_delete.length} items`;
+
   const describeTargets = (nodes: WorkspaceNavNode[]) =>
     nodes.length === 1 ? <>&ldquo;{nodes[0].label}&rdquo;{nodes[0].type === "group" ? " and everything inside it" : ""}</> : <>{nodes.length} items (and everything inside the selected folders)</>;
 
@@ -764,13 +793,15 @@ const NavTree: React.FC<NavTreeProps> = ({ nav, workspace_slug, search_query = "
         onClose={() => setPendingArchive([])}
       />
 
-      <ConfirmActionModal
+      <ConfirmDeleteDialog
         is_open={pending_delete.length > 0}
-        title={pending_delete.length === 1 ? (pending_delete[0].type === "group" ? "Delete folder" : "Delete view") : "Delete items"}
-        description={<>{describeTargets(pending_delete)} will be moved to trash. This can be undone from Trash within 30 days.</>}
-        confirm_label={pending_delete.length === 1 ? (pending_delete[0].type === "group" ? "Delete folder" : "Delete view") : `Delete ${pending_delete.length} items`}
-        danger
-        onConfirm={() => runBulk("delete", pending_delete)}
+        title={delete_title}
+        description={is_single_delete ? "This will be moved to Trash and removed from the sidebar." : "These will be moved to Trash and removed from the sidebar."}
+        targets={delete_targets}
+        consequences={has_nested_delete ? ["Everything inside the folder goes to Trash with it."] : []}
+        recovery_note="You can restore it from Trash within 30 days."
+        confirm_label={delete_title}
+        onConfirm={() => confirmDelete(pending_delete)}
         onClose={() => setPendingDelete([])}
       />
     </>

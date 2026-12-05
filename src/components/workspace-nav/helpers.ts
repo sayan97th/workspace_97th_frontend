@@ -99,3 +99,20 @@ export const mapWorkspaceToBrowse = (workspace: Workspace): BrowseWorkspace => (
   role: workspace.role ?? undefined,
   memberships: workspace.memberships as WorkspaceMembership[],
 });
+
+/** How many folders and non folder items live anywhere inside a folder, used by the delete dialog. */
+export const countNavContents = (node: WorkspaceNavNode): { folders: number; items: number } => {
+  const counts = { folders: 0, items: 0 };
+  const walk = (list: WorkspaceNavNode[]) => {
+    for (const child of list) {
+      if (child.type === "group") {
+        counts.folders += 1;
+        walk(child.children);
+      } else {
+        counts.items += 1;
+      }
+    }
+  };
+  walk(node.children);
+  return counts;
+};
