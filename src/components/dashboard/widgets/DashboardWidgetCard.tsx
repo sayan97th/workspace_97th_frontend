@@ -13,7 +13,11 @@ export type DashboardWidgetCardProps = {
   is_editing: boolean;
   /** The widget reads only some boards, or the dashboard filter is on: the funnel shows. */
   is_filtered: boolean;
+  /** The dashboard filter narrows this widget: the funnel turns blue, like monday. */
+  is_filter_active?: boolean;
   filter_hint: string;
+  /** What the funnel opens: the dashboard filter while it applies, else the widget's settings. */
+  onFunnelClick?: () => void;
   /** Hides the grip, the resize corner and the full screen row (the widget is already full screen). */
   is_expanded?: boolean;
   is_highlighted?: boolean;
@@ -38,7 +42,9 @@ const DashboardWidgetCard: React.FC<DashboardWidgetCardProps> = ({
   can_edit,
   is_editing,
   is_filtered,
+  is_filter_active = false,
   filter_hint,
+  onFunnelClick,
   is_expanded = false,
   is_highlighted = false,
   onRename,
@@ -151,7 +157,8 @@ const DashboardWidgetCard: React.FC<DashboardWidgetCardProps> = ({
             <button
               type="button"
               className="dashboard-widget__funnel"
-              onClick={can_edit ? onOpenSettings : undefined}
+              data-active={is_filter_active}
+              onClick={onFunnelClick}
               aria-label={filter_hint}
             >
               <Funnel size={14} />

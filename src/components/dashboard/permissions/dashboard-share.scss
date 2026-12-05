@@ -1,0 +1,433 @@
+// "Invite team members & guests" (dashboard permissions, monday.com parity). Colors read the
+// monday palette tokens `board-chrome-theme` scopes on the overlay, so dark mode follows.
+
+@use "../../../styles/responsive/breakpoints" as *;
+
+$share-accent: var(--color-boardtree-accent, #0073ea);
+$share-text: var(--color-shell-text, #323338);
+$share-muted: var(--color-shell-text-secondary, #676879);
+$share-faint: var(--color-shell-text-faint, #9699a6);
+$share-line: var(--color-shell-border, #d0d4e4);
+$share-hover: var(--color-boardtree-hover, #f0f1f5);
+$share-surface: var(--color-boardtree-surface, #ffffff);
+$share-radius: 8px;
+$share-row-height: 56px;
+
+.dashboard-share-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.dashboard-share-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(41, 47, 76, 0.5);
+  animation: dashboard-share-fade 0.15s ease-out;
+}
+
+.dashboard-share {
+  position: relative;
+  display: flex;
+  width: min(600px, 100%);
+  max-height: min(680px, calc(100vh - 48px));
+  flex-direction: column;
+  padding: 32px 36px 24px;
+  border-radius: 12px;
+  background: $share-surface;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.24);
+  color: $share-text;
+  animation: dashboard-share-rise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  &__close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 6px;
+    color: $share-muted;
+    transition: background-color 120ms ease, color 120ms ease;
+
+    &:hover {
+      background: $share-hover;
+      color: $share-text;
+    }
+  }
+
+  &__title {
+    margin: 0 48px 24px 0;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+
+  // ── Choose a teammate ──────────────────────────────────────────────────────
+
+  &__picker {
+    position: relative;
+    margin-bottom: 20px;
+  }
+
+  &__input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid $share-line;
+    border-radius: 4px;
+    background: transparent;
+    color: $share-text;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+
+    &::placeholder {
+      color: $share-muted;
+    }
+
+    &:hover {
+      border-color: $share-text;
+    }
+
+    &:focus {
+      border-color: $share-accent;
+      box-shadow: 0 0 0 1px $share-accent;
+    }
+  }
+
+  &__suggestions {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 2;
+    max-height: 296px;
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    list-style: none;
+    border-radius: $share-radius;
+    background: $share-surface;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+
+  &__suggestion {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 44px;
+    padding: 0 10px;
+    border-radius: 4px;
+    text-align: left;
+
+    &[data-active="true"] {
+      background: $share-hover;
+    }
+  }
+
+  &__suggestion-empty {
+    padding: 12px;
+    color: $share-muted;
+    font-size: 14px;
+  }
+
+  // ── People ─────────────────────────────────────────────────────────────────
+
+  // Room around the cards so their shadow is not cut by the scroll area.
+  &__body {
+    min-height: 120px;
+    margin: 0 -12px 0 -6px;
+    padding: 4px 12px 6px 6px;
+    overflow-y: auto;
+  }
+
+  &__members {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__member {
+    border-radius: $share-radius;
+    background: $share-surface;
+    box-shadow: var(--shadow-box, 0 1px 4px rgba(0, 0, 0, 0.12));
+    transition: opacity 150ms ease;
+    animation: dashboard-share-item-in 0.18s ease-out;
+
+    &[data-busy="true"] {
+      opacity: 0.6;
+    }
+  }
+
+  &__member-row {
+    display: flex;
+    min-height: $share-row-height;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px 0 16px;
+  }
+
+  &__member-name {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__name {
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__job {
+    overflow: hidden;
+    color: $share-muted;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__member-name &__job {
+    padding-left: 8px;
+    border-left: 1px solid $share-line;
+  }
+
+  &__suggestion &__job {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // The crown: a filled blue disc for owners, a gray one for members.
+  &__crown {
+    display: grid;
+    width: 26px;
+    height: 26px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: $share-faint;
+    color: #ffffff;
+    transition: background-color 150ms ease, transform 150ms ease;
+
+    &[data-owner="true"] {
+      background: $share-accent;
+    }
+
+    &:not(:disabled):hover {
+      transform: scale(1.08);
+    }
+
+    &:not(:disabled)[data-owner="false"]:hover {
+      background: $share-muted;
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  &__remove {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    place-items: center;
+    border-radius: 6px;
+    color: $share-text;
+    transition: background-color 120ms ease;
+
+    &:not(:disabled):hover {
+      background: $share-hover;
+    }
+
+    &:disabled {
+      color: $share-faint;
+      cursor: default;
+    }
+  }
+
+  // ── Needs access ───────────────────────────────────────────────────────────
+
+  &__access {
+    padding: 4px 16px 16px;
+    border-top: 1px solid $share-line;
+  }
+
+  &__access-title {
+    margin: 12px 0 10px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  &__boards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+    }
+
+    svg {
+      flex: none;
+      color: $share-muted;
+    }
+  }
+
+  &__grant {
+    height: 32px;
+    margin-top: 14px;
+    padding: 0 14px;
+    border-radius: 4px;
+    background: $share-accent;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+    transition: filter 120ms ease;
+
+    &:hover:not(:disabled) {
+      filter: brightness(0.9);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+
+  // ── Footer ─────────────────────────────────────────────────────────────────
+
+  &__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid $share-line;
+  }
+
+  &__footer-label {
+    color: $share-muted;
+    font-size: 14px;
+  }
+
+  &__segmented {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 6px;
+    background: $share-hover;
+
+    button {
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 4px;
+      color: $share-muted;
+      font-size: 13px;
+      transition: background-color 120ms ease, color 120ms ease;
+
+      &[aria-checked="true"] {
+        background: $share-surface;
+        color: $share-text;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      }
+
+      &:disabled {
+        cursor: default;
+      }
+    }
+  }
+
+  &__note {
+    color: $share-muted;
+    font-size: 13px;
+  }
+
+  &__skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    span {
+      height: $share-row-height;
+      border-radius: $share-radius;
+      background: linear-gradient(90deg, $share-hover 25%, transparent 50%, $share-hover 75%);
+      background-size: 200% 100%;
+      animation: dashboard-share-shimmer 1.2s linear infinite;
+    }
+  }
+}
+
+@keyframes dashboard-share-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dashboard-share-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+@keyframes dashboard-share-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes dashboard-share-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-share,
+  .dashboard-share-backdrop,
+  .dashboard-share__member,
+  .dashboard-share__skeleton span {
+    animation: none;
+  }
+}
+
+@include phone {
+  .dashboard-share-overlay {
+    padding: 0;
+  }
+
+  .dashboard-share {
+    width: 100%;
+    max-height: 100%;
+    height: 100%;
+    padding: 24px 16px 16px;
+    border-radius: 0;
+  }
+
+  .dashboard-share__title {
+    font-size: 22px;
+  }
+}

@@ -317,9 +317,19 @@ body.dashboard-grid--resizing * {
   justify-content: center;
   border-radius: 4px;
   color: $w-accent;
+  transition: background-color 120ms ease;
 
   &:hover {
     background: $w-hover;
+  }
+
+  // The dashboard filter narrows this widget: a tinted square, like monday.
+  &[data-active="true"] {
+    background: var(--color-boardtree-accent-surface, #cce5ff);
+
+    &:hover {
+      background: var(--color-boardtree-selected-hover, #aed4fc);
+    }
   }
 }
 

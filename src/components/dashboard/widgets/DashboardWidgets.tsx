@@ -10,6 +10,7 @@ import WidgetBody from "./WidgetBody";
 import WidgetSettingsPanel from "./WidgetSettingsPanel";
 import { WIDGET_CATALOG, WidgetThumbnail, getCatalogEntry } from "./widgetCatalog";
 import type { GridEntry } from "./gridLayout";
+import { countBoardFilterPicks } from "../filter/dashboardFilter";
 
 /** How long a widget that was just added keeps its glow. */
 const HIGHLIGHT_MS = 1600;
@@ -46,7 +47,7 @@ const DashboardWidgets: React.FC<DashboardWidgetsProps> = ({
   onDelete,
   onLayoutCommit,
 }) => {
-  const { can_edit, is_editing, filter, data, refreshData } = useDashboardWidgetContext();
+  const { can_edit, is_editing, filter, data, refreshData, openFilter } = useDashboardWidgetContext();
   const [expanded, setExpanded] = useState<Expanded | null>(null);
 
   useEffect(() => {
@@ -67,22 +68,32 @@ const DashboardWidgets: React.FC<DashboardWidgetsProps> = ({
   // A widget deleted while open closes its full screen view.
   const expanded_widget = expanded ? widgets.find((widget) => widget.id === expanded.widget_id) : undefined;
 
-  const is_dashboard_filtered = filter.search_query.trim() !== "" || filter.person_ids.length > 0;
+  const is_text_or_people_filtered = filter.search_query.trim() !== "" || filter.person_ids.length > 0;
 
-  const filterHint = (widget: DashboardWidget): { is_filtered: boolean; hint: string } => {
+  /** The connected boards a widget reads that the dashboard "Filter" panel narrows. */
+  const filteredBoardIds = (widget: DashboardWidget): number[] => {
+    const picked = widget.settings.board_ids ?? [];
+    return Object.keys(filter.board_filters)
+      .map(Number)
+      .filter((board_id) => countBoardFilterPicks(filter.board_filters[String(board_id)]) > 0)
+      .filter((board_id) => picked.length === 0 || picked.includes(board_id));
+  };
+
+  const filterHint = (widget: DashboardWidget): { is_filtered: boolean; is_dashboard_filtered: boolean; hint: string } => {
     const entry = getCatalogEntry(widget.kind);
-    if (!entry.needs_boards) return { is_filtered: false, hint: "" };
+    if (!entry.needs_boards) return { is_filtered: false, is_dashboard_filtered: false, hint: "" };
     const picked = widget.settings.board_ids?.length ?? 0;
     const total = data?.boards.length ?? 0;
+    const is_dashboard_filtered = is_text_or_people_filtered || filteredBoardIds(widget).length > 0;
     const parts = [
       picked > 0 && total > 0 ? `Showing ${Math.min(picked, total)} of ${total} boards` : null,
       is_dashboard_filtered ? "Dashboard filter applied" : null,
     ].filter(Boolean);
-    return { is_filtered: parts.length > 0, hint: parts.join(". ") };
+    return { is_filtered: parts.length > 0, is_dashboard_filtered, hint: parts.join(". ") };
   };
 
   const renderCard = (widget: DashboardWidget, controls: Parameters<React.ComponentProps<typeof DashboardGrid>["renderWidget"]>[1] | null, is_expanded: boolean) => {
-    const { is_filtered, hint } = filterHint(widget);
+    const { is_filtered, is_dashboard_filtered, hint } = filterHint(widget);
     const is_open_elsewhere = !is_expanded && expanded_widget?.id === widget.id;
     return (
       <DashboardWidgetCard
@@ -91,7 +102,15 @@ const DashboardWidgets: React.FC<DashboardWidgetsProps> = ({
         can_edit={can_edit}
         is_editing={is_editing}
         is_filtered={is_filtered}
+        is_filter_active={is_dashboard_filtered}
         filter_hint={hint}
+        onFunnelClick={
+          is_dashboard_filtered
+            ? () => openFilter(filteredBoardIds(widget)[0] ?? widget.settings.board_ids?.[0] ?? null)
+            : can_edit
+              ? () => setExpanded({ widget_id: widget.id, with_settings: true })
+              : undefined
+        }
         is_expanded={is_expanded}
         is_highlighted={widget.id === last_added_id}
         onRename={(title) => onRename(widget.id, title)}

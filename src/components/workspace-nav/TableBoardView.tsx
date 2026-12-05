@@ -206,6 +206,7 @@ import ImportItemsModal from "@/components/board/import/ImportItemsModal";
 import ExportBoardModal from "@/components/board/export/ExportBoardModal";
 import { buildBoardPath } from "./helpers";
 import { BoardPrivacyProvider, type BoardPrivacy } from "@/components/board/privacy/BoardPrivacyContext";
+import type { DashboardBoardFilter } from "@/types/dashboard";
 
 export type WorkspaceViewProps = {
   /** The navigation node whose view is being rendered, plus the workspace it belongs to. */
@@ -231,6 +232,8 @@ export type DashboardBoardEmbed = {
   search_query: string;
   /** The dashboard's People filter: user ids, as the People columns store them. */
   person_ids: string[];
+  /** This board's part of the dashboard "Filter" panel (Quick and Advanced filters), null when it has none. */
+  board_filter?: DashboardBoardFilter | null;
   /** The board's row on the dashboard (name, privacy, workspace), drawn above its tables. */
   header: React.ReactNode;
   /** How many items match the dashboard filter once it is applied, null while no filter is active. */
@@ -1487,16 +1490,31 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     is_enabled: !is_embedded,
   });
 
-  // On a dashboard, the dashboard's text and People filter drive this board's toolbar. Applied
-  // once the Main table's own saved state has replayed, so it is never overwritten by it.
+  // On a dashboard, the dashboard's filter (text, People and this board's Quick and Advanced
+  // filters) drives this board's toolbar, in place of the Main table's own saved filter, so the
+  // Table widget shows the same items every other widget counts. Applied once the Main table's
+  // saved state has replayed, so it is never overwritten by it.
   const embed_search_query = embed?.search_query ?? "";
   const embed_person_ids_key = (embed?.person_ids ?? []).join(",");
+  const embed_board_filter = embed?.board_filter ?? null;
+  const embed_board_filter_key = embed_board_filter ? JSON.stringify(embed_board_filter) : "";
+  const has_embed_board_filter =
+    embed_board_filter !== null &&
+    (Object.values(embed_board_filter.quick_filter_selections ?? {}).some((ids) => ids.length > 0) ||
+      (embed_board_filter.advanced_filter_rows ?? []).some((rule) => !rule.is_disabled && isRuleComplete(rule)));
   useEffect(() => {
     if (!is_embedded || !view_tabs.is_view_applied) return;
-    toolbar.setSearchQuery(embed_search_query);
-    toolbar.setSelectedPersonIds(embed_person_ids_key ? embed_person_ids_key.split(",") : []);
+    const board_filter: DashboardBoardFilter | null = embed_board_filter_key ? JSON.parse(embed_board_filter_key) : null;
+    toolbar.applyFilterState({
+      search_query: embed_search_query,
+      search_column_ids: [],
+      selected_person_ids: embed_person_ids_key ? embed_person_ids_key.split(",") : [],
+      quick_filter_selections: board_filter?.quick_filter_selections ?? {},
+      advanced_filter_rows: board_filter?.advanced_filter_rows ?? [],
+      advanced_filter_operator: board_filter?.advanced_filter_operator ?? "and",
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [is_embedded, view_tabs.is_view_applied, embed_search_query, embed_person_ids_key]);
+  }, [is_embedded, view_tabs.is_view_applied, embed_search_query, embed_person_ids_key, embed_board_filter_key]);
 
   const handleAddView = async (view_type?: BoardViewKind) => {
     const created = await view_tabs.addView(view_type);
@@ -3534,11 +3552,12 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // matching row has arrived (tables load lazily, so an early count would read as "no matches").
   const onEmbedMatchCountChange = embed?.onMatchCountChange;
   const embed_search_trimmed = embed_search_query.trim();
-  const is_embed_filter_active = is_embedded && (embed_search_trimmed !== "" || embed_person_ids_key !== "");
+  const is_embed_filter_active = is_embedded && (embed_search_trimmed !== "" || embed_person_ids_key !== "" || has_embed_board_filter);
   const is_embed_filter_settled =
     groups.length === 0 ||
     is_all_items_loaded ||
-    ((embed_person_ids_key === "" || is_server_filter_loaded) && (embed_search_trimmed === "" || searched_query === embed_search_trimmed));
+    ((embed_person_ids_key === "" && !has_embed_board_filter) || is_server_filter_loaded) &&
+      (embed_search_trimmed === "" || searched_query === embed_search_trimmed);
   const embed_match_count = is_embed_filter_active && is_embed_filter_settled && view_tabs.is_view_applied ? filtered_rows.length : null;
   useEffect(() => {
     onEmbedMatchCountChange?.(board_id, embed_match_count);

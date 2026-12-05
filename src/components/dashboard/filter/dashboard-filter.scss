@@ -1,0 +1,161 @@
+// Dashboard "Filter" panel (monday.com parity). Builds on the board's `filter-panel.css`
+// (header, chips, facets, rules) and only adds the board picker row on its `--filter-panel-*`
+// tokens, so dark mode follows the board panel.
+
+$board-select-width: 300px;
+$board-menu-max-height: 260px;
+
+.dashboard-filter {
+  max-height: min(640px, calc(100vh - 140px));
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 0 24px 16px;
+  }
+
+  &__board {
+    position: relative;
+    flex: 0 1 $board-select-width;
+    min-width: 200px;
+  }
+
+  &__board-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--filter-panel-border);
+    border-radius: 4px;
+    background: var(--filter-panel-surface);
+    color: var(--filter-panel-text);
+    font-size: 14px;
+    text-align: left;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+
+    &:hover:not(:disabled) {
+      border-color: var(--filter-panel-border-hover);
+    }
+
+    &[aria-expanded="true"] {
+      border-color: var(--filter-panel-primary);
+      box-shadow: 0 0 0 1px var(--filter-panel-primary);
+    }
+
+    &:disabled {
+      color: var(--filter-panel-text-disabled);
+      cursor: not-allowed;
+    }
+
+    svg {
+      flex: none;
+      color: var(--filter-panel-text-secondary);
+      transition: transform 150ms ease;
+    }
+
+    &[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+  }
+
+  &__board-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__board-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 5;
+    width: 100%;
+    max-height: $board-menu-max-height;
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    list-style: none;
+    border-radius: 8px;
+    background: var(--filter-panel-surface);
+    box-shadow: var(--filter-panel-shadow);
+    animation: dashboard-filter-menu-in 120ms ease-out;
+  }
+
+  &__board-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 4px;
+    color: var(--filter-panel-text);
+    font-size: 14px;
+    text-align: left;
+
+    &:hover {
+      background: var(--filter-panel-chip-hover);
+    }
+
+    &[aria-selected="true"] {
+      background: var(--filter-panel-selected);
+    }
+
+    svg {
+      flex: none;
+      color: var(--filter-panel-primary);
+    }
+  }
+
+  &__board-badge {
+    flex: none;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--filter-panel-primary);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+  }
+
+  &__board-clear {
+    margin-left: auto;
+  }
+
+  &__advanced {
+    min-height: 120px;
+    overflow-y: auto;
+  }
+
+  // The facet columns scroll inside the panel instead of stretching it past the window.
+  .filter-panel__facets-frame {
+    min-height: 0;
+  }
+}
+
+@keyframes dashboard-filter-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-filter__board-menu {
+    animation: none;
+  }
+}

@@ -13,6 +13,8 @@ export type DashboardWidgetContextValue = {
   can_edit: boolean;
   is_editing: boolean;
   openConnectBoards: () => void;
+  /** Opens the dashboard "Filter" panel, on `board_id` when given. */
+  openFilter: (board_id?: number | null) => void;
   refreshData: () => void;
   /** The Table widget: the connected boards' Main tables, only `board_ids` when given. */
   renderBoardsStack: (board_ids: number[]) => React.ReactNode;

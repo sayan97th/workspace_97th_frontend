@@ -1,7 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BoardInviteModal } from "@/components/board";
 import type { BoardPersonOption } from "@/components/board/toolbar/types";
 import TableBoardView, { type DashboardBoardEmbed } from "@/components/workspace-nav/TableBoardView";
 import type { WorkspaceViewProps } from "@/components/workspace-nav/TableBoardView";
@@ -17,13 +16,15 @@ import { boardInvitationService } from "@/services/board-invitation.service";
 import { dashboardService } from "@/services/dashboard.service";
 import { personalService } from "@/services/personal.service";
 import { workspaceService } from "@/services/workspace.service";
-import type { BoardAccessEntry } from "@/types/board-invitation";
-import type { DashboardConnectedBoard, DashboardSettings } from "@/types/dashboard";
+import type { DashboardBoardFilter, DashboardConnectedBoard, DashboardMember, DashboardSettings } from "@/types/dashboard";
 import type { WorkspaceMember } from "@/types/workspace";
 import ConnectBoardsModal from "./ConnectBoardsModal";
 import DashboardBoardHeader from "./DashboardBoardHeader";
 import DashboardLazyBoard from "./DashboardLazyBoard";
 import DashboardPeopleFilter from "./DashboardPeopleFilter";
+import DashboardFilterPanel from "./filter/DashboardFilterPanel";
+import { countAllBoardFilterPicks, normalizeBoardFilters, sameBoardFilters } from "./filter/dashboardFilter";
+import DashboardShareModal from "./permissions/DashboardShareModal";
 import AddWidgetMenu from "./widgets/AddWidgetMenu";
 import { DashboardWidgetProvider, type DashboardWidgetContextValue } from "./widgets/DashboardWidgetContext";
 import DashboardWidgets from "./widgets/DashboardWidgets";
@@ -36,7 +37,7 @@ import "./widgets/widgets.scss";
 /** How long the "Type to filter" box waits after the last keystroke before filtering the boards. */
 const FILTER_DELAY_MS = 300;
 const DEFAULT_MAX_BOARDS = 50;
-const EMPTY_SETTINGS: DashboardSettings = { search_query: "", person_ids: [] };
+const EMPTY_SETTINGS: DashboardSettings = { search_query: "", person_ids: [], board_filters: {} };
 
 /** Which boards the viewer folded on this dashboard, kept on this device only. */
 const collapsedStorageKey = (dashboard_id: number) => `dashboard_collapsed_boards_${dashboard_id}`;
@@ -121,7 +122,10 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   const [collapsed_ids, setCollapsedIds] = useState<number[]>(() => readCollapsedIds(dashboard_id));
   const [is_favorite, setIsFavorite] = useState(node.is_favorite);
   const [people, setPeople] = useState<BoardPersonOption[]>([]);
-  const [access, setAccess] = useState<BoardAccessEntry[]>([]);
+  const [board_filters, setBoardFilters] = useState<Record<string, DashboardBoardFilter>>({});
+  const [is_filter_panel_open, setIsFilterPanelOpen] = useState(false);
+  const [filter_board_id, setFilterBoardId] = useState<number | null>(null);
+  const [members, setMembers] = useState<DashboardMember[]>([]);
   const [workspace_members, setWorkspaceMembers] = useState<WorkspaceMember[]>([]);
   const [is_invite_open, setIsInviteOpen] = useState(false);
   const router = useRouter();
@@ -154,10 +158,12 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
         setConnected(response.data);
         setCanEditBoards(response.can_edit);
         setMaxBoards(response.max_boards);
-        setSavedSettings(response.settings);
+        const saved_board_filters = normalizeBoardFilters(response.settings.board_filters);
+        setSavedSettings({ ...response.settings, board_filters: saved_board_filters });
         setSearchInput(response.settings.search_query);
         setSearchQuery(response.settings.search_query);
         setPersonIds(response.settings.person_ids);
+        setBoardFilters(saved_board_filters);
       })
       .catch(() => {
         if (!cancelled) setHasError(true);
@@ -175,13 +181,13 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
     router.replace(pathname);
   }, [wants_connect_dialog, connected, can_edit_boards, router, pathname]);
 
-  // Who can open the dashboard, for the Invite button, like any board.
+  // The people added to the dashboard, for the "Invite / N" button.
   useEffect(() => {
     let cancelled = false;
-    boardInvitationService
-      .listAccess(dashboard_id)
-      .then((data) => {
-        if (!cancelled) setAccess(data);
+    dashboardService
+      .getMembers(dashboard_id)
+      .then((response) => {
+        if (!cancelled) setMembers(response.data);
       })
       .catch(() => {});
     workspaceService
@@ -280,14 +286,22 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   };
 
   const trimmed_search = search_query.trim();
-  const is_filter_active = trimmed_search !== "" || person_ids.length > 0;
-  const is_filter_dirty = trimmed_search !== saved_settings.search_query || !sameIds(person_ids, saved_settings.person_ids);
+  const board_filter_count = countAllBoardFilterPicks(board_filters);
+  const is_filter_active = trimmed_search !== "" || person_ids.length > 0 || board_filter_count > 0;
+  const is_filter_dirty =
+    trimmed_search !== saved_settings.search_query ||
+    !sameIds(person_ids, saved_settings.person_ids) ||
+    !sameBoardFilters(board_filters, saved_settings.board_filters);
 
   const handleSaveFilter = async () => {
     setIsSavingFilter(true);
     try {
-      const saved = await dashboardService.saveSettings(dashboard_id, { search_query: search_input.trim(), person_ids });
-      setSavedSettings(saved);
+      const saved = await dashboardService.saveSettings(dashboard_id, {
+        search_query: search_input.trim(),
+        person_ids,
+        board_filters: normalizeBoardFilters(board_filters),
+      });
+      setSavedSettings({ ...saved, board_filters: normalizeBoardFilters(saved.board_filters) });
       toast.success("Filter saved");
     } catch (error) {
       toast.error(getApiErrorMessage(error, "The filter could not be saved. Please try again."));
@@ -300,6 +314,12 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
     setSearchInput("");
     setSearchQuery("");
     setPersonIds([]);
+    setBoardFilters({});
+  };
+
+  const openFilterPanel = (board_id: number | null = null) => {
+    setFilterBoardId(board_id);
+    setIsFilterPanelOpen(true);
   };
 
   // Every expanded board answered and none of them has a match: one clear message for the page.
@@ -353,7 +373,7 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
           }
 
           const board = entry.board;
-          const embed: DashboardBoardEmbed = { ...embed_base, header };
+          const embed: DashboardBoardEmbed = { ...embed_base, board_filter: board_filters[String(entry.id)] ?? null, header };
           // An active filter needs every board's match count ("No items match this filter"),
           // and the server narrows each board to its matches, so every board loads then.
           return (
@@ -371,11 +391,18 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
     );
   };
 
+  const current_person_id = user ? String(user.id) : null;
+  const widget_filter = useMemo(
+    () => ({ search_query: trimmed_search, person_ids, board_filters, current_person_id }),
+    [trimmed_search, person_ids, board_filters, current_person_id]
+  );
+
   const widget_context: DashboardWidgetContextValue = {
     dashboard_id,
     data: widget_data.data,
     has_data_error: widget_data.has_error,
-    filter: { search_query: trimmed_search, person_ids },
+    filter: widget_filter,
+    openFilter: openFilterPanel,
     connected_count,
     can_edit: widgets_state.can_edit,
     is_editing,
@@ -443,7 +470,7 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
           <div className="dashboard-header__actions">
             <button type="button" className="dashboard-outline-button" onClick={() => setIsInviteOpen(true)}>
               <InviteIcon size={16} />
-              {access.length > 0 ? `Invite / ${access.length}` : "Invite"}
+              {members.length > 0 ? `Invite / ${members.length}` : "Invite"}
             </button>
           </div>
         </header>
@@ -508,6 +535,25 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
             onChange={setPersonIds}
           />
 
+          <DashboardFilterPanel
+            data={widget_data.data}
+            board_filters={board_filters}
+            onChange={setBoardFilters}
+            search_query={trimmed_search}
+            person_ids={person_ids}
+            current_person_id={current_person_id}
+            is_open={is_filter_panel_open}
+            onOpenChange={(is_open) => {
+              setIsFilterPanelOpen(is_open);
+              if (!is_open) setFilterBoardId(null);
+            }}
+            preferred_board_id={filter_board_id}
+            can_save={node.can_edit}
+            is_dirty={is_filter_dirty}
+            is_saving={is_saving_filter}
+            onSave={() => void handleSaveFilter()}
+          />
+
           {is_filter_active && (
             <button type="button" className="dashboard-text-button" onClick={clearFilter}>
               Clear filter
@@ -546,17 +592,12 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
         />
       )}
 
-      <BoardInviteModal
+      <DashboardShareModal
         is_open={is_invite_open}
         onClose={() => setIsInviteOpen(false)}
-        board_id={dashboard_id}
-        board_label={node.label}
-        board_type={node.board_type}
-        workspace_name={node.workspace.name}
-        can_manage={node.can_manage}
-        members={workspace_members}
-        initial_access={access}
-        onAccessChange={setAccess}
+        dashboard_id={dashboard_id}
+        workspace_members={workspace_members}
+        onMembersChange={setMembers}
       />
     </div>
   );

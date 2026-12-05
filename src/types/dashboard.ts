@@ -1,3 +1,4 @@
+import type { BoardAdvancedFilterRow, BoardFilterJoinOperator } from "@/components/board/toolbar/types";
 import type { BoardDetail, BoardType } from "./workspace";
 
 /** What a dashboard needs to draw a workspace's small badge next to a board's name. */
@@ -20,11 +21,25 @@ export type DashboardConnectedBoard = {
   workspace_badge: DashboardWorkspaceBadge | null;
 };
 
-/** The filter everyone opening the dashboard starts from: "Type to filter" text and People. */
+/**
+ * One connected board's part of the dashboard "Filter" panel. Same shape (and the same column
+ * and option ids) as a board view's filter state, so the Table widget hands it to the board's
+ * own toolbar and server filter, and every other widget evaluates it with `filterEngine`.
+ */
+export type DashboardBoardFilter = {
+  /** Column id (or `__group__`) to the picked option ids. Values of one column are Or, columns are And. */
+  quick_filter_selections: Record<string, string[]>;
+  advanced_filter_rows: BoardAdvancedFilterRow[];
+  advanced_filter_operator: BoardFilterJoinOperator;
+};
+
+/** The filter everyone opening the dashboard starts from: "Type to filter" text, People and each board's filter. */
 export type DashboardSettings = {
   search_query: string;
   /** User ids, as People columns store them. */
   person_ids: string[];
+  /** Board id to that board's Quick and Advanced filters. */
+  board_filters: Record<string, DashboardBoardFilter>;
 };
 
 export type DashboardBoardsResponse = {
@@ -168,4 +183,29 @@ export type DashboardWidgetData = {
   people: DashboardDataPerson[];
   is_truncated: boolean;
   max_items: number;
+};
+
+// ── Permissions ("Invite team members & guests") ─────────────────────────────
+
+/** A connected board a dashboard member cannot open yet. `label` is null when the viewer cannot open it either. */
+export type DashboardMissingBoard = { id: number; label: string | null; can_grant: boolean };
+
+/** One person on a dashboard (`GET /api/dashboards/{id}/members`). */
+export type DashboardMember = {
+  id: number;
+  full_name: string;
+  email: string;
+  job_title: string | null;
+  profile_photo_url: string | null;
+  is_owner: boolean;
+  /** The creator or the Administration owner: always an owner, never removable. */
+  is_built_in_owner: boolean;
+  missing_boards: DashboardMissingBoard[];
+};
+
+export type DashboardMembersResponse = {
+  data: DashboardMember[];
+  /** Whether the viewer may add, remove and crown people. */
+  can_manage: boolean;
+  edit_permission: string;
 };

@@ -45,7 +45,7 @@ const data: DashboardWidgetData = {
   max_items: 5000,
 };
 
-const no_filter = { search_query: "", person_ids: [] };
+const no_filter = { search_query: "", person_ids: [], board_filters: {}, current_person_id: null };
 
 describe("dashboard widget data", () => {
   test("a chart counts items per status label across boards", () => {
@@ -62,8 +62,8 @@ describe("dashboard widget data", () => {
   });
 
   test("the dashboard filter narrows by name and by person", () => {
-    expect(filteredItems(data.boards, { search_query: "war", person_ids: [] }).map((entry) => entry.name)).toEqual(["War and Peace"]);
-    expect(filteredItems(data.boards, { search_query: "", person_ids: ["7"] }).map((entry) => entry.name)).toEqual(["The Book Thief"]);
+    expect(filteredItems(data.boards, { ...no_filter, search_query: "war" }).map((entry) => entry.name)).toEqual(["War and Peace"]);
+    expect(filteredItems(data.boards, { ...no_filter, person_ids: ["7"] }).map((entry) => entry.name)).toEqual(["The Book Thief"]);
   });
 
   test("numbers sums by default when a numbers column exists", () => {
@@ -93,5 +93,41 @@ describe("dashboard widget data", () => {
 
   test("a widget can read only some boards", () => {
     expect(buildChart(data, { board_ids: [2] }, no_filter).total).toBe(1);
+  });
+
+  test("a board's quick filter narrows only that board, values are Or and columns are And", () => {
+    const board_filters = {
+      "1": { quick_filter_selections: { "10": ["a", "b"], "30": ["7"] }, advanced_filter_rows: [], advanced_filter_operator: "and" as const },
+    };
+    const names = filteredItems(data.boards, { ...no_filter, board_filters }, data.people).map((entry) => entry.name);
+    expect(names).toEqual(["The Book Thief", "Songbirds"]);
+  });
+
+  test("the group column and blank values can be picked", () => {
+    const by_group = { "2": { quick_filter_selections: { __group__: ["999"] }, advanced_filter_rows: [], advanced_filter_operator: "and" as const } };
+    expect(filteredItems(data.boards, { ...no_filter, board_filters: by_group }, data.people).map((entry) => entry.name)).toEqual([
+      "The Book Thief",
+      "War and Peace",
+    ]);
+    const unassigned = { "1": { quick_filter_selections: { "30": ["__blank__"] }, advanced_filter_rows: [], advanced_filter_operator: "and" as const } };
+    expect(filteredItems(data.boards, { ...no_filter, board_filters: unassigned }, data.people).map((entry) => entry.name)).toContain(
+      "War and Peace"
+    );
+  });
+
+  test("advanced rules use the board filter engine and incomplete rules narrow nothing", () => {
+    const board_filters = {
+      "1": {
+        quick_filter_selections: {},
+        advanced_filter_rows: [
+          { id: "r1", column_id: "20", condition: "greater_than" as const, value: "15" },
+          { id: "r2", column_id: null, condition: null, value: "" },
+        ],
+        advanced_filter_operator: "and" as const,
+      },
+    };
+    const names = filteredItems(data.boards, { ...no_filter, board_filters }, data.people).map((entry) => entry.name);
+    expect(names).toEqual(["War and Peace", "Songbirds"]);
+    expect(buildChart(data, { board_ids: [1] }, { ...no_filter, board_filters }).total).toBe(1);
   });
 });

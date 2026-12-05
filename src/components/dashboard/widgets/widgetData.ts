@@ -1,5 +1,7 @@
+import { getTodayIso } from "@/components/board/toolbar/filterEngine";
 import type {
   DashboardAggregate,
+  DashboardBoardFilter,
   DashboardColorBy,
   DashboardDataBoard,
   DashboardDataColumn,
@@ -10,6 +12,7 @@ import type {
   DashboardWidgetData,
   DashboardWidgetSettings,
 } from "@/types/dashboard";
+import { boardFilterModel, boardFilterMatcher } from "../filter/dashboardFilter";
 
 /**
  * Turns the connected boards' data (`GET /api/dashboards/{id}/widget-data`) into what each
@@ -46,7 +49,14 @@ export type MergedColumn = {
   ids_by_board: Map<number, string>;
 };
 
-export type WidgetFilter = { search_query: string; person_ids: string[] };
+export type WidgetFilter = {
+  search_query: string;
+  person_ids: string[];
+  /** Each connected board's Quick and Advanced filters, from the dashboard "Filter" panel. */
+  board_filters: Record<string, DashboardBoardFilter>;
+  /** Resolves "Me" in Advanced filters rules. */
+  current_person_id: string | null;
+};
 
 export const columnKey = (column: Pick<DashboardDataColumn, "type" | "label">): string =>
   `${column.type}:${column.label.trim().toLowerCase()}`;
@@ -100,29 +110,39 @@ export const itemValue = (item: WidgetItem, column: MergedColumn | null): unknow
   return column_id === undefined ? undefined : item.values[column_id];
 };
 
-/** Items of `boards` that pass the dashboard filter (item name text, people on any People column). */
-export const filteredItems = (boards: DashboardDataBoard[], filter: WidgetFilter): WidgetItem[] => {
+/** Items of `board` that pass the "Type to filter" text and the People filter, the rest of the dashboard filter aside. */
+export const searchedItems = (board: DashboardDataBoard, filter: Pick<WidgetFilter, "search_query" | "person_ids">): DashboardDataItem[] => {
   const query = filter.search_query.trim().toLowerCase();
   const person_ids = filter.person_ids;
+  if (!query && person_ids.length === 0) return board.items;
+  const people_column_ids = board.columns.filter((column) => column.type === "people").map((column) => column.id);
+  const text_column_ids = board.columns.filter((column) => column.type === "text").map((column) => column.id);
+
+  return board.items.filter((item) => {
+    if (query) {
+      const in_name = item.name.toLowerCase().includes(query);
+      const in_text = text_column_ids.some((id) => String(item.values[id] ?? "").toLowerCase().includes(query));
+      if (!in_name && !in_text) return false;
+    }
+    if (person_ids.length > 0) {
+      const assigned = people_column_ids.flatMap((id) => (Array.isArray(item.values[id]) ? (item.values[id] as string[]) : []));
+      if (!assigned.some((id) => person_ids.includes(String(id)))) return false;
+    }
+    return true;
+  });
+};
+
+/**
+ * Items of `boards` that pass the dashboard filter: item name text, people on any People
+ * column, and each board's own Quick and Advanced filters (`filter/dashboardFilter.ts`).
+ */
+export const filteredItems = (boards: DashboardDataBoard[], filter: WidgetFilter, people: DashboardDataPerson[] = []): WidgetItem[] => {
+  const context = { today: getTodayIso(), current_person_id: filter.current_person_id };
 
   return boards.flatMap((board) => {
-    const people_column_ids = board.columns.filter((column) => column.type === "people").map((column) => column.id);
-    const text_column_ids = board.columns.filter((column) => column.type === "text").map((column) => column.id);
-
-    return board.items
-      .filter((item) => {
-        if (query) {
-          const in_name = item.name.toLowerCase().includes(query);
-          const in_text = text_column_ids.some((id) => String(item.values[id] ?? "").toLowerCase().includes(query));
-          if (!in_name && !in_text) return false;
-        }
-        if (person_ids.length > 0) {
-          const assigned = people_column_ids.flatMap((id) => (Array.isArray(item.values[id]) ? (item.values[id] as string[]) : []));
-          if (!assigned.some((id) => person_ids.includes(String(id)))) return false;
-        }
-        return true;
-      })
-      .map((item) => ({ ...item, board }));
+    const matcher = boardFilterMatcher(boardFilterModel(board, people), filter.board_filters[String(board.id)], context);
+    const items = searchedItems(board, filter);
+    return (matcher ? items.filter(matcher) : items).map((item) => ({ ...item, board }));
   });
 };
 
@@ -331,7 +351,7 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
     people_by_id: new Map(data.people.map((person) => [person.id, person])),
     date_bucket: settings.date_bucket ?? "month",
   };
-  const items = filteredItems(boards, filter);
+  const items = filteredItems(boards, filter, data.people);
 
   const x_dimension = resolveDimension(boards, settings.x_axis);
   const x_column = x_dimension.column;
@@ -419,7 +439,7 @@ export type NumbersResult = { value: number; label: string; item_count: number }
 
 export const buildNumbers = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): NumbersResult => {
   const boards = widgetBoards(data, settings);
-  const items = filteredItems(boards, filter);
+  const items = filteredItems(boards, filter, data.people);
   const aggregate = settings.aggregate ?? (mergedColumns(boards, NUMBER_TYPES).length > 0 ? "sum" : "count");
   const column = aggregate === "count" ? null : resolveColumn(boards, settings.value_column, NUMBER_TYPES);
   if (!column) return { value: items.length, label: "Items", item_count: items.length };
@@ -440,7 +460,7 @@ const isDoneBucket = (bucket: Bucket): boolean =>
 export const buildBattery = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): BatteryResult => {
   const boards = widgetBoards(data, settings);
   const column = resolveColumn(boards, settings.status_column, [...STATUS_TYPES, "checkbox"]);
-  const items = filteredItems(boards, filter);
+  const items = filteredItems(boards, filter, data.people);
   if (!column) return { segments: [], done_percent: 0, total: items.length, column_label: null };
 
   const chart = buildChart(data, { ...settings, x_axis: column.key, split_by: null, aggregate: "count" }, filter);
@@ -474,7 +494,7 @@ export const buildDated = (
   date_types: string[] = DATE_TYPES
 ): DatedResult => {
   const boards = widgetBoards(data, settings);
-  const items = filteredItems(boards, filter);
+  const items = filteredItems(boards, filter, data.people);
   const date_column = resolveColumn(boards, settings.date_column, date_types);
   if (!date_column) return { entries: [], legend: [], column_label: null };
 
@@ -504,7 +524,7 @@ export type GalleryFile = DashboardDataFile & { item: WidgetItem; column_label: 
 
 export const buildFiles = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): GalleryFile[] => {
   const boards = widgetBoards(data, settings);
-  const items = filteredItems(boards, filter);
+  const items = filteredItems(boards, filter, data.people);
   const columns = settings.file_column
     ? mergedColumns(boards, ["files"]).filter((column) => column.key === settings.file_column)
     : mergedColumns(boards, ["files"]);
