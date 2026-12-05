@@ -1,9 +1,11 @@
 import { apiClient } from "@/lib/api-client";
 import type {
+  BoardDashboardResponse,
   DashboardBoardOption,
   DashboardBoardsResponse,
   DashboardConnectedBoard,
   DashboardMembersResponse,
+  DashboardScope,
   DashboardSettings,
   DashboardWidget,
   DashboardWidgetData,
@@ -12,6 +14,16 @@ import type {
   DashboardWidgetSettings,
   DashboardWidgetsResponse,
 } from "@/types/dashboard";
+
+/** The API root of a dashboard's widgets: a dashboard leaf or a board's Dashboard tab. */
+const scopeBase = (scope: DashboardScope): string =>
+  scope.kind === "dashboard"
+    ? `/api/dashboards/${scope.dashboard_id}`
+    : `/api/boards/${scope.board_id}/views/${scope.view_id}/dashboard`;
+
+/** A stable string for one scope, for effect dependencies and storage keys. */
+export const dashboardScopeKey = (scope: DashboardScope): string =>
+  scope.kind === "dashboard" ? `dashboard:${scope.dashboard_id}` : `board_view:${scope.board_id}:${scope.view_id}`;
 
 /**
  * A dashboard's "Connect boards" (monday.com parity): the boards it stacks, the boards that
@@ -47,50 +59,64 @@ export const dashboardService = {
     return response.settings;
   },
 
-  /** GET /api/dashboards/{id}/widgets */
-  async getWidgets(dashboard_id: number): Promise<DashboardWidgetsResponse> {
-    return apiClient.get<DashboardWidgetsResponse>(`/api/dashboards/${dashboard_id}/widgets`);
+  /**
+   * GET the widgets of a dashboard leaf (`/widgets`) or of a board's Dashboard tab (the tab's
+   * root, which also carries its saved filter, see {@link BoardDashboardResponse}).
+   */
+  async getWidgets(scope: DashboardScope): Promise<DashboardWidgetsResponse | BoardDashboardResponse> {
+    return apiClient.get<DashboardWidgetsResponse | BoardDashboardResponse>(
+      scope.kind === "dashboard" ? `${scopeBase(scope)}/widgets` : scopeBase(scope)
+    );
   },
 
-  /** POST /api/dashboards/{id}/widgets */
+  /** POST {scope}/widgets */
   async createWidget(
-    dashboard_id: number,
+    scope: DashboardScope,
     payload: { kind: DashboardWidgetKind; title?: string; settings?: DashboardWidgetSettings; layout?: DashboardWidgetLayout }
   ): Promise<DashboardWidget> {
-    const response = await apiClient.post<{ data: DashboardWidget }>(`/api/dashboards/${dashboard_id}/widgets`, payload);
+    const response = await apiClient.post<{ data: DashboardWidget }>(`${scopeBase(scope)}/widgets`, payload);
     return response.data;
   },
 
-  /** PATCH /api/dashboards/{id}/widgets/{widget_id} */
+  /** PATCH {scope}/widgets/{widget_id} */
   async updateWidget(
-    dashboard_id: number,
+    scope: DashboardScope,
     widget_id: number,
     payload: { title?: string; settings?: DashboardWidgetSettings; layout?: DashboardWidgetLayout }
   ): Promise<DashboardWidget> {
-    const response = await apiClient.patch<{ data: DashboardWidget }>(`/api/dashboards/${dashboard_id}/widgets/${widget_id}`, payload);
+    const response = await apiClient.patch<{ data: DashboardWidget }>(`${scopeBase(scope)}/widgets/${widget_id}`, payload);
     return response.data;
   },
 
-  /** POST /api/dashboards/{id}/widgets/{widget_id}/duplicate */
-  async duplicateWidget(dashboard_id: number, widget_id: number): Promise<DashboardWidget> {
-    const response = await apiClient.post<{ data: DashboardWidget }>(`/api/dashboards/${dashboard_id}/widgets/${widget_id}/duplicate`, {});
+  /** POST {scope}/widgets/{widget_id}/duplicate */
+  async duplicateWidget(scope: DashboardScope, widget_id: number): Promise<DashboardWidget> {
+    const response = await apiClient.post<{ data: DashboardWidget }>(`${scopeBase(scope)}/widgets/${widget_id}/duplicate`, {});
     return response.data;
   },
 
-  /** DELETE /api/dashboards/{id}/widgets/{widget_id} */
-  async deleteWidget(dashboard_id: number, widget_id: number): Promise<void> {
-    await apiClient.delete(`/api/dashboards/${dashboard_id}/widgets/${widget_id}`);
+  /** DELETE {scope}/widgets/{widget_id} */
+  async deleteWidget(scope: DashboardScope, widget_id: number): Promise<void> {
+    await apiClient.delete(`${scopeBase(scope)}/widgets/${widget_id}`);
   },
 
-  /** PUT /api/dashboards/{id}/widgets/layout, every widget's place after a drag or resize. */
-  async saveWidgetLayout(dashboard_id: number, layouts: (DashboardWidgetLayout & { id: number })[]): Promise<DashboardWidget[]> {
-    const response = await apiClient.put<{ data: DashboardWidget[] }>(`/api/dashboards/${dashboard_id}/widgets/layout`, { layouts });
+  /** PUT {scope}/widgets/layout, every widget's place after a drag or resize. */
+  async saveWidgetLayout(scope: DashboardScope, layouts: (DashboardWidgetLayout & { id: number })[]): Promise<DashboardWidget[]> {
+    const response = await apiClient.put<{ data: DashboardWidget[] }>(`${scopeBase(scope)}/widgets/layout`, { layouts });
     return response.data;
   },
 
-  /** GET /api/dashboards/{id}/widget-data, the connected boards' data every widget reads. */
-  async getWidgetData(dashboard_id: number): Promise<DashboardWidgetData> {
-    return apiClient.get<DashboardWidgetData>(`/api/dashboards/${dashboard_id}/widget-data`);
+  /** GET {scope}/widget-data, the boards' data every widget reads. */
+  async getWidgetData(scope: DashboardScope): Promise<DashboardWidgetData> {
+    return apiClient.get<DashboardWidgetData>(`${scopeBase(scope)}/widget-data`);
+  },
+
+  /** PUT /api/boards/{id}/views/{view_id}/dashboard/settings, a board Dashboard tab's filter for everyone. */
+  async saveBoardViewSettings(board_id: number, view_id: number, settings: DashboardSettings): Promise<DashboardSettings> {
+    const response = await apiClient.put<{ settings: DashboardSettings }>(
+      `${scopeBase({ kind: "board_view", board_id, view_id })}/settings`,
+      settings
+    );
+    return response.settings;
   },
 
   /** GET /api/dashboards/{id}/members, "Invite team members & guests". */

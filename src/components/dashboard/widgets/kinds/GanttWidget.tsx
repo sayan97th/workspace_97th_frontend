@@ -20,7 +20,7 @@ const daysBetween = (start: string, end: string) => Math.round((parseDateKey(end
  */
 const GanttWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
   const gate = useDataWidgetGate("gantt");
-  const { data, filter } = useDashboardWidgetContext();
+  const { data, filter, source } = useDashboardWidgetContext();
   const scroll_ref = useRef<HTMLDivElement>(null);
   // Timelines first: a widget without a timeline column falls back to dates.
   const result = useMemo(
@@ -76,7 +76,7 @@ const GanttWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
   if (gate) return gate;
   if (!result) return null;
   if (!result.column_label) {
-    return <WidgetEmpty kind="gantt" title="No timeline columns" hint="Add a Timeline or Date column to a connected board." />;
+    return <WidgetEmpty kind="gantt" title="No timeline columns" hint={source === "board_view" ? "Add a Timeline or Date column to this board." : "Add a Timeline or Date column to a connected board."} />;
   }
   if (!range) return <WidgetEmpty kind="gantt" title="Nothing scheduled" hint={`No items have a ${result.column_label} yet.`} />;
 

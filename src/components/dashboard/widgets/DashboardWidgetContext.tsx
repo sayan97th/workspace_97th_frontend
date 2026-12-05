@@ -6,6 +6,11 @@ import type { WidgetFilter } from "./widgetData";
 /** What every widget on a dashboard shares: the boards' data, the dashboard filter and page actions. */
 export type DashboardWidgetContextValue = {
   dashboard_id: number;
+  /**
+   * `dashboard`: a dashboard leaf reading its connected boards. `board_view`: a board's
+   * Dashboard tab, whose only data source is that board (no "Connect boards").
+   */
+  source: "dashboard" | "board_view";
   data: DashboardWidgetData | null;
   has_data_error: boolean;
   filter: WidgetFilter;

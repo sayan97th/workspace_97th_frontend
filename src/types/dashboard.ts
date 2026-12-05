@@ -134,6 +134,22 @@ export type DashboardWidgetsResponse = {
   max_widgets: number;
 };
 
+/**
+ * Where a set of widgets lives: a dashboard leaf in the sidebar (`/api/dashboards/{id}`), or a
+ * board's Dashboard tab (`/api/boards/{board_id}/views/{view_id}/dashboard`), which reads only
+ * that board. Both run on the same widget engine.
+ */
+export type DashboardScope =
+  | { kind: "dashboard"; dashboard_id: number }
+  | { kind: "board_view"; board_id: number; view_id: number };
+
+/** `GET /api/boards/{id}/views/{view_id}/dashboard`: the tab's widgets plus its saved filter. */
+export type BoardDashboardResponse = DashboardWidgetsResponse & {
+  settings: DashboardSettings;
+  /** Whether the viewer may save the filter for everyone (content editors, unlocked tab). */
+  can_save_filter: boolean;
+};
+
 export type DashboardDataOption = { id: string; label: string; color: string };
 
 export type DashboardDataColumn = {

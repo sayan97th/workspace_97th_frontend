@@ -1,0 +1,73 @@
+// A board's Dashboard tab (monday.com's board dashboard view). It sits under the board's own
+// title and tabs, so it brings only a toolbar and the widget canvas. Everything else (widget
+// cards, search box, People and Filter buttons) comes from `dashboard.scss` and `widgets.scss`.
+
+@use "../../../styles/responsive/breakpoints" as *;
+
+$board-gutter: 24px;
+$canvas-inset: 12px;
+
+.board-dashboard-view {
+  // Inside the board shell the tab fills the body, the shell already draws the chrome above.
+  height: auto;
+  min-height: 0;
+  flex: 1;
+  border-top: 1px solid var(--color-shell-border);
+}
+
+.board-dashboard-view__toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px $board-gutter;
+  background: var(--color-boardtree-surface, #fff);
+}
+
+// A soft canvas, so white widget cards read as cards, like monday's dashboards.
+.board-dashboard-view__canvas {
+  padding: $canvas-inset $canvas-inset 96px;
+  background: var(--color-surface-subtle, #f6f7fb);
+  transition: background-color 0.2s ease;
+
+  // Edit mode shows a faint dotted grid behind the cards, a hint that they can move.
+  &[data-mode="edit"] {
+    background-image: radial-gradient(circle, var(--color-shell-border) 1px, transparent 1.2px);
+    background-size: 16px 16px;
+    background-position: $canvas-inset $canvas-inset;
+  }
+}
+
+html.dark .board-dashboard-view__canvas {
+  background-color: var(--color-shell-bg);
+}
+
+// The Table widget's slim row above the board's Main table.
+.board-dashboard-view__table-head {
+  padding-left: 4px;
+
+  .dashboard-board__name {
+    pointer-events: none;
+  }
+}
+
+@include phone {
+  .board-dashboard-view__toolbar {
+    padding: 8px $phone-gutter;
+    gap: 6px;
+
+    .dashboard-search {
+      width: 100%;
+      order: 10;
+
+      &:focus-within {
+        width: 100%;
+      }
+    }
+  }
+
+  .board-dashboard-view__canvas {
+    padding: 8px 8px 96px;
+  }
+}

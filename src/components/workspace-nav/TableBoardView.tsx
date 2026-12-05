@@ -1,4 +1,5 @@
 "use client";
+import BoardDashboardView from "@/components/dashboard/board-view/BoardDashboardView";
 import { reorderByIds } from "@/components/board/cells/optionOrder";
 import { countryName, docCellTitle, formatHour, formatWeekRange, timeZoneCity } from "@/components/board/table/columnValueFormats";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -5210,7 +5211,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       embed_header={embed?.header}
       embed_is_empty={embed_match_count === 0}
       // A Doc tab lays out its own toolbar and scroll area edge to edge, and can fold the title row away.
-      fill_body={active_view_type === "doc" && !!active_doc_view}
+      fill_body={(active_view_type === "doc" && !!active_doc_view) || active_view_type === "dashboard"}
       is_header_collapsed={active_view_type === "doc" && is_doc_header_collapsed}
       header={{
         title: board_label,
@@ -5282,7 +5283,11 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         // search, filter or sort — the item-grid toolbar would be pure noise
         // above any of them (Files Gallery and Chart render their own
         // dedicated toolbar/config panel instead).
-        active_view_type === "doc" || active_view_type === "file_gallery" || active_view_type === "chart" || active_view_type === "form" ? undefined : (
+        active_view_type === "doc" ||
+        active_view_type === "file_gallery" ||
+        active_view_type === "chart" ||
+        active_view_type === "form" ||
+        active_view_type === "dashboard" ? undefined : (
           <BoardToolbar
             toolbar={toolbar}
             onNewItem={handleNewItemAtTop}
@@ -5345,7 +5350,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       {/* A Doc tab's own header (creator/created/updated) already anchors it — the
           parent-path breadcrumb above the item-grid views would just be noise here. */}
       {/* On a dashboard the board's own row already shows where it lives. */}
-      {!is_embedded && active_view_type !== "doc" && breadcrumb.length > 1 && (
+      {!is_embedded && active_view_type !== "doc" && active_view_type !== "dashboard" && breadcrumb.length > 1 && (
         <div className="mb-3 flex flex-wrap items-center gap-1 text-[12.5px] text-shell-text-muted">
           {breadcrumb.slice(0, -1).map((crumb, index) => (
             <span key={`${crumb}-${index}`} className="flex items-center gap-1">
@@ -5586,6 +5591,19 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         <BoardChartView board_id={board_id} view_id={view_tabs.active_view_id} />
       ) : active_view_type === "form" && view_tabs.active_view_id != null ? (
         <BoardFormView board_id={board_id} view_id={view_tabs.active_view_id} can_edit={node.can_edit_structure ?? node.can_edit} />
+      ) : active_view_type === "dashboard" && view_tabs.active_view_id != null && !is_embedded ? (
+        <BoardDashboardView
+          // A fresh view per tab, so View/Edit mode and the filter never leak between two Dashboard tabs.
+          key={view_tabs.active_view_id}
+          board_id={board_id}
+          view_id={view_tabs.active_view_id}
+          board_label={board_label}
+          board_type={board_type}
+          current_person_id={user ? String(user.id) : null}
+          renderBoardTable={(dashboard_embed) => (
+            <TableBoardView node={node} breadcrumb={breadcrumb} workspace_slug={node.workspace.slug} embed={dashboard_embed} />
+          )}
+        />
       ) : (
         <BoardComingSoonView view_type={active_view_type} />
       )}

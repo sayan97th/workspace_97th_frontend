@@ -122,9 +122,9 @@ export const BOARD_VIEW_TYPES: BoardViewTypeOption[] = [
   {
     kind: "dashboard",
     label: "Dashboard",
-    description: "Combine widgets from across your boards",
+    description: "Visualize this board with widgets",
     Icon: DashboardIcon,
-    is_available: false,
+    is_available: true,
   },
 ];
 

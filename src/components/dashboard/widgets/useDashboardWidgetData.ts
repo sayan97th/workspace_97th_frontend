@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dashboardService } from "@/services/dashboard.service";
-import type { DashboardWidgetData } from "@/types/dashboard";
+import type { DashboardScope, DashboardWidgetData } from "@/types/dashboard";
 
 /** Coming back to the tab refreshes the widgets, at most this often. */
 const FOCUS_REFRESH_MS = 30_000;
@@ -10,7 +10,9 @@ const FOCUS_REFRESH_MS = 30_000;
  * The board data every widget of a dashboard reads, fetched once for all of them and again
  * when the connected boards change (`boards_key`) or the viewer comes back to the tab.
  */
-const useDashboardWidgetData = (dashboard_id: number, boards_key: string, is_enabled: boolean) => {
+/** `target_scope` must be memoized by the caller, a new object reloads the data. */
+const useDashboardWidgetData = (target_scope: DashboardScope, boards_key: string, is_enabled: boolean) => {
+
   const [data, setData] = useState<DashboardWidgetData | null>(null);
   const [has_error, setHasError] = useState(false);
   const [is_refreshing, setIsRefreshing] = useState(false);
@@ -21,7 +23,7 @@ const useDashboardWidgetData = (dashboard_id: number, boards_key: string, is_ena
     const id = ++request_id.current;
     setIsRefreshing(true);
     try {
-      const response = await dashboardService.getWidgetData(dashboard_id);
+      const response = await dashboardService.getWidgetData(target_scope);
       if (id !== request_id.current) return;
       setData(response);
       setHasError(false);
@@ -31,7 +33,7 @@ const useDashboardWidgetData = (dashboard_id: number, boards_key: string, is_ena
     } finally {
       if (id === request_id.current) setIsRefreshing(false);
     }
-  }, [dashboard_id]);
+  }, [target_scope]);
 
   useEffect(() => {
     if (!is_enabled) return;

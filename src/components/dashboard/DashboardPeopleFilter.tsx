@@ -43,7 +43,7 @@ const DashboardPeopleFilter: React.FC<DashboardPeopleFilterProps> = ({ people, c
 
   return (
     <>
-      <Tooltip content="Filter by person" className="flex">
+      <Tooltip placement="bottom" content="Filter by person" className="flex">
         <ToolbarButton
           ref={button_ref}
           label="People"

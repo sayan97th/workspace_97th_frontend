@@ -47,7 +47,7 @@ const DashboardWidgets: React.FC<DashboardWidgetsProps> = ({
   onDelete,
   onLayoutCommit,
 }) => {
-  const { can_edit, is_editing, filter, data, refreshData, openFilter } = useDashboardWidgetContext();
+  const { can_edit, is_editing, filter, data, refreshData, openFilter, source } = useDashboardWidgetContext();
   const [expanded, setExpanded] = useState<Expanded | null>(null);
 
   useEffect(() => {
@@ -144,7 +144,7 @@ const DashboardWidgets: React.FC<DashboardWidgetsProps> = ({
     return (
       <div className="dashboard-widgets-empty">
         <h2>Build your dashboard</h2>
-        <p>Add widgets to see your connected boards at a glance.</p>
+        <p>{source === "board_view" ? "Add widgets to see this board at a glance." : "Add widgets to see your connected boards at a glance."}</p>
         {can_edit && (
           <div className="dashboard-widgets-empty__grid">
             {SUGGESTED.map((kind) => {

@@ -87,7 +87,7 @@ export type WidgetSettingsPanelProps = {
  * which boards it reads and how, per kind. Every change shows on the widget right away.
  */
 const WidgetSettingsPanel: React.FC<WidgetSettingsPanelProps> = ({ widget, onChange, onClose }) => {
-  const { data } = useDashboardWidgetContext();
+  const { data, source } = useDashboardWidgetContext();
   const settings = widget.settings;
   const entry = getCatalogEntry(widget.kind);
   const boards = useMemo(() => (data ? widgetBoards(data, settings) : []), [data, settings]);
@@ -435,7 +435,7 @@ const WidgetSettingsPanel: React.FC<WidgetSettingsPanelProps> = ({ widget, onCha
       <div className="widget-settings__body shell-scrollbar">
         {renderBoards()}
         {renderKind()}
-        {widget.kind === "table" && (!data || data.boards.length < 2) && <p className="widget-settings__hint">Connect more boards to choose which ones this table shows.</p>}
+        {widget.kind === "table" && source === "dashboard" && (!data || data.boards.length < 2) && <p className="widget-settings__hint">Connect more boards to choose which ones this table shows.</p>}
       </div>
     </aside>
   );

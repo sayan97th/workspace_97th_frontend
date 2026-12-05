@@ -476,7 +476,7 @@ const DashboardFilterPanel: React.FC<DashboardFilterPanelProps> = ({
 
   return (
     <>
-      <Tooltip content="Filter by board columns" className="flex">
+      <Tooltip placement="bottom" content="Filter by board columns" className="flex">
         <ToolbarButton
           ref={button_ref}
           label="Filter"

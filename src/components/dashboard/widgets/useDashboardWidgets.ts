@@ -3,7 +3,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast/ToastProvider";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { dashboardService } from "@/services/dashboard.service";
-import type { DashboardWidget, DashboardWidgetKind, DashboardWidgetLayout, DashboardWidgetSettings } from "@/types/dashboard";
+import type {
+  BoardDashboardResponse,
+  DashboardScope,
+  DashboardWidget,
+  DashboardWidgetKind,
+  DashboardWidgetLayout,
+  DashboardWidgetSettings,
+} from "@/types/dashboard";
 import { getCatalogEntry } from "./widgetCatalog";
 import { compactLayout, findFreeSpot, sameLayouts, type GridEntry } from "./gridLayout";
 
@@ -16,9 +23,12 @@ const toEntries = (widgets: DashboardWidget[]): GridEntry[] => widgets.map((widg
 /**
  * A dashboard's widgets: loads them, and adds, renames, configures, duplicates, deletes and
  * moves them. Every change shows at once and is saved in the background; a save that fails
- * puts the widget back the way it was.
+ * puts the widget back the way it was. Works for a dashboard leaf and for a board's Dashboard
+ * tab (`scope`); a tab's response also carries its saved filter (`board_view_settings`).
  */
-const useDashboardWidgets = (dashboard_id: number) => {
+/** `target_scope` must be memoized by the caller, a new object reloads the widgets. */
+const useDashboardWidgets = (target_scope: DashboardScope) => {
+  const [board_view_settings, setBoardViewSettings] = useState<Pick<BoardDashboardResponse, "settings" | "can_save_filter"> | null>(null);
   const toast = useToast();
   const [widgets, setWidgets] = useState<DashboardWidget[] | null>(null);
   const [can_edit, setCanEdit] = useState(false);
@@ -38,10 +48,11 @@ const useDashboardWidgets = (dashboard_id: number) => {
     setWidgets(null);
     setHasError(false);
     dashboardService
-      .getWidgets(dashboard_id)
+      .getWidgets(target_scope)
       .then((response) => {
         if (cancelled) return;
         commit(response.data);
+        setBoardViewSettings("settings" in response ? { settings: response.settings, can_save_filter: response.can_save_filter } : null);
         setCanEdit(response.can_edit);
         setMaxWidgets(response.max_widgets);
       })
@@ -51,7 +62,7 @@ const useDashboardWidgets = (dashboard_id: number) => {
     return () => {
       cancelled = true;
     };
-  }, [dashboard_id, commit]);
+  }, [target_scope, commit]);
 
   // Settings still waiting to be saved go out when the dashboard closes.
   useEffect(() => {
@@ -69,7 +80,7 @@ const useDashboardWidgets = (dashboard_id: number) => {
       const entry = getCatalogEntry(kind);
       const layout = overrides?.layout ?? findFreeSpot(toEntries(widgets_ref.current), entry.w, entry.h);
       try {
-        const created = await dashboardService.createWidget(dashboard_id, {
+        const created = await dashboardService.createWidget(target_scope, {
           kind,
           title: overrides?.title,
           settings: overrides?.settings ?? entry.default_settings,
@@ -83,7 +94,7 @@ const useDashboardWidgets = (dashboard_id: number) => {
         return null;
       }
     },
-    [dashboard_id, commit, toast]
+    [target_scope, commit, toast]
   );
 
   const renameWidget = useCallback(
@@ -93,13 +104,13 @@ const useDashboardWidgets = (dashboard_id: number) => {
       if (!previous || !trimmed || trimmed === previous.title) return;
       replaceWidget({ ...previous, title: trimmed });
       try {
-        replaceWidget(await dashboardService.updateWidget(dashboard_id, widget_id, { title: trimmed }));
+        replaceWidget(await dashboardService.updateWidget(target_scope, widget_id, { title: trimmed }));
       } catch (error) {
         replaceWidget(previous);
         toast.error(getApiErrorMessage(error, "The widget could not be renamed."));
       }
     },
-    [dashboard_id, replaceWidget, toast]
+    [target_scope, replaceWidget, toast]
   );
 
   /** Merges `changes` into the widget's settings at once, saves them once typing settles. */
@@ -118,19 +129,19 @@ const useDashboardWidgets = (dashboard_id: number) => {
           timers.delete(widget_id);
           const latest = widgets_ref.current.find((widget) => widget.id === widget_id);
           if (!latest) return;
-          dashboardService.updateWidget(dashboard_id, widget_id, { settings: latest.settings }).catch((error) => {
+          dashboardService.updateWidget(target_scope, widget_id, { settings: latest.settings }).catch((error) => {
             toast.error(getApiErrorMessage(error, "The widget settings could not be saved."));
           });
         }, SETTINGS_SAVE_DELAY_MS)
       );
     },
-    [dashboard_id, replaceWidget, toast]
+    [target_scope, replaceWidget, toast]
   );
 
   const duplicateWidget = useCallback(
     async (widget_id: number) => {
       try {
-        const copy = await dashboardService.duplicateWidget(dashboard_id, widget_id);
+        const copy = await dashboardService.duplicateWidget(target_scope, widget_id);
         // The server put the copy under the original, the grid settles everything else around it.
         const entries = compactLayout([...toEntries(widgets_ref.current), { id: copy.id, ...copy.layout }], copy.id);
         const layout_by_id = new Map(entries.map((entry) => [entry.id, entry]));
@@ -140,12 +151,12 @@ const useDashboardWidgets = (dashboard_id: number) => {
         });
         commit(next);
         setLastAddedId(copy.id);
-        void dashboardService.saveWidgetLayout(dashboard_id, entries).catch(() => {});
+        void dashboardService.saveWidgetLayout(target_scope, entries).catch(() => {});
       } catch (error) {
         toast.error(getApiErrorMessage(error, "The widget could not be duplicated."));
       }
     },
-    [dashboard_id, commit, toast]
+    [target_scope, commit, toast]
   );
 
   const deleteWidget = useCallback(
@@ -155,7 +166,7 @@ const useDashboardWidgets = (dashboard_id: number) => {
       if (!removed) return;
       commit(previous.filter((widget) => widget.id !== widget_id));
       try {
-        await dashboardService.deleteWidget(dashboard_id, widget_id);
+        await dashboardService.deleteWidget(target_scope, widget_id);
         toast.success(`"${removed.title}" deleted`, {
           action_text: "Undo",
           onAction: () => {
@@ -167,7 +178,7 @@ const useDashboardWidgets = (dashboard_id: number) => {
         toast.error(getApiErrorMessage(error, "The widget could not be deleted."));
       }
     },
-    [dashboard_id, commit, toast, addWidget]
+    [target_scope, commit, toast, addWidget]
   );
 
   /** A drag or a resize ended: shows the new layout and saves every widget that moved. */
@@ -182,16 +193,17 @@ const useDashboardWidgets = (dashboard_id: number) => {
           return placed ? { ...widget, layout: { x: placed.x, y: placed.y, w: placed.w, h: placed.h } } : widget;
         })
       );
-      dashboardService.saveWidgetLayout(dashboard_id, entries).catch((error) => {
+      dashboardService.saveWidgetLayout(target_scope, entries).catch((error) => {
         commit(previous);
         toast.error(getApiErrorMessage(error, "The new layout could not be saved."));
       });
     },
-    [dashboard_id, commit, toast]
+    [target_scope, commit, toast]
   );
 
   return {
     widgets,
+    board_view_settings,
     can_edit,
     max_widgets,
     has_error,

@@ -16,7 +16,7 @@ import { boardInvitationService } from "@/services/board-invitation.service";
 import { dashboardService } from "@/services/dashboard.service";
 import { personalService } from "@/services/personal.service";
 import { workspaceService } from "@/services/workspace.service";
-import type { DashboardBoardFilter, DashboardConnectedBoard, DashboardMember, DashboardSettings } from "@/types/dashboard";
+import type { DashboardBoardFilter, DashboardConnectedBoard, DashboardMember, DashboardScope, DashboardSettings } from "@/types/dashboard";
 import type { WorkspaceMember } from "@/types/workspace";
 import ConnectBoardsModal from "./ConnectBoardsModal";
 import DashboardBoardHeader from "./DashboardBoardHeader";
@@ -132,7 +132,8 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   const pathname = usePathname();
   const search_params = useSearchParams();
   const wants_connect_dialog = search_params.get("connect") === "1";
-  const widgets_state = useDashboardWidgets(dashboard_id);
+  const widget_scope = useMemo<DashboardScope>(() => ({ kind: "dashboard", dashboard_id }), [dashboard_id]);
+  const widgets_state = useDashboardWidgets(widget_scope);
   const [stored_mode, setStoredMode] = useState<DashboardMode | null>(() => readMode(dashboard_id));
   const [is_center_open, setIsCenterOpen] = useState(false);
   const mode: DashboardMode = widgets_state.can_edit ? (stored_mode ?? "edit") : "view";
@@ -213,7 +214,7 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   );
   const accessible_key = accessible_board_ids.join(",");
   const connected_key = (connected ?? []).map((entry) => entry.id).join(",");
-  const widget_data = useDashboardWidgetData(dashboard_id, connected_key, connected !== null);
+  const widget_data = useDashboardWidgetData(widget_scope, connected_key, connected !== null);
 
   // The People filter offers everyone added to at least one connected board, the viewer first.
   useEffect(() => {
@@ -399,6 +400,7 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
 
   const widget_context: DashboardWidgetContextValue = {
     dashboard_id,
+    source: "dashboard",
     data: widget_data.data,
     has_data_error: widget_data.has_error,
     filter: widget_filter,
@@ -484,7 +486,7 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
               onOpenCenter={() => setIsCenterOpen(true)}
             />
           )}
-          <Tooltip content={can_edit_boards ? "Choose data source" : "Only dashboard owners can change the data source"} className="flex">
+          <Tooltip placement="bottom" content={can_edit_boards ? "Choose data source" : "Only dashboard owners can change the data source"} className="flex">
             <button
               type="button"
               className="dashboard-outline-button"
@@ -513,7 +515,7 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
             )}
           </label>
           {node.can_edit && (
-            <Tooltip content="Save filter for everyone" className="flex">
+            <Tooltip placement="bottom" content="Save filter for everyone" className="flex">
               <button
                 type="button"
                 className="dashboard-icon-button"

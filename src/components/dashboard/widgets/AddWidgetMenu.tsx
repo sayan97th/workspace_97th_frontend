@@ -24,7 +24,7 @@ const AddWidgetMenu: React.FC<AddWidgetMenuProps> = ({ widget_count, max_widgets
 
   return (
     <>
-      <Tooltip content={is_full ? `This dashboard reached ${max_widgets} widgets` : `This dashboard has ${widget_count}/${max_widgets} widgets`} className="flex">
+      <Tooltip placement="bottom" content={is_full ? "Widget limit reached" : `${widget_count}/${max_widgets} widgets`} className="flex">
         <button
           ref={button_ref}
           type="button"
