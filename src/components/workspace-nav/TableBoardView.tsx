@@ -5390,6 +5390,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
           }
           clear_selection_signal={selection_clear_signal}
           edit_item_request={new_item_edit_request}
+          active_row_id={drawer.is_open ? drawer.open_row_id : null}
         />
       ) : active_view_type === "kanban" ? (
         board_status_column ? (

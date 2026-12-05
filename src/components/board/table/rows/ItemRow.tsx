@@ -22,6 +22,8 @@ import ItemNameLabel from "./ItemNameLabel";
 import { ITEM_NAME_MAX_LENGTH } from "../constants";
 import "./item-name-cell.scss";
 import { stickyCellStyle, useStickyColumns } from "../stickyColumns";
+import { useActiveRowHighlight } from "./useActiveRowHighlight";
+import "./active-row.scss";
 
 /** Wraps the (case-insensitive) first occurrence of `query` inside `text` in a `<mark>`, for the item-title span's Ctrl/Cmd+F active-match highlight. Returns `text` unchanged when there's no match. */
 interface ItemRowProps {
@@ -43,9 +45,16 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
   const is_dragging = state.drag?.node_id === item.id;
   const row_h = ROW_HEIGHT_PX[state.row_height];
   const row_color = state.row_colors[item.id];
+  const name_cell_ref = useRef<HTMLDivElement>(null);
+  // The item open in the drawer stays highlighted, like monday.com.
+  const is_active = useActiveRowHighlight(item.id, name_cell_ref);
   // Editing the name highlights the whole row, like monday.com.
-  const row_bg = is_selected || is_editing
+  const row_bg = is_editing
     ? "var(--color-boardtree-selected)"
+    : is_active
+      ? is_hovered ? "var(--color-boardtree-active-hover)" : "var(--color-boardtree-active)"
+    : is_selected
+      ? "var(--color-boardtree-selected)"
     : row_color
       ? conditionalColorFill(row_color, is_hovered)
       : is_hovered
@@ -68,7 +77,6 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
   const menu_btn_ref = useRef<HTMLButtonElement>(null);
   const name_input_ref = useRef<HTMLTextAreaElement>(null);
   const name_box_ref = useRef<HTMLDivElement>(null);
-  const name_cell_ref = useRef<HTMLDivElement>(null);
   // Picking an emoji blurs the name input (the picker's grid is a portaled
   // element outside it), which would otherwise reach `onBlur` before the
   // pick's own text update lands and commit the edit out from under it.
@@ -104,6 +112,8 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
       ref={row_ref}
       className="relative flex items-stretch"
       data-row-node-id={item.id}
+      data-row-active={is_active || undefined}
+      aria-current={is_active || undefined}
       data-row-dragging={is_dragging ? "true" : undefined}
       style={{
         minWidth: min_width,
@@ -189,9 +199,10 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
         </div>
       )}
 
-      <TreeBar variant="gutter" color={group.color} is_active={is_hovered || is_selected} />
+      <TreeBar variant="gutter" color={group.color} is_active={is_hovered || is_selected || is_active} />
 
-      <div className="flex-1 border-b border-boardtree-grid" style={{ display: "grid", gridTemplateColumns: main_tpl }}>
+      <div className="relative flex-1 border-b border-boardtree-grid" style={{ display: "grid", gridTemplateColumns: main_tpl }}>
+        {is_active && <div className="board-row-active-frame" aria-hidden="true" />}
         <div className="flex items-center justify-center" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[0]), zIndex: 15, background: row_bg }}>
           <button
             type="button"

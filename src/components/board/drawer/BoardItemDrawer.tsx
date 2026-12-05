@@ -64,6 +64,10 @@ function BoardItemDrawer<TRow>({ drawer }: BoardItemDrawerProps<TRow>) {
       aria_label={content.open_row_title || "Item details"}
       panel_class_name="w-[clamp(560px,48vw,880px)]"
       is_expanded={is_expanded}
+      // Docked like monday.com's item panel: the board stays usable behind it, so
+      // another item or subitem can be picked while this one is open (its row
+      // is highlighted, see `BoardTable`'s `active_row_id`). Expanded, it is a centered dialog again.
+      is_modal={is_expanded}
     >
       <BoardDrawerHeader
         title={content.open_row_title}

@@ -14,6 +14,13 @@ export type SlideOverPanelProps = {
   aria_label?: string;
   /** Turns the edge drawer into a large centered dialog (wider screens only, phones stay full screen). */
   is_expanded?: boolean;
+  /**
+   * With the default `true` a dimmed backdrop covers the page and a click on it
+   * closes the drawer. `false` docks the drawer next to the page instead, like
+   * monday.com's item panel: no backdrop, the board behind stays usable (pick
+   * another item, edit cells) and the drawer only closes from its own controls or Escape.
+   */
+  is_modal?: boolean;
 };
 
 const TRANSITION_DURATION_MS = 260;
@@ -37,6 +44,7 @@ function SlideOverPanel({
   overlay_class_name = "",
   aria_label,
   is_expanded = false,
+  is_modal = true,
 }: SlideOverPanelProps) {
   const [is_mounted, setIsMounted] = useState(is_open);
   const [is_visible, setIsVisible] = useState(false);
@@ -99,15 +107,16 @@ function SlideOverPanel({
 
   return (
     <>
-      <div onClick={onClose} data-visible={is_visible || undefined} className={`board-drawer-backdrop ${overlay_class_name}`} />
+      {is_modal && <div onClick={onClose} data-visible={is_visible || undefined} className={`board-drawer-backdrop ${overlay_class_name}`} />}
       <div
         ref={panel_ref}
         role="dialog"
-        aria-modal="true"
+        aria-modal={is_modal}
         aria-label={aria_label}
         tabIndex={-1}
         data-visible={is_visible || undefined}
         data-expanded={is_expanded || undefined}
+        data-docked={!is_modal || undefined}
         className={`board-drawer ${panel_class_name}`}
       >
         {children}

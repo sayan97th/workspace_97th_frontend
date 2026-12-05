@@ -6,6 +6,7 @@ import type { ColumnAutomationShortcut, ColumnDef, ColumnKind } from "./types";
 import { STATUS_PALETTE } from "./constants";
 import { computeNameColWidth, fitNameColWidth, mainMinWidth } from "./layoutUtils";
 import { StickyColumnsContext } from "./stickyColumns";
+import { ActiveRowContext } from "./activeRow";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { PHONE_QUERY } from "@/lib/breakpoints";
 import { boardTreeFontClassName } from "../board-tree-font";
@@ -201,6 +202,12 @@ export interface BoardTableProps {
    * the request, so it is kept until the row shows up in the table.
    */
   edit_item_request?: { item_id: string; nonce: number } | null;
+  /**
+   * Item or subitem whose item drawer is open. Its row stays highlighted
+   * while the drawer shows, so the user can see where it sits in the list.
+   * Null (the default) when no drawer is open.
+   */
+  active_row_id?: string | null;
 }
 
 /** The "Main table" board view: a Monday-style grid of groups, tree rows and subitems with rich per-column cell editing. Mirrors `BoardKanban`'s role as the generic shell for its own view kind. */
@@ -232,6 +239,7 @@ export default function BoardTable({
   onSelectionChange,
   clear_selection_signal,
   edit_item_request = null,
+  active_row_id = null,
 }: BoardTableProps) {
   const { state, actions: base_actions, summary_text } = useBoardTable(config);
 
@@ -599,6 +607,7 @@ export default function BoardTable({
   // keep them exactly as before. See `stickyColumns.ts`.
   const grid = (
     <StickyColumnsContext.Provider value={!is_phone}>
+    <ActiveRowContext.Provider value={active_row_id}>
     <ColumnMoveAnimator order_key={column_order_key} dragging_key={dragging_column_key}>
     <RowMoveAnimator groups={state.groups} is_dragging={is_row_dragging} landing={state.last_row_drop} root_ref={row_move_root_ref}>
       {!embedded && <div className="h-[26px]" />}
@@ -645,6 +654,7 @@ export default function BoardTable({
       )}
     </RowMoveAnimator>
     </ColumnMoveAnimator>
+    </ActiveRowContext.Provider>
     </StickyColumnsContext.Provider>
   );
 

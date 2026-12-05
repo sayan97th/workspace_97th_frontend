@@ -21,6 +21,8 @@ import EmojiInsertButton from "../../EmojiInsertButton";
 import { highlightSearchMatches } from "../searchHighlight";
 import { columnMoveKey } from "../columnMove";
 import { stickyCellStyle, useStickyColumns } from "../stickyColumns";
+import { useActiveRowHighlight } from "./useActiveRowHighlight";
+import "./active-row.scss";
 
 interface SubitemRowProps {
   sub: BoardTableNode;
@@ -40,8 +42,17 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
   const is_row_menu_open = state.open_row_menu_id === sub.id;
   const is_dragging = state.drag?.node_id === sub.id;
   const row_h = SUB_ROW_HEIGHT_PX[state.row_height];
+  const name_cell_ref = useRef<HTMLDivElement>(null);
+  // The subitem open in the drawer stays highlighted, like monday.com.
+  const is_active = useActiveRowHighlight(sub.id, name_cell_ref);
   // Editing the name highlights the whole row, like monday.com.
-  const row_bg = is_selected || is_editing ? "var(--color-boardtree-selected)" : "var(--color-boardtree-surface)";
+  const row_bg = is_editing
+    ? "var(--color-boardtree-selected)"
+    : is_active
+      ? is_hovered ? "var(--color-boardtree-active-hover)" : "var(--color-boardtree-active)"
+      : is_selected
+        ? "var(--color-boardtree-selected)"
+        : "var(--color-boardtree-surface)";
   const sticky_offsets = subStickyOffsets(name_col_width);
 
   const move_targets: RowMenuTarget[] = state.groups.flatMap((g) => g.items.map((it) => ({ id: it.id, label: it.name, current: it.id === item.id })));
@@ -50,7 +61,6 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
   const menu_btn_ref = useRef<HTMLButtonElement>(null);
   const name_input_ref = useRef<HTMLTextAreaElement>(null);
   const name_box_ref = useRef<HTMLDivElement>(null);
-  const name_cell_ref = useRef<HTMLDivElement>(null);
   // Picking an emoji blurs the name input (the picker's grid is a portaled
   // element outside it), which would otherwise reach `onBlur` before the
   // pick's own text update lands and commit the edit out from under it.
@@ -127,7 +137,9 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
 
       <div
         ref={grid_ref}
-        className="flex-1 border-r border-b border-boardtree-grid"
+        className="relative flex-1 border-r border-b border-boardtree-grid"
+        data-row-active={is_active || undefined}
+        aria-current={is_active || undefined}
         style={{ display: "grid", gridTemplateColumns: sub_tpl, background: row_bg }}
         // See `ItemRow`: no row drag while a text field in it is being edited.
         draggable={!state.read_only && !is_editing && !is_text_entry_focused}
@@ -144,6 +156,7 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
         // Finished by `useRowDragSession`, see `ItemRow`.
         onDragOver={(e) => { e.preventDefault(); actions.onDragOver(sub.id, item.id, rowDragPlacement(e)); }}
       >
+        {is_active && <div className="board-row-active-frame" aria-hidden="true" />}
         <div className="flex items-center justify-center border-r border-boardtree-grid" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[0]), zIndex: 15, background: row_bg }}>
           <button
             type="button"

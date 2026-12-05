@@ -1,0 +1,28 @@
+// Row whose item drawer is open, highlighted like monday.com: a blue tint
+// (set inline as the row background) plus this thin accent frame drawn on top
+// of the frozen cells, so the row stays easy to find while the drawer is open.
+
+.board-row-active-frame {
+  position: absolute;
+  inset: 0; // drawn inside the row's cell grid, so it skips the group gutter and subitem tree lines
+  z-index: 17; // above frozen cells (15/16), below sticky group headers (60/70)
+  pointer-events: none;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--color-boardtree-accent);
+  animation: board-row-active-in 220ms ease-out;
+}
+
+@keyframes board-row-active-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-row-active-frame {
+    animation: none;
+  }
+}

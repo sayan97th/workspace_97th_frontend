@@ -163,6 +163,9 @@
   --color-boardtree-hover: #f1f3f9;
   --color-boardtree-hover-strong: #e6e9f5;
   --color-boardtree-selected: #eaf0ff;
+  /* Row whose item drawer is open, opaque so frozen cells never show what scrolls under them. */
+  --color-boardtree-active: color-mix(in srgb, var(--color-boardtree-accent) 13%, var(--color-boardtree-surface));
+  --color-boardtree-active-hover: color-mix(in srgb, var(--color-boardtree-accent) 18%, var(--color-boardtree-surface));
   --color-boardtree-text: #1e2237;
   --color-boardtree-text-secondary: #4a5068;
   --color-boardtree-text-muted: #6b7189;
@@ -288,6 +291,9 @@
   --color-boardtree-hover: rgba(255, 255, 255, 0.06);
   --color-boardtree-hover-strong: rgba(255, 255, 255, 0.1);
   --color-boardtree-selected: rgba(79, 107, 237, 0.18);
+  /* Row whose item drawer is open, opaque so frozen cells never show what scrolls under them. */
+  --color-boardtree-active: color-mix(in srgb, var(--color-boardtree-accent) 22%, var(--color-boardtree-surface));
+  --color-boardtree-active-hover: color-mix(in srgb, var(--color-boardtree-accent) 28%, var(--color-boardtree-surface));
   --color-boardtree-text: #e8eaf6;
   --color-boardtree-text-secondary: #b7bcd6;
   --color-boardtree-text-muted: #8b90ab;
