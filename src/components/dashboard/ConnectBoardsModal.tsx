@@ -11,6 +11,13 @@ import type { DashboardBoardOption, DashboardConnectedBoard } from "@/types/dash
 /** How long typing in the search box waits before asking the server. */
 const SEARCH_DELAY_MS = 250;
 
+/** Why a board can be missing from "Select boards", matching what `DashboardBoardService` lists. */
+const MISSING_BOARD_REASONS = [
+  "Private boards show only if you were added to them. Ask the board owner to add you.",
+  "Archived and deleted boards are not listed.",
+  "Docs and other dashboards can't be connected.",
+];
+
 type SelectedBoard = {
   id: number;
   label: string;
@@ -61,6 +68,8 @@ const ConnectBoardsModal: React.FC<ConnectBoardsModalProps> = ({ is_open, dashbo
   const [save_error, setSaveError] = useState<string | null>(null);
   const [dragging_id, setDraggingId] = useState<number | null>(null);
   const [drop_target_id, setDropTargetId] = useState<number | null>(null);
+  const [is_help_open, setIsHelpOpen] = useState(false);
+  const help_id = useId();
 
   // Starts from what the dashboard shows each time the dialog opens.
   useEffect(() => {
@@ -68,6 +77,7 @@ const ConnectBoardsModal: React.FC<ConnectBoardsModalProps> = ({ is_open, dashbo
     setSelected(toSelected(connected));
     setQuery("");
     setSaveError(null);
+    setIsHelpOpen(false);
   }, [is_open, connected]);
 
   useEffect(() => {
@@ -163,7 +173,10 @@ const ConnectBoardsModal: React.FC<ConnectBoardsModalProps> = ({ is_open, dashbo
       <div className="connect-boards-backdrop" onClick={is_saving ? undefined : onClose} aria-hidden="true" />
       <div className="connect-boards" role="dialog" aria-modal="true" aria-labelledby={title_id}>
         <div className="connect-boards__header">
-          <h2 id={title_id}>Connect boards</h2>
+          <div className="connect-boards__heading">
+            <h2 id={title_id}>Connect boards</h2>
+            <p>Your dashboard shows data from the boards you connect.</p>
+          </div>
           <button type="button" className="connect-boards__close" onClick={onClose} disabled={is_saving} aria-label="Close">
             <CloseIcon size={16} />
           </button>
@@ -214,6 +227,29 @@ const ConnectBoardsModal: React.FC<ConnectBoardsModalProps> = ({ is_open, dashbo
                   })}
                 </div>
               ))}
+            </div>
+            <div className="connect-boards__help">
+              <button
+                type="button"
+                className="connect-boards__help-toggle"
+                aria-expanded={is_help_open}
+                aria-controls={help_id}
+                onClick={() => setIsHelpOpen((current) => !current)}
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.3" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M6.3 6.2 A1.8 1.8 0 1 1 8.6 7.9 C8.1 8.1 8 8.4 8 8.9 V9.3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                  <circle cx="8" cy="11.4" r="0.8" fill="currentColor" />
+                </svg>
+                Can&apos;t find a board?
+              </button>
+              {is_help_open && (
+                <ul id={help_id} className="connect-boards__help-list">
+                  {MISSING_BOARD_REASONS.map((reason) => (
+                    <li key={reason}>{reason}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
 

@@ -292,7 +292,7 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
             <span />
           </div>
           <h2 className="dashboard-empty__title">No connected boards</h2>
-          <p className="dashboard-empty__hint">See tasks from several boards in one place.</p>
+          <p className="dashboard-empty__hint">Your dashboard shows data from the boards you connect to it.</p>
           {can_edit_boards && (
             <button type="button" className="dashboard-primary-button" onClick={() => setIsConnectOpen(true)}>
               <ConnectedBoardsIcon />
@@ -378,7 +378,7 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
         </header>
 
         <div className="dashboard-toolbar" role="toolbar" aria-label="Dashboard filters">
-          <Tooltip content={can_edit_boards ? "Choose which boards this dashboard shows" : "Only dashboard owners can change the connected boards"} className="flex">
+          <Tooltip content={can_edit_boards ? "Choose data source" : "Only dashboard owners can change the data source"} className="flex">
             <button
               type="button"
               className="dashboard-outline-button"

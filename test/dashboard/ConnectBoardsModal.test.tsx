@@ -112,4 +112,15 @@ describe("ConnectBoardsModal", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Some of these boards cannot be connected to this dashboard.");
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  test("explains why a board can be missing from the list", async () => {
+    const user = userEvent.setup();
+    renderModal();
+
+    expect(screen.queryByText(/Private boards show only if you were added/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Can't find a board?" }));
+
+    expect(screen.getByText(/Private boards show only if you were added/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Can't find a board?" })).toHaveAttribute("aria-expanded", "true");
+  });
 });

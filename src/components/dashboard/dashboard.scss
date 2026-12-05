@@ -550,13 +550,58 @@ html:not(.dark) .dashboard-page {
   align-items: center;
   gap: 12px;
   padding: 20px 24px 16px;
+}
+
+.connect-boards__heading {
+  min-width: 0;
+  flex: 1;
 
   h2 {
     margin: 0;
-    flex: 1;
     font-size: 24px;
     font-weight: 500;
   }
+
+  p {
+    margin: 2px 0 0;
+    color: var(--color-boardtree-text-secondary);
+    font-size: 14px;
+  }
+}
+
+.connect-boards__help {
+  flex: none;
+  margin: 0 20px;
+  border-top: 1px solid var(--color-boardtree-border-soft);
+  padding: 10px 0 12px;
+}
+
+.connect-boards__help-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 4px;
+  color: var(--color-boardtree-text-secondary);
+  font-size: 13px;
+
+  &:hover {
+    color: $dashboard-accent;
+  }
+}
+
+.connect-boards__help-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  border-radius: 6px;
+  padding: 10px 12px 10px 28px;
+  background: var(--color-boardtree-panel-alt);
+  color: var(--color-boardtree-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  list-style: disc;
+  animation: connect-boards-fade 0.15s ease-out;
 }
 
 .connect-boards__close {
