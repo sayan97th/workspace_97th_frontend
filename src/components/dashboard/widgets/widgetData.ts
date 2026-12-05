@@ -1,0 +1,528 @@
+import type {
+  DashboardAggregate,
+  DashboardColorBy,
+  DashboardDataBoard,
+  DashboardDataColumn,
+  DashboardDataFile,
+  DashboardDataItem,
+  DashboardDataPerson,
+  DashboardDateBucket,
+  DashboardWidgetData,
+  DashboardWidgetSettings,
+} from "@/types/dashboard";
+
+/**
+ * Turns the connected boards' data (`GET /api/dashboards/{id}/widget-data`) into what each
+ * widget draws. Everything runs on the device, so a widget redraws at once when its settings
+ * or the dashboard filter change.
+ *
+ * Columns are merged across boards by type and name, like monday.com does on a multi board
+ * widget: a "Status" status column on two boards is one "Status" dimension, and their labels
+ * are merged by name.
+ */
+
+export const GROUP_DIMENSION = "__group__";
+export const BOARD_DIMENSION = "__board__";
+const NONE_KEY = "__none__";
+const NONE_COLOR = "#c4c4c4";
+const DONE_COLOR = "#00c875";
+
+/** Column types each widget setting offers. */
+export const DIMENSION_TYPES = ["status", "label", "dropdown", "people", "date", "timeline", "checkbox"];
+export const NUMBER_TYPES = ["number", "rating"];
+export const STATUS_TYPES = ["status", "label"];
+export const DATE_TYPES = ["date", "timeline"];
+
+/** Palette for people, dates and boards, which have no color of their own. */
+const SERIES_PALETTE = ["#579bfc", "#ff642e", "#00c875", "#fdab3d", "#e2445c", "#a25ddc", "#037f4c", "#ff158a", "#66ccff", "#784bd1"];
+
+export type WidgetItem = DashboardDataItem & { board: DashboardDataBoard };
+
+export type MergedColumn = {
+  key: string;
+  label: string;
+  type: string;
+  /** Board id to that board's column id. */
+  ids_by_board: Map<number, string>;
+};
+
+export type WidgetFilter = { search_query: string; person_ids: string[] };
+
+export const columnKey = (column: Pick<DashboardDataColumn, "type" | "label">): string =>
+  `${column.type}:${column.label.trim().toLowerCase()}`;
+
+/** Boards the widget reads: the ones it picked that are still connected, or all of them. */
+export const widgetBoards = (data: DashboardWidgetData, settings: DashboardWidgetSettings): DashboardDataBoard[] => {
+  const picked = settings.board_ids ?? [];
+  if (picked.length === 0) return data.boards;
+  const chosen = data.boards.filter((board) => picked.includes(board.id));
+  return chosen.length > 0 ? chosen : data.boards;
+};
+
+/** Every column of `boards`, merged by type and name, optionally only of `types`. */
+export const mergedColumns = (boards: DashboardDataBoard[], types?: string[]): MergedColumn[] => {
+  const by_key = new Map<string, MergedColumn>();
+  boards.forEach((board) =>
+    board.columns.forEach((column) => {
+      if (types && !types.includes(column.type)) return;
+      const key = columnKey(column);
+      const merged = by_key.get(key) ?? { key, label: column.label, type: column.type, ids_by_board: new Map() };
+      if (!merged.ids_by_board.has(board.id)) merged.ids_by_board.set(board.id, column.id);
+      by_key.set(key, merged);
+    })
+  );
+  return Array.from(by_key.values());
+};
+
+const findColumn = (boards: DashboardDataBoard[], key: string | null | undefined, types: string[]): MergedColumn | null => {
+  const columns = mergedColumns(boards, types);
+  return columns.find((column) => column.key === key) ?? null;
+};
+
+/**
+ * The column a setting points at, or when it is unset or gone, the first column of the
+ * earliest type in `types` (so `["timeline", "date"]` prefers a timeline).
+ */
+export const resolveColumn = (boards: DashboardDataBoard[], key: string | null | undefined, types: string[]): MergedColumn | null => {
+  const chosen = findColumn(boards, key, types);
+  if (chosen) return chosen;
+  const columns = mergedColumns(boards, types);
+  for (const type of types) {
+    const match = columns.find((column) => column.type === type);
+    if (match) return match;
+  }
+  return null;
+};
+
+export const itemValue = (item: WidgetItem, column: MergedColumn | null): unknown => {
+  if (!column) return undefined;
+  const column_id = column.ids_by_board.get(item.board.id);
+  return column_id === undefined ? undefined : item.values[column_id];
+};
+
+/** Items of `boards` that pass the dashboard filter (item name text, people on any People column). */
+export const filteredItems = (boards: DashboardDataBoard[], filter: WidgetFilter): WidgetItem[] => {
+  const query = filter.search_query.trim().toLowerCase();
+  const person_ids = filter.person_ids;
+
+  return boards.flatMap((board) => {
+    const people_column_ids = board.columns.filter((column) => column.type === "people").map((column) => column.id);
+    const text_column_ids = board.columns.filter((column) => column.type === "text").map((column) => column.id);
+
+    return board.items
+      .filter((item) => {
+        if (query) {
+          const in_name = item.name.toLowerCase().includes(query);
+          const in_text = text_column_ids.some((id) => String(item.values[id] ?? "").toLowerCase().includes(query));
+          if (!in_name && !in_text) return false;
+        }
+        if (person_ids.length > 0) {
+          const assigned = people_column_ids.flatMap((id) => (Array.isArray(item.values[id]) ? (item.values[id] as string[]) : []));
+          if (!assigned.some((id) => person_ids.includes(String(id)))) return false;
+        }
+        return true;
+      })
+      .map((item) => ({ ...item, board }));
+  });
+};
+
+// ── Dates ────────────────────────────────────────────────────────────────────
+
+/** `YYYY-MM-DD` from a stored date (which may carry a time). */
+export const toDateKey = (raw: unknown): string | null => {
+  if (typeof raw !== "string" || raw.length < 10) return null;
+  const key = raw.slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(key) ? key : null;
+};
+
+export const parseDateKey = (key: string): Date => {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day);
+};
+
+export const formatDateKey = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+/** Start and end of a date or timeline value, as date keys. */
+export const dateRange = (raw: unknown): { start: string; end: string } | null => {
+  if (raw && typeof raw === "object" && "start" in raw) {
+    const range = raw as { start?: unknown; end?: unknown };
+    const start = toDateKey(range.start);
+    const end = toDateKey(range.end) ?? start;
+    return start && end ? (start <= end ? { start, end } : { start: end, end: start }) : null;
+  }
+  const single = toDateKey(raw);
+  return single ? { start: single, end: single } : null;
+};
+
+const bucketDate = (key: string, bucket: DashboardDateBucket): string => {
+  if (bucket === "month") return key.slice(0, 7);
+  const date = parseDateKey(key);
+  date.setDate(date.getDate() - date.getDay());
+  return formatDateKey(date);
+};
+
+const bucketLabel = (key: string, bucket: DashboardDateBucket): string => {
+  if (bucket === "month") {
+    const [year, month] = key.split("-").map(Number);
+    return new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+  }
+  return `Week of ${parseDateKey(key).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+};
+
+// ── Buckets (chart axis, split, colors) ──────────────────────────────────────
+
+export type Bucket = { key: string; label: string; color: string };
+
+type DimensionContext = {
+  boards: DashboardDataBoard[];
+  people_by_id: Map<string, DashboardDataPerson>;
+  date_bucket: DashboardDateBucket;
+};
+
+/** The bucket keys an item falls in for a dimension. People and dropdowns can fan out to several. */
+const dimensionKeys = (item: WidgetItem, dimension: string, column: MergedColumn | null, context: DimensionContext): string[] => {
+  if (dimension === GROUP_DIMENSION) return [`${item.board.id}:${item.group_id}`];
+  if (dimension === BOARD_DIMENSION) return [String(item.board.id)];
+  if (!column) return [NONE_KEY];
+
+  const raw = itemValue(item, column);
+  switch (column.type) {
+    case "status":
+    case "label": {
+      if (raw === undefined || raw === null || raw === "") return [NONE_KEY];
+      const option = optionOf(item, column, String(raw));
+      return [option ? option.label.trim().toLowerCase() : NONE_KEY];
+    }
+    case "dropdown":
+      if (!Array.isArray(raw) || raw.length === 0) return [NONE_KEY];
+      return raw.map((id) => optionOf(item, column, String(id))?.label.trim().toLowerCase() ?? NONE_KEY);
+    case "people":
+      return Array.isArray(raw) && raw.length > 0 ? raw.map(String) : [NONE_KEY];
+    case "checkbox":
+      return [raw === true || raw === "true" ? "true" : "false"];
+    case "date":
+    case "timeline": {
+      const range = dateRange(raw);
+      return range ? [bucketDate(range.start, context.date_bucket)] : [NONE_KEY];
+    }
+    default:
+      return [NONE_KEY];
+  }
+};
+
+const optionOf = (item: WidgetItem, column: MergedColumn, option_id: string) => {
+  const column_id = column.ids_by_board.get(item.board.id);
+  const board_column = item.board.columns.find((entry) => entry.id === column_id);
+  return board_column?.options.find((option) => option.id === option_id) ?? null;
+};
+
+/** Label and color of a bucket key, with options merged by label across boards. */
+const describeBucket = (key: string, dimension: string, column: MergedColumn | null, context: DimensionContext, index: number): Bucket => {
+  if (key === NONE_KEY) return { key, label: "No value", color: NONE_COLOR };
+  const fallback = SERIES_PALETTE[index % SERIES_PALETTE.length];
+
+  if (dimension === GROUP_DIMENSION) {
+    const [board_id, group_id] = key.split(":").map(Number);
+    const board = context.boards.find((entry) => entry.id === board_id);
+    const group = board?.groups.find((entry) => entry.id === group_id);
+    const label = group ? (context.boards.length > 1 ? `${group.name} (${board?.label})` : group.name) : "Deleted group";
+    return { key, label, color: group?.color || fallback };
+  }
+  if (dimension === BOARD_DIMENSION) {
+    return { key, label: context.boards.find((board) => String(board.id) === key)?.label ?? "Board", color: fallback };
+  }
+  if (!column) return { key, label: key, color: fallback };
+
+  switch (column.type) {
+    case "status":
+    case "label":
+    case "dropdown": {
+      for (const board of context.boards) {
+        const board_column = board.columns.find((entry) => entry.id === column.ids_by_board.get(board.id));
+        const option = board_column?.options.find((entry) => entry.label.trim().toLowerCase() === key);
+        if (option) return { key, label: option.label || "Unlabeled", color: option.color || fallback };
+      }
+      return { key, label: key, color: fallback };
+    }
+    case "people":
+      return { key, label: context.people_by_id.get(key)?.full_name ?? "Unknown member", color: fallback };
+    case "checkbox":
+      return key === "true" ? { key, label: "Checked", color: DONE_COLOR } : { key, label: "Unchecked", color: NONE_COLOR };
+    case "date":
+    case "timeline":
+      return { key, label: bucketLabel(key, context.date_bucket), color: fallback };
+    default:
+      return { key, label: key, color: fallback };
+  }
+};
+
+/** Status, label and dropdown buckets follow the label order of the column, dates follow time. */
+const orderBuckets = (keys: string[], dimension: string, column: MergedColumn | null, context: DimensionContext): string[] => {
+  const none_last = (list: string[]) => [...list.filter((key) => key !== NONE_KEY), ...list.filter((key) => key === NONE_KEY)];
+  if (dimension === GROUP_DIMENSION || dimension === BOARD_DIMENSION || !column) return none_last(keys);
+  if (column.type === "date" || column.type === "timeline") return none_last([...keys].sort());
+  if (["status", "label", "dropdown"].includes(column.type)) {
+    const order: string[] = [];
+    context.boards.forEach((board) => {
+      const board_column = board.columns.find((entry) => entry.id === column.ids_by_board.get(board.id));
+      board_column?.options.forEach((option) => {
+        const key = option.label.trim().toLowerCase();
+        if (!order.includes(key)) order.push(key);
+      });
+    });
+    return none_last([...keys].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999)));
+  }
+  return none_last(keys);
+};
+
+// ── Aggregation ──────────────────────────────────────────────────────────────
+
+const numericValue = (raw: unknown): number | null => {
+  if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+  if (typeof raw === "string" && raw.trim() !== "" && Number.isFinite(Number(raw))) return Number(raw);
+  return null;
+};
+
+export const aggregateValues = (values: number[], aggregate: DashboardAggregate, item_count: number): number => {
+  if (aggregate === "count") return item_count;
+  if (values.length === 0) return 0;
+  switch (aggregate) {
+    case "sum":
+      return values.reduce((sum, value) => sum + value, 0);
+    case "average":
+      return values.reduce((sum, value) => sum + value, 0) / values.length;
+    case "min":
+      return Math.min(...values);
+    case "max":
+      return Math.max(...values);
+    case "median": {
+      const sorted = [...values].sort((a, b) => a - b);
+      const middle = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+    }
+    default:
+      return item_count;
+  }
+};
+
+export const AGGREGATE_LABELS: Record<DashboardAggregate, string> = {
+  count: "Count",
+  sum: "Sum",
+  average: "Average",
+  median: "Median",
+  min: "Min",
+  max: "Max",
+};
+
+export type ChartResult = {
+  categories: Bucket[];
+  series: { key: string; name: string; color: string; data: number[] }[];
+  total: number;
+  x_label: string;
+  y_label: string;
+};
+
+/** Chart widget: items bucketed on the X axis, optionally split into stacked series. */
+export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): ChartResult => {
+  const boards = widgetBoards(data, settings);
+  const context: DimensionContext = {
+    boards,
+    people_by_id: new Map(data.people.map((person) => [person.id, person])),
+    date_bucket: settings.date_bucket ?? "month",
+  };
+  const items = filteredItems(boards, filter);
+
+  const x_dimension = resolveDimension(boards, settings.x_axis);
+  const x_column = x_dimension.column;
+  const split_dimension = settings.split_by ? resolveDimension(boards, settings.split_by, false) : null;
+  const aggregate = settings.aggregate ?? "count";
+  const value_column = aggregate === "count" ? null : resolveColumn(boards, settings.value_column, NUMBER_TYPES);
+  const effective_aggregate: DashboardAggregate = aggregate !== "count" && !value_column ? "count" : aggregate;
+
+  const cells = new Map<string, Map<string, { values: number[]; count: number }>>();
+  const x_keys: string[] = [];
+  const split_keys: string[] = [];
+
+  items.forEach((item) => {
+    const keys = dimensionKeys(item, x_dimension.key, x_column, context);
+    const split_key =
+      split_dimension && split_dimension.key !== x_dimension.key
+        ? dimensionKeys(item, split_dimension.key, split_dimension.column, context)[0]
+        : "__all__";
+    const value = value_column ? numericValue(itemValue(item, value_column)) : null;
+
+    keys.forEach((key) => {
+      if (!cells.has(key)) {
+        cells.set(key, new Map());
+        x_keys.push(key);
+      }
+      const row = cells.get(key)!;
+      if (!row.has(split_key)) row.set(split_key, { values: [], count: 0 });
+      if (!split_keys.includes(split_key)) split_keys.push(split_key);
+      const cell = row.get(split_key)!;
+      cell.count += 1;
+      if (value !== null) cell.values.push(value);
+    });
+  });
+
+  const ordered_x = orderBuckets(x_keys, x_dimension.key, x_column, context);
+  const categories = ordered_x.map((key, index) => describeBucket(key, x_dimension.key, x_column, context, index));
+  const has_split = split_dimension !== null && split_dimension.key !== x_dimension.key;
+  const ordered_split = has_split ? orderBuckets(split_keys, split_dimension!.key, split_dimension!.column, context) : ["__all__"];
+  const value_label = value_column ? `${AGGREGATE_LABELS[effective_aggregate]} of ${value_column.label}` : "Items";
+
+  const series = ordered_split.map((split_key, index) => {
+    const bucket = has_split
+      ? describeBucket(split_key, split_dimension!.key, split_dimension!.column, context, index)
+      : { key: "__all__", label: value_label, color: SERIES_PALETTE[0] };
+    return {
+      key: split_key,
+      name: bucket.label,
+      color: bucket.color,
+      data: ordered_x.map((x_key) => {
+        const cell = cells.get(x_key)?.get(split_key);
+        return cell ? round(aggregateValues(cell.values, effective_aggregate, cell.count)) : 0;
+      }),
+    };
+  });
+
+  const all_values = items.map((item) => (value_column ? numericValue(itemValue(item, value_column)) : null)).filter((value): value is number => value !== null);
+
+  return {
+    categories,
+    series,
+    total: round(aggregateValues(all_values, effective_aggregate, items.length)),
+    x_label: x_dimension.label,
+    y_label: value_label,
+  };
+};
+
+/** An X axis or split setting resolved to a real dimension, defaulting to the first status column, else groups. */
+export const resolveDimension = (
+  boards: DashboardDataBoard[],
+  key: string | null | undefined,
+  use_default = true
+): { key: string; label: string; column: MergedColumn | null } => {
+  if (key === GROUP_DIMENSION) return { key, label: "Group", column: null };
+  if (key === BOARD_DIMENSION) return { key, label: "Board", column: null };
+  const column = findColumn(boards, key, DIMENSION_TYPES) ?? (use_default ? mergedColumns(boards, STATUS_TYPES)[0] ?? null : null);
+  if (column) return { key: column.key, label: column.label, column };
+  return { key: GROUP_DIMENSION, label: "Group", column: null };
+};
+
+const round = (value: number): number => Math.round(value * 100) / 100;
+
+// ── Numbers ──────────────────────────────────────────────────────────────────
+
+export type NumbersResult = { value: number; label: string; item_count: number };
+
+export const buildNumbers = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): NumbersResult => {
+  const boards = widgetBoards(data, settings);
+  const items = filteredItems(boards, filter);
+  const aggregate = settings.aggregate ?? (mergedColumns(boards, NUMBER_TYPES).length > 0 ? "sum" : "count");
+  const column = aggregate === "count" ? null : resolveColumn(boards, settings.value_column, NUMBER_TYPES);
+  if (!column) return { value: items.length, label: "Items", item_count: items.length };
+
+  const values = items.map((item) => numericValue(itemValue(item, column))).filter((value): value is number => value !== null);
+  return { value: aggregateValues(values, aggregate, items.length), label: `${AGGREGATE_LABELS[aggregate]} of ${column.label}`, item_count: items.length };
+};
+
+// ── Battery ──────────────────────────────────────────────────────────────────
+
+export type BatterySegment = Bucket & { count: number; percent: number };
+export type BatteryResult = { segments: BatterySegment[]; done_percent: number; total: number; column_label: string | null };
+
+/** "Done" is the label named done, else the green label, like monday's battery. */
+const isDoneBucket = (bucket: Bucket): boolean =>
+  bucket.label.trim().toLowerCase() === "done" || bucket.color.toLowerCase() === DONE_COLOR || bucket.key === "true";
+
+export const buildBattery = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): BatteryResult => {
+  const boards = widgetBoards(data, settings);
+  const column = resolveColumn(boards, settings.status_column, [...STATUS_TYPES, "checkbox"]);
+  const items = filteredItems(boards, filter);
+  if (!column) return { segments: [], done_percent: 0, total: items.length, column_label: null };
+
+  const chart = buildChart(data, { ...settings, x_axis: column.key, split_by: null, aggregate: "count" }, filter);
+  const total = items.length;
+  const segments = chart.categories.map((category, index) => {
+    const count = chart.series[0]?.data[index] ?? 0;
+    return { ...category, count, percent: total > 0 ? (count / total) * 100 : 0 };
+  });
+  const done = segments.filter(isDoneBucket).reduce((sum, segment) => sum + segment.count, 0);
+  return { segments, done_percent: total > 0 ? Math.round((done / total) * 100) : 0, total, column_label: column.label };
+};
+
+// ── Calendar and Gantt ───────────────────────────────────────────────────────
+
+export type DatedItem = {
+  id: string;
+  item: WidgetItem;
+  start: string;
+  end: string;
+  color: string;
+  legend_key: string;
+};
+
+export type DatedResult = { entries: DatedItem[]; legend: Bucket[]; column_label: string | null };
+
+/** Items placed on dates (calendar) or spans (gantt), colored by status, group or board. */
+export const buildDated = (
+  data: DashboardWidgetData,
+  settings: DashboardWidgetSettings,
+  filter: WidgetFilter,
+  date_types: string[] = DATE_TYPES
+): DatedResult => {
+  const boards = widgetBoards(data, settings);
+  const items = filteredItems(boards, filter);
+  const date_column = resolveColumn(boards, settings.date_column, date_types);
+  if (!date_column) return { entries: [], legend: [], column_label: null };
+
+  const color_by: DashboardColorBy = settings.color_by ?? (mergedColumns(boards, STATUS_TYPES).length > 0 ? "status" : "group");
+  const context: DimensionContext = { boards, people_by_id: new Map(), date_bucket: "month" };
+  const status_column = color_by === "status" ? resolveColumn(boards, settings.status_column, STATUS_TYPES) : null;
+  const dimension = color_by === "board" ? BOARD_DIMENSION : color_by === "group" || !status_column ? GROUP_DIMENSION : status_column.key;
+
+  const legend_by_key = new Map<string, Bucket>();
+  const entries: DatedItem[] = [];
+  items.forEach((item) => {
+    const range = dateRange(itemValue(item, date_column));
+    if (!range) return;
+    const key = dimensionKeys(item, dimension, status_column, context)[0];
+    if (!legend_by_key.has(key)) legend_by_key.set(key, describeBucket(key, dimension, status_column, context, legend_by_key.size));
+    entries.push({ id: `${item.board.id}-${item.id}`, item, ...range, color: legend_by_key.get(key)!.color, legend_key: key });
+  });
+
+  const legend = orderBuckets(Array.from(legend_by_key.keys()), dimension, status_column, context).map((key) => legend_by_key.get(key)!);
+  entries.sort((a, b) => a.start.localeCompare(b.start) || a.item.name.localeCompare(b.item.name));
+  return { entries, legend, column_label: date_column.label };
+};
+
+// ── Files ────────────────────────────────────────────────────────────────────
+
+export type GalleryFile = DashboardDataFile & { item: WidgetItem; column_label: string };
+
+export const buildFiles = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): GalleryFile[] => {
+  const boards = widgetBoards(data, settings);
+  const items = filteredItems(boards, filter);
+  const columns = settings.file_column
+    ? mergedColumns(boards, ["files"]).filter((column) => column.key === settings.file_column)
+    : mergedColumns(boards, ["files"]);
+
+  return items.flatMap((item) =>
+    columns.flatMap((column) => {
+      const raw = itemValue(item, column);
+      return Array.isArray(raw) ? (raw as DashboardDataFile[]).map((file) => ({ ...file, item, column_label: column.label })) : [];
+    })
+  );
+};
+
+export const isImageFile = (file: Pick<DashboardDataFile, "mime_type" | "kind">): boolean =>
+  file.kind !== "link" && file.kind !== "doc" && file.mime_type.startsWith("image/");
+
+export const formatNumber = (value: number, decimals = 0): string =>
+  value.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
+/** 1.2K, 3.4M, like monday's Numbers widget for big values. */
+export const formatCompact = (value: number, decimals = 1): string =>
+  Math.abs(value) >= 10000 ? value.toLocaleString(undefined, { notation: "compact", maximumFractionDigits: decimals }) : formatNumber(value, Math.abs(value) % 1 ? Math.min(decimals, 2) : 0);

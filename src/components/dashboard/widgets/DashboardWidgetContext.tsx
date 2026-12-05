@@ -1,0 +1,29 @@
+"use client";
+import React, { createContext, useContext } from "react";
+import type { DashboardWidgetData } from "@/types/dashboard";
+import type { WidgetFilter } from "./widgetData";
+
+/** What every widget on a dashboard shares: the boards' data, the dashboard filter and page actions. */
+export type DashboardWidgetContextValue = {
+  dashboard_id: number;
+  data: DashboardWidgetData | null;
+  has_data_error: boolean;
+  filter: WidgetFilter;
+  connected_count: number;
+  can_edit: boolean;
+  is_editing: boolean;
+  openConnectBoards: () => void;
+  refreshData: () => void;
+  /** The Table widget: the connected boards' Main tables, only `board_ids` when given. */
+  renderBoardsStack: (board_ids: number[]) => React.ReactNode;
+};
+
+const DashboardWidgetContext = createContext<DashboardWidgetContextValue | null>(null);
+
+export const DashboardWidgetProvider = DashboardWidgetContext.Provider;
+
+export const useDashboardWidgetContext = (): DashboardWidgetContextValue => {
+  const value = useContext(DashboardWidgetContext);
+  if (!value) throw new Error("useDashboardWidgetContext must be used inside DashboardWidgetProvider");
+  return value;
+};

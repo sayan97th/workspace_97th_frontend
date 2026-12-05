@@ -404,55 +404,7 @@ html:not(.dark) .dashboard-page {
   }
 }
 
-// ── Empty and no results states ──────────────────────────────────────────────
-
-.dashboard-empty {
-  display: flex;
-  max-width: 420px;
-  margin: 72px auto 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  text-align: center;
-}
-
-.dashboard-empty__art {
-  position: relative;
-  display: grid;
-  height: 120px;
-  width: 168px;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 14px;
-  border-radius: 16px;
-  background: var(--color-boardtree-accent-surface);
-
-  span {
-    border-radius: 6px;
-    background: var(--color-boardtree-surface, #fff);
-    box-shadow: 0 1px 2px rgba(50, 51, 56, 0.08);
-
-    &:nth-child(1) {
-      grid-row: span 2;
-    }
-
-    &:nth-child(4) {
-      grid-column: span 2;
-    }
-  }
-}
-
-.dashboard-empty__title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 500;
-}
-
-.dashboard-empty__hint {
-  margin: -8px 0 0;
-  color: $dashboard-muted;
-  font-size: 14px;
-}
+// ── Buttons and no results state ─────────────────────────────────────────────
 
 .dashboard-primary-button {
   display: inline-flex;

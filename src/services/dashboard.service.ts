@@ -4,6 +4,12 @@ import type {
   DashboardBoardsResponse,
   DashboardConnectedBoard,
   DashboardSettings,
+  DashboardWidget,
+  DashboardWidgetData,
+  DashboardWidgetKind,
+  DashboardWidgetLayout,
+  DashboardWidgetSettings,
+  DashboardWidgetsResponse,
 } from "@/types/dashboard";
 
 /**
@@ -38,5 +44,51 @@ export const dashboardService = {
   async saveSettings(dashboard_id: number, settings: DashboardSettings): Promise<DashboardSettings> {
     const response = await apiClient.put<{ settings: DashboardSettings }>(`/api/dashboards/${dashboard_id}/settings`, settings);
     return response.settings;
+  },
+
+  /** GET /api/dashboards/{id}/widgets */
+  async getWidgets(dashboard_id: number): Promise<DashboardWidgetsResponse> {
+    return apiClient.get<DashboardWidgetsResponse>(`/api/dashboards/${dashboard_id}/widgets`);
+  },
+
+  /** POST /api/dashboards/{id}/widgets */
+  async createWidget(
+    dashboard_id: number,
+    payload: { kind: DashboardWidgetKind; title?: string; settings?: DashboardWidgetSettings; layout?: DashboardWidgetLayout }
+  ): Promise<DashboardWidget> {
+    const response = await apiClient.post<{ data: DashboardWidget }>(`/api/dashboards/${dashboard_id}/widgets`, payload);
+    return response.data;
+  },
+
+  /** PATCH /api/dashboards/{id}/widgets/{widget_id} */
+  async updateWidget(
+    dashboard_id: number,
+    widget_id: number,
+    payload: { title?: string; settings?: DashboardWidgetSettings; layout?: DashboardWidgetLayout }
+  ): Promise<DashboardWidget> {
+    const response = await apiClient.patch<{ data: DashboardWidget }>(`/api/dashboards/${dashboard_id}/widgets/${widget_id}`, payload);
+    return response.data;
+  },
+
+  /** POST /api/dashboards/{id}/widgets/{widget_id}/duplicate */
+  async duplicateWidget(dashboard_id: number, widget_id: number): Promise<DashboardWidget> {
+    const response = await apiClient.post<{ data: DashboardWidget }>(`/api/dashboards/${dashboard_id}/widgets/${widget_id}/duplicate`, {});
+    return response.data;
+  },
+
+  /** DELETE /api/dashboards/{id}/widgets/{widget_id} */
+  async deleteWidget(dashboard_id: number, widget_id: number): Promise<void> {
+    await apiClient.delete(`/api/dashboards/${dashboard_id}/widgets/${widget_id}`);
+  },
+
+  /** PUT /api/dashboards/{id}/widgets/layout, every widget's place after a drag or resize. */
+  async saveWidgetLayout(dashboard_id: number, layouts: (DashboardWidgetLayout & { id: number })[]): Promise<DashboardWidget[]> {
+    const response = await apiClient.put<{ data: DashboardWidget[] }>(`/api/dashboards/${dashboard_id}/widgets/layout`, { layouts });
+    return response.data;
+  },
+
+  /** GET /api/dashboards/{id}/widget-data, the connected boards' data every widget reads. */
+  async getWidgetData(dashboard_id: number): Promise<DashboardWidgetData> {
+    return apiClient.get<DashboardWidgetData>(`/api/dashboards/${dashboard_id}/widget-data`);
   },
 };

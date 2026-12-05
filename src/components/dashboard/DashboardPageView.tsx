@@ -23,7 +23,14 @@ import type { WorkspaceMember } from "@/types/workspace";
 import ConnectBoardsModal from "./ConnectBoardsModal";
 import DashboardBoardHeader from "./DashboardBoardHeader";
 import DashboardPeopleFilter from "./DashboardPeopleFilter";
+import AddWidgetMenu from "./widgets/AddWidgetMenu";
+import { DashboardWidgetProvider, type DashboardWidgetContextValue } from "./widgets/DashboardWidgetContext";
+import DashboardWidgets from "./widgets/DashboardWidgets";
+import WidgetCenterModal from "./widgets/WidgetCenterModal";
+import useDashboardWidgetData from "./widgets/useDashboardWidgetData";
+import useDashboardWidgets from "./widgets/useDashboardWidgets";
 import "./dashboard.scss";
+import "./widgets/widgets.scss";
 
 /** How long the "Type to filter" box waits after the last keystroke before filtering the boards. */
 const FILTER_DELAY_MS = 300;
@@ -32,6 +39,21 @@ const EMPTY_SETTINGS: DashboardSettings = { search_query: "", person_ids: [] };
 
 /** Which boards the viewer folded on this dashboard, kept on this device only. */
 const collapsedStorageKey = (dashboard_id: number) => `dashboard_collapsed_boards_${dashboard_id}`;
+
+/** Whether the viewer last left this dashboard in View or Edit mode, kept on this device only. */
+const modeStorageKey = (dashboard_id: number) => `dashboard_mode_${dashboard_id}`;
+
+type DashboardMode = "view" | "edit";
+
+const readMode = (dashboard_id: number): DashboardMode | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = window.localStorage.getItem(modeStorageKey(dashboard_id));
+    return stored === "view" || stored === "edit" ? stored : null;
+  } catch {
+    return null;
+  }
+};
 
 const readCollapsedIds = (dashboard_id: number): number[] => {
   if (typeof window === "undefined") return [];
@@ -71,11 +93,12 @@ const SaveFilterIcon: React.FC = () => (
 );
 
 /**
- * A dashboard (`view_key: "dashboard"`), monday.com's "Connect boards": the Main table of
- * every connected board stacked on one page, so a viewer sees their active work across boards
- * in one place. The text box and the People filter apply to every board at once, and can be
- * saved as the dashboard's filter for everyone who opens it. Each board keeps working as on
- * its own page (cells, items, the item drawer), under that board's own permissions.
+ * A dashboard (`view_key: "dashboard"`), like monday.com: widgets (chart, numbers, battery,
+ * calendar, gantt, files gallery, table, text...) on a grid, all reading the boards connected
+ * to it. The text box and the People filter apply to every widget at once, and can be saved as
+ * the dashboard's filter for everyone who opens it. The Table widget stacks each board's Main
+ * table, which keeps working as on its own page under that board's own permissions.
+ * Editors switch between View and Edit; widgets move and resize only in Edit.
  */
 const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   const { user } = useAuth();
@@ -104,6 +127,20 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   const pathname = usePathname();
   const search_params = useSearchParams();
   const wants_connect_dialog = search_params.get("connect") === "1";
+  const widgets_state = useDashboardWidgets(dashboard_id);
+  const [stored_mode, setStoredMode] = useState<DashboardMode | null>(() => readMode(dashboard_id));
+  const [is_center_open, setIsCenterOpen] = useState(false);
+  const mode: DashboardMode = widgets_state.can_edit ? (stored_mode ?? "edit") : "view";
+  const is_editing = mode === "edit";
+
+  const changeMode = (next: DashboardMode) => {
+    setStoredMode(next);
+    try {
+      window.localStorage.setItem(modeStorageKey(dashboard_id), next);
+    } catch {
+      // Private browsing can refuse storage, the mode still applies for this visit.
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -168,6 +205,8 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
     [connected]
   );
   const accessible_key = accessible_board_ids.join(",");
+  const connected_key = (connected ?? []).map((entry) => entry.id).join(",");
+  const widget_data = useDashboardWidgetData(dashboard_id, connected_key, connected !== null);
 
   // The People filter offers everyone added to at least one connected board, the viewer first.
   useEffect(() => {
@@ -277,31 +316,11 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   const connected_count = connected?.length ?? 0;
   const connect_label = connected_count === 1 ? "1 connected board" : `${connected_count} connected boards`;
 
-  const renderBody = () => {
-    if (has_error) {
-      return <CenteredMessage title="Something went wrong" detail="We couldn't load this dashboard. Please try again." />;
-    }
+  /** The Table widget's content: each connected board's Main table, stacked (`board_ids` narrows it). */
+  const renderBoardsStack = (board_ids: number[]) => {
     if (!connected) return <BoardLoadingSpinner />;
-    if (connected.length === 0) {
-      return (
-        <div className="dashboard-empty">
-          <div className="dashboard-empty__art" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
-          <h2 className="dashboard-empty__title">No connected boards</h2>
-          <p className="dashboard-empty__hint">Your dashboard shows data from the boards you connect to it.</p>
-          {can_edit_boards && (
-            <button type="button" className="dashboard-primary-button" onClick={() => setIsConnectOpen(true)}>
-              <ConnectedBoardsIcon />
-              Connect boards
-            </button>
-          )}
-        </div>
-      );
-    }
+    const entries = board_ids.length > 0 ? connected.filter((entry) => board_ids.includes(entry.id)) : connected;
+    const shown = entries.length > 0 ? entries : connected;
 
     return (
       <>
@@ -313,7 +332,7 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
             </button>
           </div>
         )}
-        {connected.map((entry) => {
+        {shown.map((entry) => {
           const is_collapsed = collapsed_ids.includes(entry.id);
           const header = (
             <DashboardBoardHeader
@@ -348,6 +367,45 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
     );
   };
 
+  const widget_context: DashboardWidgetContextValue = {
+    dashboard_id,
+    data: widget_data.data,
+    has_data_error: widget_data.has_error,
+    filter: { search_query: trimmed_search, person_ids },
+    connected_count,
+    can_edit: widgets_state.can_edit,
+    is_editing,
+    openConnectBoards: () => setIsConnectOpen(true),
+    refreshData: () => void widget_data.refresh(),
+    renderBoardsStack,
+  };
+
+  const renderBody = () => {
+    if (has_error || widgets_state.has_error) {
+      return <CenteredMessage title="Something went wrong" detail="We couldn't load this dashboard. Please try again." />;
+    }
+    if (!connected || !widgets_state.widgets) return <BoardLoadingSpinner />;
+
+    return (
+      <DashboardWidgets
+        widgets={widgets_state.widgets}
+        last_added_id={widgets_state.last_added_id}
+        onClearLastAdded={widgets_state.clearLastAdded}
+        onAdd={(kind) => {
+          if (!is_editing) changeMode("edit");
+          void widgets_state.addWidget(kind);
+        }}
+        onRename={(widget_id, title) => void widgets_state.renameWidget(widget_id, title)}
+        onUpdateSettings={widgets_state.updateSettings}
+        onDuplicate={(widget_id) => void widgets_state.duplicateWidget(widget_id)}
+        onDelete={(widget_id) => void widgets_state.deleteWidget(widget_id)}
+        onLayoutCommit={widgets_state.saveLayout}
+      />
+    );
+  };
+
+  const widget_count = widgets_state.widgets?.length ?? 0;
+
   return (
     <div className="dashboard-page board-chrome-theme">
       <div className="dashboard-page__chrome">
@@ -369,6 +427,15 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
               <StarIcon size={18} filled={is_favorite} />
             </button>
           </div>
+          {widgets_state.can_edit && (
+            <div className="dashboard-mode" role="radiogroup" aria-label="Dashboard mode">
+              {(["view", "edit"] as DashboardMode[]).map((option) => (
+                <button key={option} type="button" role="radio" aria-checked={mode === option} onClick={() => changeMode(option)}>
+                  {option === "view" ? "View" : "Edit"}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="dashboard-header__actions">
             <button type="button" className="dashboard-outline-button" onClick={() => setIsInviteOpen(true)}>
               <InviteIcon size={16} />
@@ -378,6 +445,14 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
         </header>
 
         <div className="dashboard-toolbar" role="toolbar" aria-label="Dashboard filters">
+          {widgets_state.can_edit && is_editing && (
+            <AddWidgetMenu
+              widget_count={widget_count}
+              max_widgets={widgets_state.max_widgets}
+              onAdd={(kind) => void widgets_state.addWidget(kind)}
+              onOpenCenter={() => setIsCenterOpen(true)}
+            />
+          )}
           <Tooltip content={can_edit_boards ? "Choose data source" : "Only dashboard owners can change the data source"} className="flex">
             <button
               type="button"
@@ -437,7 +512,24 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
         </div>
       </div>
 
-      <div className="dashboard-page__scroll shell-scrollbar">{renderBody()}</div>
+      <DashboardWidgetProvider value={widget_context}>
+        <div className="dashboard-page__scroll shell-scrollbar" data-mode={mode}>
+          {widget_data.data?.is_truncated && (
+            <div className="dashboard-truncated" role="status">
+              Widgets show the first {widget_data.data.max_items.toLocaleString()} items of the connected boards.
+            </div>
+          )}
+          {renderBody()}
+        </div>
+      </DashboardWidgetProvider>
+
+      <WidgetCenterModal
+        is_open={is_center_open}
+        widget_count={widget_count}
+        max_widgets={widgets_state.max_widgets}
+        onClose={() => setIsCenterOpen(false)}
+        onAdd={(kind) => void widgets_state.addWidget(kind)}
+      />
 
       {connected && (
         <ConnectBoardsModal
