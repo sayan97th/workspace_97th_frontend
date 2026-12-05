@@ -5,27 +5,29 @@ import type { BoardType, WorkspaceNavNode } from "@/types/workspace";
 import {
   ArchiveIcon,
   ArrowRightIcon,
+  BoardGridIcon,
   ChangeTypeIcon,
   DashboardIcon,
   DeleteIcon,
   DuplicateIcon,
   FileIcon,
-  FolderIcon,
   MagicWandIcon,
   MoveToFolderIcon,
   MoveToWorkspaceIcon,
   OpenInNewTabIcon,
   OpenInOverlayIcon,
+  PencilIcon,
   PlusIcon,
   RenameIcon,
   SaveAsTemplateIcon,
   SidebarFolderIcon,
   StarIcon,
+  TemplateIcon,
 } from "@/icons/workspace-icons";
 import NavItemIcon from "./NavItemIcon";
 
-/** What a folder's "Add to folder" submenu can create inside it. */
-export type NavItemCreateKind = "board" | "doc" | "dashboard" | "folder";
+/** What a folder's "Create in folder" submenu can create inside it. */
+export type NavItemCreateKind = "board" | "doc" | "dashboard" | "form" | "folder";
 
 /** Everything the row menu can do; `NavTree` owns the dialogs and API calls behind each one. */
 export type NavItemMenuActions = {
@@ -42,6 +44,8 @@ export type NavItemMenuActions = {
   onDelete: (node: WorkspaceNavNode) => void;
   onArchive: (node: WorkspaceNavNode) => void;
   onCreateInside: (node: WorkspaceNavNode, kind: NavItemCreateKind) => void;
+  /** "Choose from templates": the saved board templates picker, the new board lands in this folder. */
+  onCreateFromTemplate: (node: WorkspaceNavNode) => void;
   onChangeColor: (node: WorkspaceNavNode) => void;
 };
 
@@ -130,13 +134,16 @@ const buildFolderSections = (node: WorkspaceNavNode, actions: NavItemMenuActions
     items: [
       {
         key: "add",
-        label: "Add to folder",
+        label: "Create in folder",
         icon: <PlusIcon size={ICON_SIZE} />,
+        // Same rows and order as monday.com's "Create in folder".
         submenu: [
-          { key: "add-board", label: "New board", icon: <FolderIcon size={ICON_SIZE} />, onClick: () => actions.onCreateInside(node, "board") },
-          { key: "add-doc", label: "New doc", icon: <FileIcon size={ICON_SIZE} />, onClick: () => actions.onCreateInside(node, "doc") },
-          { key: "add-dashboard", label: "New dashboard", icon: <DashboardIcon size={ICON_SIZE} />, onClick: () => actions.onCreateInside(node, "dashboard") },
-          { key: "add-folder", label: "New folder", icon: <SidebarFolderIcon size={ICON_SIZE} />, onClick: () => actions.onCreateInside(node, "folder") },
+          { key: "add-board", label: "New Board", icon: <BoardGridIcon size={ICON_SIZE} />, onClick: () => actions.onCreateInside(node, "board") },
+          { key: "add-doc", label: "New Doc", icon: <FileIcon size={ICON_SIZE} />, onClick: () => actions.onCreateInside(node, "doc") },
+          { key: "add-dashboard", label: "New Dashboard", icon: <DashboardIcon size={ICON_SIZE} />, onClick: () => actions.onCreateInside(node, "dashboard") },
+          { key: "add-template", label: "Choose from templates", icon: <TemplateIcon size={ICON_SIZE} />, onClick: () => actions.onCreateFromTemplate(node) },
+          { key: "add-form", label: "New Form", icon: <PencilIcon size={ICON_SIZE} />, onClick: () => actions.onCreateInside(node, "form") },
+          { key: "add-folder", label: "New Folder", icon: <SidebarFolderIcon size={ICON_SIZE} />, onClick: () => actions.onCreateInside(node, "folder") },
         ],
       },
       {

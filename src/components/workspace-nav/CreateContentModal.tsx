@@ -65,7 +65,7 @@ const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slic
 
 /**
  * monday.com style "Create ..." dialog shared by every create row of the sidebar
- * ("Add to workspace" menu and a folder's "Add to folder" menu): a name field
+ * ("Add to workspace" menu and a folder's "Create in folder" menu): a name field
  * prefilled and selected, and, for boards, docs and dashboards, the privacy
  * (Main, Private or Shareable) saved as the item's `board_type`. A private item
  * is only visible to its creator, its owner and the people invited to it.

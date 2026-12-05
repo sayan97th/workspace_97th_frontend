@@ -211,7 +211,9 @@ const AddNewContentMenu: React.FC<AddNewContentMenuProps> = ({ anchor_el, is_ope
       }
       if (created_item.board_type === "private") toast.success(`Created private ${option.kind.noun} "${created_item.label}"`);
       const href = getLeafHref(created_item);
-      router.push(option.opens_import ? `${href}?import=1` : href);
+      // A new dashboard opens straight on its "Connect boards" dialog, it shows nothing until boards are connected.
+      const is_dashboard = option.payload.type === "leaf" && option.payload.view_key === "dashboard";
+      router.push(option.opens_import ? `${href}?import=1` : is_dashboard ? `${href}?connect=1` : href);
     } catch (error) {
       toast.error(apiErrorMessage(error, `We couldn't create this ${option.kind.noun}.`));
       throw error;

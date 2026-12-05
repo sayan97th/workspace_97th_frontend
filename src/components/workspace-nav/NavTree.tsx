@@ -30,6 +30,7 @@ import FolderColorPopover from "./FolderColorPopover";
 import ActionMenu, { type ActionMenuSection } from "@/components/ui/dropdown/ActionMenu";
 import AddNewContentMenu from "./AddNewContentMenu";
 import CreateContentModal, { CREATE_CONTENT_KINDS, type CreateContentKind, type CreateContentValues } from "./CreateContentModal";
+import BoardTemplatePickerModal from "./BoardTemplatePickerModal";
 import MoveNavItemModal from "./MoveNavItemModal";
 import MoveToWorkspaceModal from "./MoveToWorkspaceModal";
 import NavItemMenu, { type NavItemCreateKind, type NavItemMenuActions } from "./NavItemMenu";
@@ -79,11 +80,12 @@ const AUTO_EXPAND_DELAY_MS = 600;
 
 type CreateOption = { kind: CreateContentKind; payload: CreateFormState["payload"] };
 
-/** The folder menu's "Add to folder" rows, by kind. */
+/** The folder menu's "Create in folder" rows, by kind. */
 const CREATE_OPTION_BY_KIND: Record<NavItemCreateKind, CreateOption> = {
   board: { kind: CREATE_CONTENT_KINDS.board, payload: { type: "leaf", view_key: "board" } },
   doc: { kind: CREATE_CONTENT_KINDS.doc, payload: { type: "leaf", view_key: "doc" } },
   dashboard: { kind: CREATE_CONTENT_KINDS.dashboard, payload: { type: "leaf", view_key: "dashboard" } },
+  form: { kind: CREATE_CONTENT_KINDS.form, payload: { type: "leaf", view_key: "form" } },
   folder: { kind: CREATE_CONTENT_KINDS.folder, payload: { type: "group" } },
 };
 
@@ -121,6 +123,8 @@ const NavTree: React.FC<NavTreeProps> = ({ nav, workspace_slug, search_query = "
 
   const [menu, setMenu] = useState<MenuState>(CLOSED_MENU);
   const [create_form, setCreateForm] = useState<CreateFormState | null>(null);
+  /** The folder "Choose from templates" was opened from, null while the picker is closed. */
+  const [template_parent_id, setTemplateParentId] = useState<number | null>(null);
   /** Folder a new doc lands in while the "Create Doc" dialog is open, undefined while closed. */
   const [moving_nodes, setMovingNodes] = useState<WorkspaceNavNode[]>([]);
   const [pending_delete, setPendingDelete] = useState<WorkspaceNavNode[]>([]);
@@ -468,6 +472,7 @@ const NavTree: React.FC<NavTreeProps> = ({ nav, workspace_slug, search_query = "
     onDelete: (node) => setPendingDelete([node]),
     onArchive: (node) => setPendingArchive([node]),
     onCreateInside: (node, kind) => openCreateForm(CREATE_OPTION_BY_KIND[kind], node.id),
+    onCreateFromTemplate: (node) => setTemplateParentId(node.id),
     onChangeColor: (node) => setColorTarget({ anchor_el: row_refs.current.get(node.id) ?? null, node }),
   };
 
@@ -483,8 +488,12 @@ const NavTree: React.FC<NavTreeProps> = ({ nav, workspace_slug, search_query = "
     const { kind, parent_id, payload } = create_form;
     const is_folder = payload.type === "group";
     try {
-      await nav.createItem({ ...payload, label, parent_id, ...(is_folder ? {} : { board_type }) });
+      const created_item = await nav.createItem({ ...payload, label, parent_id, ...(is_folder ? {} : { board_type }) });
       if (parent_id !== null) nav.setGroupsExpanded([parent_id], true);
+      // A new dashboard opens straight on its "Connect boards" dialog, it shows nothing until boards are connected.
+      if (created_item && payload.type === "leaf" && payload.view_key === "dashboard") {
+        router.push(`${getLeafHref(created_item)}?connect=1`);
+      }
     } catch (error) {
       toast.error(apiErrorMessage(error, `We couldn't create this ${kind.noun}.`));
       throw error;
@@ -697,6 +706,20 @@ const NavTree: React.FC<NavTreeProps> = ({ nav, workspace_slug, search_query = "
         kind={create_form?.kind ?? CREATE_CONTENT_KINDS.board}
         onSubmit={submitCreateForm}
         onClose={() => setCreateForm(null)}
+      />
+
+      <BoardTemplatePickerModal
+        is_open={template_parent_id !== null}
+        kind="board"
+        workspace_slug={workspace_slug}
+        parent_id={template_parent_id}
+        onCreated={(board) => {
+          void nav.reload();
+          if (template_parent_id !== null) nav.setGroupsExpanded([template_parent_id], true);
+          toast.success(`Created "${board.label}" from a template`);
+          router.push(getLeafHref(board));
+        }}
+        onClose={() => setTemplateParentId(null)}
       />
 
       <MoveNavItemModal

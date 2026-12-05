@@ -1,5 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BoardInviteModal } from "@/components/board";
 import type { BoardPersonOption } from "@/components/board/toolbar/types";
 import TableBoardView, { type DashboardBoardEmbed } from "@/components/workspace-nav/TableBoardView";
@@ -99,6 +100,10 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   const [access, setAccess] = useState<BoardAccessEntry[]>([]);
   const [workspace_members, setWorkspaceMembers] = useState<WorkspaceMember[]>([]);
   const [is_invite_open, setIsInviteOpen] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+  const search_params = useSearchParams();
+  const wants_connect_dialog = search_params.get("connect") === "1";
 
   useEffect(() => {
     let cancelled = false;
@@ -123,6 +128,14 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
       cancelled = true;
     };
   }, [dashboard_id]);
+
+  // `?connect=1` (a dashboard that was just created) opens "Connect boards" once it has loaded,
+  // then the flag leaves the URL so a refresh does not open it again.
+  useEffect(() => {
+    if (!wants_connect_dialog || connected === null) return;
+    if (can_edit_boards && connected.length === 0) setIsConnectOpen(true);
+    router.replace(pathname);
+  }, [wants_connect_dialog, connected, can_edit_boards, router, pathname]);
 
   // Who can open the dashboard, for the Invite button, like any board.
   useEffect(() => {
