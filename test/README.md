@@ -7,6 +7,7 @@ Every frontend test lives here, in a folder that mirrors where the code under te
 | `board/table/` | The table engine: `treeUtils`, `useBoardTable` (row menu state and callbacks), `BoardTable` wired to the row menu |
 | `board/table/menus/` | `RowMenu` and its rules |
 | `board/table/formula/` | The formula engine |
+| `dashboard/` | Dashboards: `DashboardPageView` (with the board table and widget grid stubbed), its header and People filter, `useDashboardWidgets`, `ConnectBoardsModal` and the pure widget, grid and filter engines |
 | `workspace-nav/` | The pure tree helpers behind `TableBoardView` (`boardItemTree`) |
 | `services/` | API service contracts (URL, verb and body of every request) |
 | `lib/` | Shared helpers such as `getApiErrorMessage` |
