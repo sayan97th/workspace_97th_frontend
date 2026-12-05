@@ -6,8 +6,9 @@ import type { DashboardWidgetLayout } from "@/types/dashboard";
  * lands on down, then everything settles upwards again. Pure functions, no DOM.
  */
 export const GRID_COLUMNS = 12;
-export const GRID_ROW_HEIGHT = 40;
-export const GRID_GAP = 16;
+export const GRID_ROW_HEIGHT = 48;
+// Rows grow by what the gap gave back, so saved layouts keep their height.
+export const GRID_GAP = 8;
 export const MIN_WIDGET_WIDTH = 2;
 export const MIN_WIDGET_HEIGHT = 2;
 export const MAX_WIDGET_HEIGHT = 40;

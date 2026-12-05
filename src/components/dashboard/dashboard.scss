@@ -5,6 +5,8 @@
 @use "../../styles/responsive/breakpoints" as *;
 
 $dashboard-gutter: 24px;
+// The widget canvas hugs the page edges like monday's dashboards: a thin inset, not the gutter.
+$dashboard-canvas-inset: 8px;
 $dashboard-accent: var(--color-boardtree-accent);
 $dashboard-text: var(--color-shell-text);
 $dashboard-muted: var(--color-shell-text-secondary);
@@ -35,7 +37,7 @@ $dashboard-hover: var(--color-boardtree-hover);
   min-height: 0;
   flex: 1;
   overflow: auto;
-  padding: 8px $dashboard-gutter 96px;
+  padding: $dashboard-canvas-inset $dashboard-canvas-inset 96px;
 }
 
 // Tables sit on the same white as their rows (un-contained tables), like a board's Main table.
@@ -815,10 +817,6 @@ html:not(.dark) .dashboard-page {
 @include phone {
   .dashboard-page__chrome {
     padding: 10px $phone-gutter 0;
-  }
-
-  .dashboard-page__scroll {
-    padding-inline: 8px;
   }
 
   .dashboard-header__title h1 {
