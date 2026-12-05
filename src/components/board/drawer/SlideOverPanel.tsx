@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
+import { useDockedDrawerSpace } from "./useDockedDrawerSpace";
 import "./board-drawer.css";
 
 export type SlideOverPanelProps = {
@@ -19,6 +20,8 @@ export type SlideOverPanelProps = {
    * closes the drawer. `false` docks the drawer next to the page instead, like
    * monday.com's item panel: no backdrop, the board behind stays usable (pick
    * another item, edit cells) and the drawer only closes from its own controls or Escape.
+   * On wide screens the page also ends where the drawer starts, so the whole
+   * board stays scrollable beside it (see {@link useDockedDrawerSpace}).
    */
   is_modal?: boolean;
 };
@@ -49,6 +52,7 @@ function SlideOverPanel({
   const [is_mounted, setIsMounted] = useState(is_open);
   const [is_visible, setIsVisible] = useState(false);
   const panel_ref = useRef<HTMLDivElement>(null);
+  const has_docked_space = useDockedDrawerSpace(panel_ref, is_open && is_mounted && !is_modal);
 
   useEffect(() => {
     if (is_open) {
@@ -117,6 +121,7 @@ function SlideOverPanel({
         data-visible={is_visible || undefined}
         data-expanded={is_expanded || undefined}
         data-docked={!is_modal || undefined}
+        data-docked-space={has_docked_space || undefined}
         className={`board-drawer ${panel_class_name}`}
       >
         {children}

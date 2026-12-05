@@ -157,6 +157,25 @@ html.dark {
   }
 }
 
+/*
+ * Docked with its own column (see `useDockedDrawerSpace`): the page ends where
+ * the drawer starts, so the board keeps every row, column and scrollbar in
+ * view and scrolls freely while the drawer stays open. The drawer then sits
+ * beside the board instead of over it, so the heavy floating shadow gives way
+ * to a hairline edge and a soft falloff.
+ */
+html[data-board-drawer-docked] .app-shell__main {
+  margin-right: var(--board-drawer-docked-width, 0px);
+}
+
+.board-drawer[data-docked-space] {
+  box-shadow: -10px 0 24px -18px rgba(15, 23, 42, 0.28);
+}
+
+html.dark .board-drawer[data-docked-space] {
+  box-shadow: -12px 0 28px -18px rgba(0, 0, 0, 0.7);
+}
+
 /* Doubled class so it wins over `.board-drawer__icon-button`'s display, declared further down. */
 @media (max-width: 640px) {
   .board-drawer__icon-button.board-drawer__expand-button {
