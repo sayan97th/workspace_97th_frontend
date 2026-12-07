@@ -123,6 +123,8 @@ const FeedReplyComposer = forwardRef<FeedReplyComposerRef, FeedReplyComposerProp
   const [mention_picks, setMentionPicks] = useState<MentionPick[]>([]);
   const [is_emoji_open, setIsEmojiOpen] = useState(false);
 
+  // Send waits for inline images still uploading, they'd be left out of the body.
+  const [is_image_uploading, setIsImageUploading] = useState(false);
   const has_draft = !isDraftEmpty(value, plain_text);
 
   const mention_matches = useMemo(
@@ -200,7 +202,7 @@ const FeedReplyComposer = forwardRef<FeedReplyComposerRef, FeedReplyComposerProp
 
   const submit = () => {
     const body = value.trim();
-    if (isDraftEmpty(body, plain_text)) return;
+    if (is_image_uploading || isDraftEmpty(body, plain_text)) return;
     onSubmit(body, collectMentionedIds(body));
     setValue("");
     setPlainText("");
@@ -238,6 +240,7 @@ const FeedReplyComposer = forwardRef<FeedReplyComposerRef, FeedReplyComposerProp
             can_mention
             {...pasted_mentions.editor_props}
             onOpenEmojiPalette={() => setIsEmojiOpen(true)}
+            onImageUploadingChange={setIsImageUploading}
           />
         </div>
 
@@ -294,7 +297,7 @@ const FeedReplyComposer = forwardRef<FeedReplyComposerRef, FeedReplyComposerProp
             <button
               type="button"
               onClick={submit}
-              disabled={!has_draft}
+              disabled={!has_draft || is_image_uploading}
               aria-keyshortcuts="Meta+Enter Control+Enter"
               title={`${submit_label} (${mod_key_label} + Enter)`}
               className="feed-composer__send"

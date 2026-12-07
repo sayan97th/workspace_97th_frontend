@@ -4,14 +4,13 @@ import type { Editor } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import TiptapImage from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Markdown } from "@tiptap/markdown";
 import { useSavedReplies } from "@/hooks/useSavedReplies";
 import { isSubmitShortcut } from "@/lib/keyboard";
-import { inlineUploadService } from "@/services/inline-upload.service";
 import { SafeHistory } from "../doc/editor/extensions/safe-history";
 import { createSuggestionStore } from "../doc/editor/suggestion-store";
+import { hasPendingImageUploads, InlineImage, insertImageUploads, pickImageFiles } from "./inlineImageUploads";
 import InsertLinkModal from "./InsertLinkModal";
 import { getPastedMarkdown } from "./markdown/markdownPaste";
 import { findNamedMentions, MentionHighlight, refreshMentionHighlight } from "./mentionHighlight";
@@ -150,6 +149,8 @@ export type RichTextComposerProps = {
   outside_people?: BoardPersonOption[];
   /** Opens the board's invite dialog, offered for a pasted `@Name` of someone not on this private board. */
   onInviteToBoard?: () => void;
+  /** Called when an inline image starts or stops uploading, so the parent can hold Send until every image has its stored URL. */
+  onImageUploadingChange?: (is_uploading: boolean) => void;
 };
 
 /** A flagged pasted `@name` the caret sits in, with its place in the document, for the fix popover. */
@@ -249,6 +250,7 @@ const RichTextComposer = forwardRef<RichTextComposerRef, RichTextComposerProps>(
       onTagMentions,
       outside_people = NO_PEOPLE,
       onInviteToBoard,
+      onImageUploadingChange,
     },
     ref
   ) => {
@@ -258,6 +260,8 @@ const RichTextComposer = forwardRef<RichTextComposerRef, RichTextComposerProps>(
     const suggestion_key_down_ref = useRef(onSuggestionKeyDown);
     const submit_shortcut_ref = useRef(onSubmitShortcut);
     const escape_ref = useRef(onEscape);
+    const image_uploading_change_ref = useRef(onImageUploadingChange);
+    const is_image_uploading_ref = useRef(false);
     const mention_people_ref = useRef(mention_people);
     const tag_mentions_ref = useRef(onTagMentions);
     // Group names picked from the `@` list (Everyone, a team), colored like a person once inserted.
@@ -302,6 +306,7 @@ const RichTextComposer = forwardRef<RichTextComposerRef, RichTextComposerProps>(
       suggestion_key_down_ref.current = onSuggestionKeyDown;
       submit_shortcut_ref.current = onSubmitShortcut;
       escape_ref.current = onEscape;
+      image_uploading_change_ref.current = onImageUploadingChange;
       mention_people_ref.current = mention_people;
       tag_mentions_ref.current = onTagMentions;
       outside_people_ref.current = outside_people;
@@ -352,7 +357,7 @@ const RichTextComposer = forwardRef<RichTextComposerRef, RichTextComposerProps>(
           link: { openOnClick: false, autolink: true, HTMLAttributes: { rel: "noopener noreferrer" } },
         }),
         ...buildRichTextBlockExtensions(),
-        TiptapImage,
+        InlineImage,
         // Top level only: `includeChildren` maps old placeholder decorations
         // through every step, and undo can map them out of range ("Position -1
         // outside of fragment"). An empty toggle title gets its hint from CSS.
@@ -388,7 +393,14 @@ const RichTextComposer = forwardRef<RichTextComposerRef, RichTextComposerProps>(
         trigger_change_ref.current?.(detectTrigger(current_editor));
         mention_query_change_ref.current?.(detectMentionQuery(current_editor, getMentionNames()));
       },
-      onTransaction: ({ editor: current_editor }) => sync_active_flag_ref.current(current_editor),
+      onTransaction: ({ editor: current_editor, transaction }) => {
+        sync_active_flag_ref.current(current_editor);
+        if (!transaction.docChanged) return;
+        const is_uploading = hasPendingImageUploads(current_editor);
+        if (is_uploading === is_image_uploading_ref.current) return;
+        is_image_uploading_ref.current = is_uploading;
+        image_uploading_change_ref.current?.(is_uploading);
+      },
       onFocus: ({ editor: current_editor }) => sync_active_flag_ref.current(current_editor),
       onSelectionUpdate: ({ editor: current_editor }) => {
         trigger_change_ref.current?.(detectTrigger(current_editor));
@@ -440,7 +452,8 @@ const RichTextComposer = forwardRef<RichTextComposerRef, RichTextComposerProps>(
           if (isSubmitShortcut(event)) {
             event.preventDefault();
             const submitDraft = submit_shortcut_ref.current;
-            if (!submitDraft) return true;
+            // An image still uploading would be left out of the sent body.
+            if (!submitDraft || is_image_uploading_ref.current) return true;
             submitDraft();
             // Blurs so the post-submit external reset (parent clearing `value`
             // back to "") is picked up by the sync effect below, which only
@@ -477,10 +490,10 @@ const RichTextComposer = forwardRef<RichTextComposerRef, RichTextComposerProps>(
           return false;
         },
         handlePaste: (view, event) => {
-          const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith("image/"));
+          const files = pickImageFiles(event.clipboardData?.files);
           if (files.length > 0) {
             event.preventDefault();
-            files.forEach((file) => void uploadAndInsert(file));
+            uploadAndInsert(files);
             return true;
           }
           // Pasted Markdown becomes formatting, except inside a code block (kept literal)
@@ -494,11 +507,13 @@ const RichTextComposer = forwardRef<RichTextComposerRef, RichTextComposerProps>(
           editor.chain().focus().insertContent(markdown, { contentType: "markdown" }).setMeta(PASTED_MENTIONS_META, true).run();
           return true;
         },
-        handleDrop: (_view, event) => {
-          const files = Array.from(event.dataTransfer?.files ?? []).filter((file) => file.type.startsWith("image/"));
+        handleDrop: (view, event) => {
+          const files = pickImageFiles(event.dataTransfer?.files);
           if (files.length === 0) return false;
           event.preventDefault();
-          files.forEach((file) => void uploadAndInsert(file));
+          // Lands where it was dropped, not at the caret.
+          const drop_pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+          uploadAndInsert(files, drop_pos);
           return true;
         },
       },
@@ -510,13 +525,9 @@ const RichTextComposer = forwardRef<RichTextComposerRef, RichTextComposerProps>(
       editor.view.dispatch(refreshMentionHighlight(editor.state.tr));
     }, [editor, mention_people]);
 
-    const uploadAndInsert = async (file: File) => {
-      try {
-        const url = await inlineUploadService.uploadImage(file);
-        editor?.chain().focus().setImage({ src: url }).run();
-      } catch {
-        // Upload failed silently, the draft stays usable, the image just doesn't appear.
-      }
+    // Previews go in right away, in order, where they were placed; each one's stored URL replaces it once uploaded.
+    const uploadAndInsert = (files: File[], at_pos?: number) => {
+      if (editor) insertImageUploads(editor, files, at_pos);
     };
 
     const [is_link_modal_open, setIsLinkModalOpen] = useState(false);
@@ -703,7 +714,7 @@ const RichTextComposer = forwardRef<RichTextComposerRef, RichTextComposerProps>(
         multiple
         hidden
         onChange={(event) => {
-          Array.from(event.target.files ?? []).forEach((file) => void uploadAndInsert(file));
+          uploadAndInsert(pickImageFiles(event.target.files));
           event.target.value = "";
         }}
       />

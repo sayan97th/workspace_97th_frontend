@@ -129,7 +129,9 @@ const CommentEditForm: React.FC<CommentEditFormProps> = ({
   });
 
   // Mirrors the hooks' save guard: an update may be only files, but never nothing at all.
-  const can_save = value.trim().length > 0 || value.includes("![") || attachments.length > 0;
+  // Save waits for inline images still uploading, they'd be left out of the body.
+  const [is_image_uploading, setIsImageUploading] = useState(false);
+  const can_save = (value.trim().length > 0 || value.includes("![") || attachments.length > 0) && !is_image_uploading;
 
   const mention_matches = useMemo(
     () =>
@@ -198,6 +200,7 @@ const CommentEditForm: React.FC<CommentEditFormProps> = ({
           onSuggestionKeyDown={mention_navigation.handleKeyDown}
           can_mention={can_mention}
           {...pasted_mentions.editor_props}
+          onImageUploadingChange={setIsImageUploading}
           autoFocus={autoFocus}
           onOpenEmojiPalette={toggleEmojiPalette}
           onAttachFiles={onAddFiles ? openFilePicker : undefined}

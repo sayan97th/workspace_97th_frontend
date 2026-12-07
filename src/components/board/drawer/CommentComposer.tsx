@@ -143,8 +143,10 @@ const CommentComposer: React.FC<CommentComposerProps> = ({
   // (mirrors the `isRichTextEmpty(body) && attachments.length === 0` guard
   // in `useBoardItemDrawer`'s `postComment`), so the send button shouldn't
   // disable itself in that case.
-  const has_draft = value.trim().length > 0 || value.includes("![") || attachments.length > 0;
-  const is_uploading = upload_progress !== null;
+  // An inline image still uploading counts as a draft, and holds Send until it has its stored URL.
+  const [is_image_uploading, setIsImageUploading] = useState(false);
+  const has_draft = value.trim().length > 0 || value.includes("![") || attachments.length > 0 || is_image_uploading;
+  const is_uploading = upload_progress !== null || is_image_uploading;
   const show_notify_picker = notify_target === target;
   const show_emoji_palette = emoji_palette_target === target;
   const can_notify = Boolean(onToggleNotifyPicker && onPickNotifyPerson);
@@ -367,6 +369,7 @@ const CommentComposer: React.FC<CommentComposerProps> = ({
             can_link_items={reference_items.length > 0}
             onOpenEmojiPalette={() => onToggleEmojiPalette(target)}
             onAttachFiles={is_update && onAddFiles ? () => file_input_ref.current?.click() : undefined}
+            onImageUploadingChange={setIsImageUploading}
           />
 
           {show_actions && (

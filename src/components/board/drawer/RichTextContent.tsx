@@ -6,6 +6,7 @@ import DOMPurify from "dompurify";
 import { PersonCardPopover, useHoverCardController, type HoverCardPerson } from "@/components/people/PersonHoverCard";
 import { MENTION_HIGHLIGHT_CLASS, MENTION_PATTERN } from "./mentionHighlight";
 import { CODE_COPIED_LABEL, CODE_COPY_LABEL, renderRichTextMarkdown } from "./markdown/renderRichTextMarkdown";
+import { layoutInlineImages } from "./markdown/layoutInlineImages";
 import { renderMermaidDiagrams } from "./markdown/renderMermaidDiagrams";
 import { useCommentMedia } from "./media/CommentMediaContext";
 import { toViewerFile } from "./media/threadMedia";
@@ -28,8 +29,6 @@ export type RichTextContentProps = {
    */
   mention_names?: readonly string[];
 };
-
-const IMG_TAG_PATTERN = /<img[^>]*src="([^"]*)"[^>]*>/g;
 
 // PhotoSwipe only downloads the first time an image in a body is opened outside an update thread.
 const FileImageViewer = dynamic(() => import("../table/menus/FileImageViewer"), { ssr: false });
@@ -93,9 +92,9 @@ const findMentionedPerson = (people: HoverCardPerson[], mention: string): HoverC
  * instead of changing the URL, and ` ```mermaid ` blocks are drawn as
  * diagrams once the body is on screen.
  * A `[#Item name](/boards/1/pulses/2)` link written by the composer's `#` picker
- * renders as a chip that opens that item through the router. When the body carries two or more inline images, they're pulled out of
- * the flowing text and laid out as a grid instead of stacked full-width,
- * matching Monday's own update media gallery.
+ * renders as a chip that opens that item through the router. Images stay
+ * where they were placed in the text, like monday's updates: two or more
+ * back to back become a grid at that spot (see {@link layoutInlineImages}).
  */
 const RichTextContent: React.FC<RichTextContentProps> = ({ html: body, className, people, mention_names }) => {
   const router = useRouter();
@@ -112,11 +111,10 @@ const RichTextContent: React.FC<RichTextContentProps> = ({ html: body, className
     return DOMPurify.sanitize(parsed_html, { ADD_ATTR: ["target", "loading"] });
   }, [parsed_html]);
 
-  const { text_html, gallery_urls } = useMemo(() => {
-    const urls = Array.from(sanitized_html.matchAll(IMG_TAG_PATTERN)).map((match) => match[1]);
-    if (urls.length < 2) return { text_html: markItemReferences(highlightMentions(sanitized_html, mention_names)), gallery_urls: [] as string[] };
-    return { text_html: markItemReferences(highlightMentions(sanitized_html.replace(IMG_TAG_PATTERN, ""), mention_names)), gallery_urls: urls };
-  }, [sanitized_html, mention_names]);
+  const text_html = useMemo(
+    () => markItemReferences(highlightMentions(layoutInlineImages(sanitized_html), mention_names)),
+    [sanitized_html, mention_names]
+  );
 
   const handleMouseOver = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!people?.length) return;
@@ -212,14 +210,6 @@ const RichTextContent: React.FC<RichTextContentProps> = ({ html: body, className
   return (
     <div ref={container_ref} className={`shell-rich-text-content ${className ?? ""}`} onMouseOver={handleMouseOver} onMouseOut={handleMouseOut} onClick={handleClick}>
       <div dangerouslySetInnerHTML={{ __html: text_html }} />
-      {gallery_urls.length > 0 && (
-        <div className="rich-text-image-gallery">
-          {gallery_urls.map((url, index) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={`${url}-${index}`} src={url} alt="" />
-          ))}
-        </div>
-      )}
       <PersonCardPopover target={target} onEnter={keepOpen} onLeave={hide} onDismiss={dismiss} />
       {local_viewer && <FileImageViewer images={local_viewer.files} index={local_viewer.index} onClose={() => setLocalViewer(null)} />}
     </div>

@@ -783,9 +783,39 @@ html.dark {
   pointer-events: none;
 }
 
+/* An image in the draft sits where it was placed and is sent there, sized like the posted body shows it. */
+.shell-rich-text-editor.ProseMirror img {
+  display: block;
+  max-height: 240px;
+  width: auto;
+  object-fit: contain;
+}
+
 .shell-rich-text-editor.ProseMirror img.ProseMirror-selectednode {
   outline: 2px solid var(--rt-link);
   outline-offset: 2px;
+}
+
+/* A local preview while the file uploads (`insertImageUploads`), sharp again once it has its stored URL. */
+.shell-rich-text-editor.ProseMirror img[data-uploading="true"] {
+  opacity: 0.55;
+  filter: saturate(0.6);
+  animation: rich-text-image-uploading 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes rich-text-image-uploading {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-rich-text-editor.ProseMirror img[data-uploading="true"] {
+    animation: none;
+  }
 }
 
 /* `@Full Name` runs, live in the editor and in a posted body. */
