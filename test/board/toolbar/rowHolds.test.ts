@@ -228,3 +228,283 @@ describe("buildFilterPrefillValues", () => {
     expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [paused, locked] }, COLUMNS, "7")).toEqual({});
   });
 });
+
+describe("deriveBoardRows row holds, edge cases", () => {
+  const new_row: Row = { id: "n", name: "New item", owners: [], due: null, status: "working" };
+
+  test("no holds leaves the result exactly as before, with nothing reported", () => {
+    const result = derive(ROWS, { selected_person_ids: ["7"], ...SORTED_BY_DUE });
+    expect(result.groups[0].rows.map((row) => row.id)).toEqual(["a", "b", "d"]);
+    expect(result.held_rows).toEqual({});
+  });
+
+  test("a held row counts as visible while it is shown", () => {
+    const held = derive([...ROWS, new_row], { selected_person_ids: ["7"] }, { n: NEW_ROW_SLOT });
+    expect(held.visible_row_count).toBe(4);
+    expect(held.total_row_count).toBe(5);
+  });
+
+  test("a hold for a row that is not on the board changes nothing", () => {
+    const held = derive(ROWS, { selected_person_ids: ["7"] }, { ghost: NEW_ROW_SLOT });
+    expect(held.groups[0].rows.map((row) => row.id)).toEqual(["a", "b", "d"]);
+    expect(held.held_rows).toEqual({});
+  });
+
+  test("a row both filtered out and out of its sorted slot is reported as filtered out", () => {
+    const filtered_sorted = { selected_person_ids: ["7"], ...SORTED_BY_DUE };
+    const held = derive([new_row, ...ROWS], filtered_sorted, { n: NEW_ROW_SLOT });
+    expect(held.groups[0].rows.map((row) => row.id)).toEqual(["n", "a", "b", "d"]);
+    expect(held.held_rows).toEqual({ n: "filter" });
+  });
+
+  test("two held rows each keep their own slot, and a neighbor shifting never flags the other", () => {
+    // "a" moved to the end, "d" kept its place among the others.
+    const edited = ROWS.map((row) => (row.id === "a" ? { ...row, due: "2026-12-31" } : row.id === "d" ? { ...row, due: "2026-12-06" } : row));
+    const held = derive(edited, SORTED_BY_DUE, { a: { group_key: "g1", index: 0 }, d: { group_key: "g1", index: 3 } });
+    expect(held.groups[0].rows.map((row) => row.id)).toEqual(["a", "b", "c", "d"]);
+    expect(held.held_rows).toEqual({ a: "move" });
+  });
+
+  test("a slot from another table is ignored, the row keeps its place in the unsorted list", () => {
+    const edited = ROWS.map((row) => (row.id === "a" ? { ...row, due: "2026-12-31" } : row));
+    const held = derive(edited, SORTED_BY_DUE, { a: { group_key: "other-group", index: 3 } });
+    expect(held.groups[0].rows.map((row) => row.id)).toEqual(["a", "b", "c", "d"]);
+  });
+
+  test("a slot past the end of the table is clamped to the last place", () => {
+    const edited = ROWS.map((row) => (row.id === "a" ? { ...row, due: "2026-12-31" } : row));
+    const held = derive(edited, SORTED_BY_DUE, { a: { group_key: "g1", index: 99 } });
+    expect(held.groups[0].rows.map((row) => row.id)).toEqual(["b", "c", "d", "a"]);
+    expect(held.held_rows).toEqual({});
+  });
+
+  test("descending sorts keep held slots too", () => {
+    const desc = { sort_rules: [{ id: "s1", sort_option_id: "due", direction: "desc" as const, join_operator: "and" as const }] };
+    const edited = ROWS.map((row) => (row.id === "d" ? { ...row, due: "2026-11-01" } : row));
+    expect(derive(edited, desc).groups[0].rows.map((row) => row.id)).toEqual(["c", "b", "a", "d"]);
+    const held = derive(edited, desc, { d: { group_key: "g1", index: 0 } });
+    expect(held.groups[0].rows.map((row) => row.id)).toEqual(["d", "c", "b", "a"]);
+    expect(held.held_rows).toEqual({ d: "move" });
+  });
+
+  test("a Group by bucket that no longer exists falls back to the row's own bucket", () => {
+    const grouped = { group_by_option_id: "status" };
+    const held = derive(ROWS, grouped, { b: { group_key: "stuck", index: 0 } });
+    expect(held.groups.map((group) => group.id).sort()).toEqual(["done", "working"]);
+    expect(held.groups.find((group) => group.id === "working")!.rows.map((row) => row.id)).toEqual(["b", "c"]);
+    expect(held.held_rows).toEqual({});
+  });
+
+  test("a held row filtered out under Group by stays in its bucket and is reported as filtered out", () => {
+    const grouped = { group_by_option_id: "status", selected_person_ids: ["7"] };
+    const edited = ROWS.map((row) => (row.id === "b" ? { ...row, owners: [] } : row));
+    const held = derive(edited, grouped, { b: { group_key: "working", index: 0 } });
+    expect(held.groups.find((group) => group.id === "working")!.rows.map((row) => row.id)).toEqual(["b"]);
+    expect(held.held_rows).toEqual({ b: "filter" });
+  });
+
+  test("a search hides nothing on hold", () => {
+    const held = derive([...ROWS, new_row], { search_query: "alpha", search_column_ids: ["name"] }, { n: NEW_ROW_SLOT });
+    expect(held.groups[0].rows.map((row) => row.id)).toEqual(["a", "n"]);
+    expect(held.held_rows).toEqual({ n: "filter" });
+  });
+});
+
+describe("deriveBoardRows row holds with subitem filters", () => {
+  type TreeRow = Row & { subs: TreeRow[] };
+  const sub_status: BoardFilterField<TreeRow> = {
+    id: "sub_status",
+    label: "Subitem status",
+    kind: "option",
+    scope: "subitem",
+    getText: (row) => row.status,
+    getOptionIds: (row) => [row.status],
+  };
+  const tree: TreeRow[] = [
+    { ...ROWS[0], subs: [{ ...ROWS[0], id: "a1", status: "done", subs: [] }] },
+    { ...ROWS[1], subs: [{ ...ROWS[1], id: "b1", status: "stuck", subs: [] }, { ...ROWS[1], id: "b2", status: "working", subs: [] }] },
+  ];
+  const fields = [...(FIELDS as unknown as BoardFilterField<TreeRow>[]), sub_status];
+  const config = (holds?: Record<string, BoardRowHold>): BoardToolbarConfig<TreeRow> => ({
+    ...(buildConfig([]) as unknown as BoardToolbarConfig<TreeRow>),
+    default_groups: [{ id: "g1", name: "Group", accent_color: "#000", rows: tree }],
+    filter_fields: fields,
+    getSubRows: (row) => row.subs,
+    row_holds: holds ? new Map(Object.entries(holds)) : undefined,
+  });
+  const inputs = {
+    quick_filter_facets: buildQuickFilterFacets(fields, []),
+    fields_by_id: new Map(fields.map((field) => [field.id, field])),
+    filter_context: INPUTS.filter_context,
+  };
+  const state = { ...BASE_STATE, include_subitems: true, quick_filter_selections: { sub_status: ["done"] } };
+
+  test("a held parent with no matching subitem stays, with all of its subitems", () => {
+    expect(deriveBoardRows(config(), state, inputs).groups[0].rows.map((row) => row.id)).toEqual(["a"]);
+
+    const held = deriveBoardRows(config({ b: { group_key: "g1", index: 1 } }), state, inputs);
+    expect(held.groups[0].rows.map((row) => row.id)).toEqual(["a", "b"]);
+    expect(held.visible_subitem_ids).toEqual({ a: ["a1"] });
+    expect(held.held_rows).toEqual({ b: "filter" });
+  });
+});
+
+describe("useRowHolds, more cases", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  test("releasing a row ends its hold right away without reporting it as expired", () => {
+    const onExpire = vi.fn();
+    const { result } = renderHook(() => useRowHolds({ onExpire }));
+    act(() => result.current.holdRow("1", "created", NEW_ROW_SLOT));
+    act(() => result.current.releaseRow("1"));
+    expect(result.current.row_holds.size).toBe(0);
+    act(() => vi.advanceTimersByTime(ROW_HOLD_CREATED_MS * 2));
+    expect(onExpire).not.toHaveBeenCalled();
+  });
+
+  test("holds expire one by one, each on its own time", () => {
+    const onExpire = vi.fn();
+    const { result } = renderHook(() => useRowHolds({ onExpire }));
+    act(() => {
+      result.current.holdRow("created", "created", NEW_ROW_SLOT);
+      result.current.holdRow("edited", "edited", { group_key: "g1", index: 0 });
+    });
+    act(() => vi.advanceTimersByTime(ROW_HOLD_EDITED_MS + 50));
+    expect([...result.current.row_holds.keys()]).toEqual(["created"]);
+    expect(onExpire).toHaveBeenCalledTimes(1);
+    expect(onExpire).toHaveBeenLastCalledWith("edited", expect.objectContaining({ reason: "edited" }));
+    act(() => vi.advanceTimersByTime(ROW_HOLD_CREATED_MS));
+    expect(result.current.row_holds.size).toBe(0);
+    expect(onExpire).toHaveBeenLastCalledWith("created", expect.objectContaining({ reason: "created" }));
+  });
+
+  test("an edit on a new row never shortens its creation hold", () => {
+    const { result } = renderHook(() => useRowHolds());
+    act(() => result.current.holdRow("1", "created", NEW_ROW_SLOT));
+    act(() => vi.advanceTimersByTime(1000));
+    act(() => result.current.holdRow("1", "edited", { group_key: "g1", index: 2 }));
+    act(() => vi.advanceTimersByTime(ROW_HOLD_EDITED_MS + 500));
+    expect(result.current.row_holds.get("1")).toEqual(NEW_ROW_SLOT);
+    expect(result.current.entries["1"].reason).toBe("created");
+  });
+
+  test("an edit while paused keeps the row paused, with at least the edit's time left", () => {
+    const { result } = renderHook(() => useRowHolds());
+    act(() => result.current.holdRow("1", "edited", NEW_ROW_SLOT));
+    act(() => vi.advanceTimersByTime(1500));
+    act(() => result.current.pauseRow("1"));
+    act(() => result.current.holdRow("1", "edited", NEW_ROW_SLOT));
+    expect(result.current.entries["1"].paused_remaining_ms).toBe(ROW_HOLD_EDITED_MS);
+    act(() => vi.advanceTimersByTime(ROW_HOLD_EDITED_MS * 3));
+    expect(result.current.row_holds.has("1")).toBe(true);
+  });
+
+  test("pause and resume on a row without a hold change nothing", () => {
+    const { result } = renderHook(() => useRowHolds());
+    const before = result.current.entries;
+    act(() => {
+      result.current.pauseRow("missing");
+      result.current.resumeRow("missing");
+    });
+    expect(result.current.entries).toBe(before);
+  });
+
+  test("resuming keeps the time left when it is more than the minimum", () => {
+    const { result } = renderHook(() => useRowHolds());
+    act(() => result.current.holdRow("1", "created", NEW_ROW_SLOT));
+    act(() => result.current.pauseRow("1"));
+    act(() => result.current.resumeRow("1"));
+    act(() => vi.advanceTimersByTime(ROW_HOLD_CREATED_MS - 200));
+    expect(result.current.row_holds.has("1")).toBe(true);
+    act(() => vi.advanceTimersByTime(400));
+    expect(result.current.row_holds.has("1")).toBe(false);
+  });
+});
+
+describe("buildFilterPrefillValues, more cases", () => {
+  const column = (id: number, type: BoardColumnDto["type"], extra: Partial<BoardColumnDto> = {}): BoardColumnDto =>
+    ({ id, type, label: `Column ${id}`, scope: "item", config: null, can_edit_values: true, ...extra }) as BoardColumnDto;
+  const COLUMNS = [column(11, "people"), column(12, "status"), column(15, "creation_log"), column(16, "label"), column(17, "text"), column(18, "people")];
+  const STATE: FilterPrefillState = {
+    selected_person_ids: [],
+    person_column_ids: null,
+    quick_filter_selections: {},
+    advanced_filter_rows: [],
+    advanced_filter_groups: [],
+    advanced_filter_operator: "and",
+  };
+  const rule = (column_id: string, values: string[], condition: "is" | "equals" | "is_not" | "contains" = "is") => ({
+    id: `${column_id}-${condition}`,
+    column_id,
+    condition,
+    value: "",
+    values,
+  });
+
+  test("no active filter fills nothing", () => {
+    expect(buildFilterPrefillValues(STATE, COLUMNS, "7")).toEqual({});
+  });
+
+  test("a board without People columns ignores the Person filter", () => {
+    expect(buildFilterPrefillValues({ ...STATE, selected_person_ids: ["7"] }, [column(12, "status")], "7")).toEqual({});
+  });
+
+  test("the Person filter reading only Creation log fills the first People column instead", () => {
+    expect(buildFilterPrefillValues({ ...STATE, selected_person_ids: ["7"], person_column_ids: ["15"] }, COLUMNS, "7")).toEqual({ "11": ["7"] });
+  });
+
+  test("the Person filter never fills a People column for a signed out viewer picking me", () => {
+    const state = { ...STATE, advanced_filter_rows: [rule("11", ["__me__"])] };
+    expect(buildFilterPrefillValues(state, COLUMNS, null)).toEqual({});
+  });
+
+  test("the Person filter wins over a Quick filter pick on the same column", () => {
+    const state = { ...STATE, selected_person_ids: ["7"], quick_filter_selections: { "11": ["9"] } };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7")).toEqual({ "11": ["7"] });
+  });
+
+  test("a Quick filter pick wins over an Advanced rule on the same column", () => {
+    const state = { ...STATE, quick_filter_selections: { "12": ["working"] }, advanced_filter_rows: [rule("12", ["done"])] };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7")).toEqual({ "12": "working" });
+  });
+
+  test("Label columns take a single pick like Status", () => {
+    expect(buildFilterPrefillValues({ ...STATE, quick_filter_selections: { "16": ["urgent"] } }, COLUMNS, "7")).toEqual({ "16": "urgent" });
+  });
+
+  test("conditions other than Is, text columns and facets that are not columns fill nothing", () => {
+    const state = {
+      ...STATE,
+      quick_filter_selections: { __group__: ["1"], "17": ["has_value"] },
+      advanced_filter_rows: [rule("12", ["done"], "is_not"), rule("11", ["7"], "contains")],
+    };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7")).toEqual({});
+  });
+
+  test("the legacy equals condition counts as Is", () => {
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [rule("12", ["done"], "equals")] }, COLUMNS, "7")).toEqual({ "12": "done" });
+  });
+
+  test("rules inside an And group fill, rules inside an Or group with several rules do not", () => {
+    const and_group = { id: "g1", join_operator: "and" as const, rules: [rule("12", ["done"]), rule("18", ["9"])] };
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_groups: [and_group] }, COLUMNS, "7")).toEqual({ "12": "done", "18": ["9"] });
+
+    const or_group = { ...and_group, join_operator: "or" as const };
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_groups: [or_group] }, COLUMNS, "7")).toEqual({});
+
+    const single_or_group = { ...or_group, rules: [rule("12", ["done"])] };
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_groups: [single_or_group] }, COLUMNS, "7")).toEqual({ "12": "done" });
+  });
+
+  test("a single top level rule fills even when the join is Or", () => {
+    expect(
+      buildFilterPrefillValues({ ...STATE, advanced_filter_operator: "or", advanced_filter_rows: [rule("12", ["done"])] }, COLUMNS, "7")
+    ).toEqual({ "12": "done" });
+  });
+
+  test("a rule saved before typed conditions (free text, no ids) fills nothing", () => {
+    const legacy = { id: "r", column_id: "12", condition: "is" as const, value: "Done", values: [] };
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [legacy] }, COLUMNS, "7")).toEqual({});
+  });
+});

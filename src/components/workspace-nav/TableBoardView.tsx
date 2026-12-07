@@ -207,10 +207,9 @@ import { BoardLoadingSpinner, CenteredMessage } from "@/app/(admin)/boards/_comp
 import ImportItemsModal from "@/components/board/import/ImportItemsModal";
 import ExportBoardModal from "@/components/board/export/ExportBoardModal";
 import { buildBoardPath } from "./helpers";
-import { buildFilterPrefillValues } from "./filterPrefillValues";
+import { useTableRowHolds } from "./useTableRowHolds";
 import { useRowHolds, type RowHoldEntry } from "@/components/board/row-hold/useRowHolds";
-import { RowHoldProvider, type RowHoldBadgeState, type RowHoldContextValue } from "@/components/board/row-hold/RowHoldContext";
-import type { BoardRowHold } from "@/components/board/toolbar/types";
+import { RowHoldProvider } from "@/components/board/row-hold/RowHoldContext";
 import { BoardPrivacyProvider, type BoardPrivacy } from "@/components/board/privacy/BoardPrivacyContext";
 import type { DashboardBoardFilter } from "@/types/dashboard";
 
@@ -1474,83 +1473,24 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
 
   const toolbar = useBoardToolbar(toolbar_config);
 
-  // ── Row holds (monday.com): on a filtered, sorted or grouped board a row
-  // that was just created or edited stays where it is for a moment, so a new
-  // item doesn't vanish before it is assigned and a changed date doesn't jump
-  // the row away under the cursor. New items also start with the values the
-  // filters ask for (the Person filter's "me" assigns the creator). ──
-  const hold_items_ref = useRef(items);
-  hold_items_ref.current = items;
-  const toolbar_groups_ref = useRef(toolbar.groups);
-  toolbar_groups_ref.current = toolbar.groups;
-  const held_rows_ref = useRef(toolbar.held_rows);
-  held_rows_ref.current = toolbar.held_rows;
-  const is_view_reshaped =
-    toolbar.active_filter_count > 0 ||
-    toolbar.selected_person_ids.length > 0 ||
-    toolbar.selected_team_ids.length > 0 ||
-    toolbar.search_query.trim() !== "" ||
-    toolbar.sort_rules.some((rule) => rule.sort_option_id) ||
-    toolbar.group_by_option_id !== BOARD_DEFAULT_GROUP_BY_ID;
-  const is_view_reshaped_ref = useRef(is_view_reshaped);
-  is_view_reshaped_ref.current = is_view_reshaped;
-
-  /** Where a row sits right now (its table or bucket and its index there), the slot a hold keeps it in. */
-  const captureRowSlot = (row_id: string): BoardRowHold => {
-    for (const group of toolbar_groups_ref.current) {
-      const index = group.rows.findIndex((row) => String(row.id) === row_id);
-      if (index >= 0) return { group_key: group.id, index };
-    }
-    return { group_key: null, index: null };
-  };
-
-  /** A new root item stays where it was inserted, visible even when the filters would hide it. */
-  const holdCreatedRow = (item_id: number) => {
-    if (is_view_reshaped_ref.current) row_holds.holdRow(String(item_id), "created", { group_key: null, index: null });
-  };
-
-  /** Edited root items wait a moment before the filters hide them or the sort moves them. Subitems never move on their own. */
-  const holdEditedRows = (item_ids: number[]) => {
-    if (!is_view_reshaped_ref.current) return;
-    const root_ids = new Set(hold_items_ref.current.map((item) => item.id));
-    for (const item_id of item_ids) {
-      if (root_ids.has(item_id)) row_holds.holdRow(String(item_id), "edited", captureRowSlot(String(item_id)));
-    }
-  };
-
-  /** The values a new root item starts with so it matches the filters, see `buildFilterPrefillValues`. */
-  const getFilterPrefillValues = (): Record<string, BoardItemValue> | undefined => {
-    const values = buildFilterPrefillValues(toolbar, item_columns, current_person_id);
-    return Object.keys(values).length ? values : undefined;
-  };
-
-  // A new item the filters still hide once its hold ends: say so, with a way to open it.
-  row_hold_expire_ref.current = (row_id, entry) => {
-    if (entry.reason !== "created" || held_rows_ref.current[row_id] !== "filter") return;
-    const row = findItemInTree(hold_items_ref.current, Number(row_id));
-    if (!row) return;
-    toast.showToast({
-      variant: "info",
-      title: "New item hidden by filters",
-      description: row.name !== "New item" ? row.name : undefined,
-      action_text: "Open",
-      onAction: () => handleRowClick(row),
-      dedupe_key: `row-hold-hidden-${row_id}`,
-    });
-  };
-
-  const row_hold_badges = useMemo(() => {
-    const badges: Record<string, RowHoldBadgeState> = {};
-    for (const [row_id, kind] of Object.entries(toolbar.held_rows)) {
-      const entry = row_holds.entries[row_id];
-      if (entry) badges[row_id] = { kind, entry };
-    }
-    return badges;
-  }, [toolbar.held_rows, row_holds.entries]);
-  const row_hold_context: RowHoldContextValue = useMemo(
-    () => ({ badges: row_hold_badges, pauseRow: row_holds.pauseRow, resumeRow: row_holds.resumeRow }),
-    [row_hold_badges, row_holds.pauseRow, row_holds.resumeRow]
-  );
+  // ── Row holds and filter prefill (monday.com), see `useTableRowHolds`. ──
+  const { holdCreatedRow, holdEditedRows, getFilterPrefillValues, context: row_hold_context } = useTableRowHolds({
+    row_holds,
+    expire_ref: row_hold_expire_ref,
+    toolbar,
+    items,
+    item_columns,
+    current_person_id,
+    onNewItemHidden: (row) =>
+      toast.showToast({
+        variant: "info",
+        title: "New item hidden by filters",
+        description: row.name !== "New item" ? row.name : undefined,
+        action_text: "Open",
+        onAction: () => handleRowClick(row),
+        dedupe_key: `row-hold-hidden-${row.id}`,
+      }),
+  });
   // ── Tabs — real saved views, applied onto the toolbar on every tab switch ──
   const buildViewUrl = (view: BoardViewDto): string =>
     view.is_primary ? `/boards/${board_id}` : `/boards/${board_id}/views/${view.id}`;
