@@ -1,0 +1,130 @@
+// A row held in place for a moment after it was created or edited (see `useRowHolds`): a pill next to its
+// name says why ("Filtered out", "Moving"), a thin line along its bottom edge runs down with the hold, and a
+// row about to be filtered out fades in the last moment, so it leaves softly instead of blinking away.
+
+:root {
+  --row-hold-filter: #e8930c;
+  --row-hold-filter-text: #a3620a;
+  --row-hold-move: var(--color-boardtree-accent);
+  --row-hold-move-text: var(--color-boardtree-accent);
+}
+
+.dark {
+  --row-hold-filter: #fdab3d;
+  --row-hold-filter-text: #fdc472;
+  --row-hold-move-text: color-mix(in srgb, var(--color-boardtree-accent) 55%, #fff);
+}
+
+.row-hold-badge {
+  --row-hold-color: var(--row-hold-filter);
+  --row-hold-text: var(--row-hold-filter-text);
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  margin-left: 2px;
+  padding: 0 7px 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--row-hold-color) 13%, transparent);
+  color: var(--row-hold-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  animation: row-hold-badge-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1.25);
+
+  &[data-kind="move"] {
+    --row-hold-color: var(--row-hold-move);
+    --row-hold-text: var(--row-hold-move-text);
+  }
+
+  svg {
+    flex: none;
+  }
+
+  // Paused while the row is worked on: the icon breathes so the pause reads as intentional.
+  &[data-paused] svg {
+    animation: row-hold-breathe 1.6s ease-in-out infinite;
+  }
+}
+
+.row-hold-timer {
+  --row-hold-color: var(--row-hold-filter);
+
+  position: absolute;
+  inset: 0;
+  z-index: 17; // above frozen cells (15/16), below sticky group headers (60/70), like the active row frame
+  pointer-events: none;
+
+  &[data-kind="move"] {
+    --row-hold-color: var(--row-hold-move);
+  }
+
+  &[data-paused] > * {
+    animation-play-state: paused;
+  }
+}
+
+.row-hold-timer__line {
+  position: absolute;
+  right: 0;
+  bottom: -1px; // over the row's own bottom border
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--row-hold-color) 55%, transparent), var(--row-hold-color));
+  transform-origin: left center;
+  animation: row-hold-deplete var(--row-hold-duration) linear var(--row-hold-delay) forwards;
+}
+
+.row-hold-timer__veil {
+  position: absolute;
+  inset: 0;
+  background: var(--color-boardtree-surface);
+  opacity: 0;
+  animation: row-hold-exit 320ms ease-in var(--row-hold-exit-delay) forwards;
+}
+
+@keyframes row-hold-deplete {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes row-hold-exit {
+  to {
+    opacity: 0.7;
+  }
+}
+
+@keyframes row-hold-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes row-hold-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-hold-badge,
+  .row-hold-badge[data-paused] svg,
+  .row-hold-timer__veil {
+    animation: none;
+  }
+}

@@ -15,6 +15,8 @@ import {
   type BoardFilterJoinOperator,
   type BoardQuickFilterFacet,
   type BoardGroupOrder,
+  type BoardRowHold,
+  type BoardRowHoldKind,
   type BoardSortRule,
   type BoardToolbarConfig,
 } from "./types";
@@ -57,6 +59,7 @@ export type BoardDerivedRows<TRow> = {
   visible_subitem_ids: Record<string, string[]> | null;
   row_colors: Record<string, string>;
   cell_colors: Record<string, Record<string, string>>;
+  held_rows: Record<string, BoardRowHoldKind>;
 };
 
 /** Used by Conditional coloring, which matches a column's display text against one of four text conditions. */
@@ -285,12 +288,18 @@ export function deriveBoardRows<TRow>(
 ): BoardDerivedRows<TRow> {
   const flattened_rows = config.default_groups.flatMap((group) => group.rows);
   const evaluate = buildRowEvaluator(config, state, inputs);
+  const row_holds = config.row_holds;
+  const getHold = (row: TRow): BoardRowHold | undefined => (row_holds?.size ? row_holds.get(config.getRowId(row)) : undefined);
+  const held_rows: Record<string, BoardRowHoldKind> = {};
   // Every row is evaluated once, which also records the subitems left visible under it.
+  // A row on hold stays visible even when it no longer matches, with all of its subitems.
   let visible_subitem_ids: Record<string, string[]> | null = null;
   const match_by_row = new Map<TRow, boolean>();
   for (const row of flattened_rows) {
     const { is_match, matching_sub_rows } = evaluate(row);
-    match_by_row.set(row, is_match);
+    const is_held = !!getHold(row);
+    if (is_held && !is_match) held_rows[config.getRowId(row)] = "filter";
+    match_by_row.set(row, is_match || is_held);
     if (matching_sub_rows && is_match) {
       visible_subitem_ids ??= {};
       visible_subitem_ids[config.getRowId(row)] = matching_sub_rows.map(config.getRowId);
@@ -315,9 +324,19 @@ export function deriveBoardRows<TRow>(
     const buckets = new Map<string, TRow[]>();
     const seen_keys_for_empty_groups = new Set<string>();
 
+    const natural_key_by_row = new Map<TRow, string>();
     for (const row of flattened_rows) {
       const key = option?.getGroupKey?.(row) ?? "other";
+      natural_key_by_row.set(row, key);
       seen_keys_for_empty_groups.add(key);
+    }
+
+    for (const row of flattened_rows) {
+      const natural_key = natural_key_by_row.get(row)!;
+      // A held row stays in the bucket it sat in, as long as that bucket still exists.
+      const held_key = getHold(row)?.group_key;
+      const key = held_key != null && seen_keys_for_empty_groups.has(held_key) ? held_key : natural_key;
+      if (key !== natural_key && matchesEverything(row)) held_rows[config.getRowId(row)] ??= "move";
       if (!matchesEverything(row)) continue;
       const bucket = buckets.get(key);
       if (bucket) bucket.push(row);
@@ -359,16 +378,16 @@ export function deriveBoardRows<TRow>(
       return (a: TRow, b: TRow) =>
         compareNullableValues(sort_option.getValue(a), sort_option.getValue(b), direction_multiplier);
     });
-    groups = groups.map((group) => ({
-      ...group,
-      rows: [...group.rows].sort((a, b) => {
+    groups = groups.map((group) => {
+      const sorted_rows = [...group.rows].sort((a, b) => {
         for (const compare of comparators) {
           const result = compare(a, b);
           if (result !== 0) return result;
         }
         return 0;
-      }),
-    }));
+      });
+      return { ...group, rows: row_holds?.size ? keepHeldRowSlots(group.id, group.rows, sorted_rows, getHold, config.getRowId, held_rows) : sorted_rows };
+    });
   }
 
   const visible_columns = config.columns.filter(
@@ -429,5 +448,41 @@ export function deriveBoardRows<TRow>(
     visible_subitem_ids,
     row_colors,
     cell_colors,
+    held_rows,
   };
+}
+
+/**
+ * Puts every held row of one group back in the slot it held when its hold started (a new row keeps the slot it was
+ * inserted at), with the other rows sorted around it, and reports the ones the sort would have moved.
+ */
+function keepHeldRowSlots<TRow>(
+  group_id: string,
+  unsorted_rows: TRow[],
+  sorted_rows: TRow[],
+  getHold: (row: TRow) => BoardRowHold | undefined,
+  getRowId: (row: TRow) => string,
+  held_rows: Record<string, BoardRowHoldKind>
+): TRow[] {
+  const held = sorted_rows
+    .map((row) => ({ row, hold: getHold(row) }))
+    .filter((entry): entry is { row: TRow; hold: BoardRowHold } => !!entry.hold)
+    .map(({ row, hold }) => ({
+      row,
+      target_index: hold.index !== null && hold.group_key === group_id ? hold.index : unsorted_rows.indexOf(row),
+    }))
+    .sort((a, b) => a.target_index - b.target_index);
+  if (!held.length) return sorted_rows;
+
+  const held_set = new Set(held.map((entry) => entry.row));
+  const placed_rows = sorted_rows.filter((row) => !held_set.has(row));
+  for (const { row, target_index } of held) {
+    placed_rows.splice(Math.max(0, Math.min(target_index, placed_rows.length)), 0, row);
+  }
+  // Counted against the other rows only, so one held row shifting never flags its held neighbors.
+  const countRowsBefore = (rows: TRow[], row: TRow) => rows.slice(0, rows.indexOf(row)).filter((other) => !held_set.has(other)).length;
+  for (const { row } of held) {
+    if (countRowsBefore(placed_rows, row) !== countRowsBefore(sorted_rows, row)) held_rows[getRowId(row)] ??= "move";
+  }
+  return placed_rows;
 }

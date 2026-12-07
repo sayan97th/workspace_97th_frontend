@@ -207,6 +207,10 @@ import { BoardLoadingSpinner, CenteredMessage } from "@/app/(admin)/boards/_comp
 import ImportItemsModal from "@/components/board/import/ImportItemsModal";
 import ExportBoardModal from "@/components/board/export/ExportBoardModal";
 import { buildBoardPath } from "./helpers";
+import { buildFilterPrefillValues } from "./filterPrefillValues";
+import { useRowHolds, type RowHoldEntry } from "@/components/board/row-hold/useRowHolds";
+import { RowHoldProvider, type RowHoldBadgeState, type RowHoldContextValue } from "@/components/board/row-hold/RowHoldContext";
+import type { BoardRowHold } from "@/components/board/toolbar/types";
 import { BoardPrivacyProvider, type BoardPrivacy } from "@/components/board/privacy/BoardPrivacyContext";
 import type { DashboardBoardFilter } from "@/types/dashboard";
 
@@ -1420,6 +1424,10 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     [columns_by_id, getExportText]
   );
 
+  // Rows held in place for a moment after they are created or edited, see `useRowHolds`.
+  const row_hold_expire_ref = useRef<(row_id: string, entry: RowHoldEntry) => void>(() => {});
+  const row_holds = useRowHolds({ onExpire: (row_id, entry) => row_hold_expire_ref.current(row_id, entry) });
+
   const toolbar_config: BoardToolbarConfig<BoardItemDto> = useMemo(
     () => ({
       columns: board_columns,
@@ -1441,6 +1449,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       recent_search_storage_key: `board_recent_searches_${board_id}`,
       getExportText,
       getDisplayText,
+      row_holds: row_holds.row_holds,
     }),
     [
       board_columns,
@@ -1459,10 +1468,89 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       board_id,
       getExportText,
       getDisplayText,
+      row_holds.row_holds,
     ]
   );
 
   const toolbar = useBoardToolbar(toolbar_config);
+
+  // ── Row holds (monday.com): on a filtered, sorted or grouped board a row
+  // that was just created or edited stays where it is for a moment, so a new
+  // item doesn't vanish before it is assigned and a changed date doesn't jump
+  // the row away under the cursor. New items also start with the values the
+  // filters ask for (the Person filter's "me" assigns the creator). ──
+  const hold_items_ref = useRef(items);
+  hold_items_ref.current = items;
+  const toolbar_groups_ref = useRef(toolbar.groups);
+  toolbar_groups_ref.current = toolbar.groups;
+  const held_rows_ref = useRef(toolbar.held_rows);
+  held_rows_ref.current = toolbar.held_rows;
+  const is_view_reshaped =
+    toolbar.active_filter_count > 0 ||
+    toolbar.selected_person_ids.length > 0 ||
+    toolbar.selected_team_ids.length > 0 ||
+    toolbar.search_query.trim() !== "" ||
+    toolbar.sort_rules.some((rule) => rule.sort_option_id) ||
+    toolbar.group_by_option_id !== BOARD_DEFAULT_GROUP_BY_ID;
+  const is_view_reshaped_ref = useRef(is_view_reshaped);
+  is_view_reshaped_ref.current = is_view_reshaped;
+
+  /** Where a row sits right now (its table or bucket and its index there), the slot a hold keeps it in. */
+  const captureRowSlot = (row_id: string): BoardRowHold => {
+    for (const group of toolbar_groups_ref.current) {
+      const index = group.rows.findIndex((row) => String(row.id) === row_id);
+      if (index >= 0) return { group_key: group.id, index };
+    }
+    return { group_key: null, index: null };
+  };
+
+  /** A new root item stays where it was inserted, visible even when the filters would hide it. */
+  const holdCreatedRow = (item_id: number) => {
+    if (is_view_reshaped_ref.current) row_holds.holdRow(String(item_id), "created", { group_key: null, index: null });
+  };
+
+  /** Edited root items wait a moment before the filters hide them or the sort moves them. Subitems never move on their own. */
+  const holdEditedRows = (item_ids: number[]) => {
+    if (!is_view_reshaped_ref.current) return;
+    const root_ids = new Set(hold_items_ref.current.map((item) => item.id));
+    for (const item_id of item_ids) {
+      if (root_ids.has(item_id)) row_holds.holdRow(String(item_id), "edited", captureRowSlot(String(item_id)));
+    }
+  };
+
+  /** The values a new root item starts with so it matches the filters, see `buildFilterPrefillValues`. */
+  const getFilterPrefillValues = (): Record<string, BoardItemValue> | undefined => {
+    const values = buildFilterPrefillValues(toolbar, item_columns, current_person_id);
+    return Object.keys(values).length ? values : undefined;
+  };
+
+  // A new item the filters still hide once its hold ends: say so, with a way to open it.
+  row_hold_expire_ref.current = (row_id, entry) => {
+    if (entry.reason !== "created" || held_rows_ref.current[row_id] !== "filter") return;
+    const row = findItemInTree(hold_items_ref.current, Number(row_id));
+    if (!row) return;
+    toast.showToast({
+      variant: "info",
+      title: "New item hidden by filters",
+      description: row.name !== "New item" ? row.name : undefined,
+      action_text: "Open",
+      onAction: () => handleRowClick(row),
+      dedupe_key: `row-hold-hidden-${row_id}`,
+    });
+  };
+
+  const row_hold_badges = useMemo(() => {
+    const badges: Record<string, RowHoldBadgeState> = {};
+    for (const [row_id, kind] of Object.entries(toolbar.held_rows)) {
+      const entry = row_holds.entries[row_id];
+      if (entry) badges[row_id] = { kind, entry };
+    }
+    return badges;
+  }, [toolbar.held_rows, row_holds.entries]);
+  const row_hold_context: RowHoldContextValue = useMemo(
+    () => ({ badges: row_hold_badges, pauseRow: row_holds.pauseRow, resumeRow: row_holds.resumeRow }),
+    [row_hold_badges, row_holds.pauseRow, row_holds.resumeRow]
+  );
   // ── Tabs — real saved views, applied onto the toolbar on every tab switch ──
   const buildViewUrl = (view: BoardViewDto): string =>
     view.is_primary ? `/boards/${board_id}` : `/boards/${board_id}/views/${view.id}`;
@@ -2003,6 +2091,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // `comment_count`/`values` response can't clobber what's already known
   // client-side. ──
   const handleRenameItem = async (item_id: number, name: string) => {
+    holdEditedRows([item_id]);
     const updated = await boardContentService.updateItem(board_id, item_id, { name });
     setItems((current) => mapItemInTree(current, item_id, (item) => ({ ...item, name: updated.name })));
     setEditingItemId(null);
@@ -2241,8 +2330,10 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       name: "New item",
       group_id: target_group.id,
       position: 0,
+      values: getFilterPrefillValues(),
     });
 
+    holdCreatedRow(created.id);
     setItems((current) => [
       created,
       ...current.map((item) =>
@@ -2555,6 +2646,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
 
   const handleUpdateCellValue = async (item_id: number, column_id: string, value: BoardItemValue) => {
     const previous = items;
+    holdEditedRows([item_id]);
     setItems((current) =>
       mapItemInTree(current, item_id, (item) => ({ ...item, values: { ...item.values, [column_id]: value } }))
     );
@@ -2693,6 +2785,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         is_merge && id !== item_id ? (mergeListValue(previous_by_id.get(id), added, removed) as BoardItemValue) : value,
       ])
     );
+    holdEditedRows(target_ids);
     writeCellValues(column_id, next_by_id);
     flashBulkCells(target_ids.filter((id) => id !== item_id), column_id);
 
@@ -4353,7 +4446,12 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   );
 
   const handleCreateTableItem = async (group_key: string): Promise<string> => {
-    const created = await boardContentService.createItem(board_id, { name: "New item", group_id: Number(group_key) });
+    const created = await boardContentService.createItem(board_id, {
+      name: "New item",
+      group_id: Number(group_key),
+      values: getFilterPrefillValues(),
+    });
+    holdCreatedRow(created.id);
     setItems((current) => [...current, created]);
     return String(created.id);
   };
@@ -4365,7 +4463,8 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       setItems((current) => mapItemInTree(current, Number(parent_id), (item) => ({ ...item, children: [...item.children, created] })));
       return String(created.id);
     }
-    const created = await boardContentService.createItem(board_id, { name, group_id: Number(group_key) });
+    const created = await boardContentService.createItem(board_id, { name, group_id: Number(group_key), values: getFilterPrefillValues() });
+    holdCreatedRow(created.id);
     setItems((current) => [...current, created]);
     return String(created.id);
   };
@@ -4470,10 +4569,13 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     const reference = findItemInTree(items, Number(node_id));
     if (!reference) return null;
     try {
+      const is_root = reference.parent_id === null;
       const created = await boardContentService.createItem(board_id, {
-        name: reference.parent_id === null ? "New item" : "New subitem",
+        name: is_root ? "New item" : "New subitem",
         after_item_id: reference.id,
+        values: is_root ? getFilterPrefillValues() : undefined,
       });
+      if (is_root) holdCreatedRow(created.id);
       setItems((current) => insertItemBelowInTree(current, reference, created));
       return String(created.id);
     } catch (error) {
@@ -4763,9 +4865,17 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     try {
       const target_group = await ensureBoardGroup();
       if (!target_group) return;
-      const values =
-        board_status_column && lane_id !== "__none__" ? { [String(board_status_column.id)]: lane_id } : undefined;
-      const created = await boardContentService.createItem(board_id, { name: title, group_id: target_group.id, values });
+      // The lane's status wins over a status the filters would set.
+      const values = {
+        ...getFilterPrefillValues(),
+        ...(board_status_column && lane_id !== "__none__" ? { [String(board_status_column.id)]: lane_id } : {}),
+      };
+      const created = await boardContentService.createItem(board_id, {
+        name: title,
+        group_id: target_group.id,
+        values: Object.keys(values).length ? values : undefined,
+      });
+      holdCreatedRow(created.id);
       setItems((current) => [...current, created]);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Couldn't create the task. Please try again."));
@@ -5003,7 +5113,13 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
 
   const handleCreateCalendarItem = async ({ name, group_id, values }: CalendarNewItemPayload) => {
     try {
-      const created = await boardContentService.createItem(board_id, { name, group_id, values: values as Record<string, BoardItemValue> });
+      // What the dialog sets wins over what the filters would set.
+      const created = await boardContentService.createItem(board_id, {
+        name,
+        group_id,
+        values: { ...getFilterPrefillValues(), ...(values as Record<string, BoardItemValue>) },
+      });
+      holdCreatedRow(created.id);
       setItems((current) => [...current, created]);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Couldn't create the item. Please try again."));
@@ -5360,6 +5476,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       )}
 
       {active_view_type === "table" ? (
+        <RowHoldProvider value={row_hold_context}>
         <BoardTable
           embedded
           config={table_config}
@@ -5392,6 +5509,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
           edit_item_request={new_item_edit_request}
           active_row_id={drawer.is_open ? drawer.open_row_id : null}
         />
+        </RowHoldProvider>
       ) : active_view_type === "kanban" ? (
         board_status_column ? (
           <>

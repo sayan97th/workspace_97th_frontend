@@ -321,6 +321,19 @@ export type BoardConditionalColorRule = {
 
 export type BoardFilterMode = "quick" | "advanced";
 
+/**
+ * A row kept where it was for a moment after it was created or edited, like monday.com: it stays visible even when
+ * it no longer matches the filters, and keeps its slot while a sort or a Group by would move it. `group_key` and
+ * `index` are the slot it held when the hold started, null for a new row (it stays where it was inserted).
+ */
+export type BoardRowHold = {
+  group_key: string | null;
+  index: number | null;
+};
+
+/** Why a held row is waiting: the filters would hide it, or the sort or Group by would move it. */
+export type BoardRowHoldKind = "filter" | "move";
+
 /** Board-specific configuration a caller supplies to {@link useBoardToolbar}. */
 export type BoardToolbarConfig<TRow> = {
   columns: BoardColumn[];
@@ -358,6 +371,8 @@ export type BoardToolbarConfig<TRow> = {
    * Conditional coloring's text conditions compare against. Defaults to `getExportText`, then `getColumnText`.
    */
   getDisplayText?: (row: TRow, column_id: string) => string;
+  /** Rows on hold (see {@link BoardRowHold}), keyed by row id. Omit when the view never holds rows. */
+  row_holds?: ReadonlyMap<string, BoardRowHold>;
 };
 
 /** Full live state + actions + derived render output returned by {@link useBoardToolbar}. */
@@ -520,4 +535,6 @@ export type BoardToolbarApi<TRow> = BoardToolbarConfig<TRow> & {
   row_colors: Record<string, string>;
   /** Row-id → column-id → color, for rules scoped to "cell" (first match per column wins). */
   cell_colors: Record<string, Record<string, string>>;
+  /** Held rows the filters would hide or the sort would move right now, keyed by row id. Rows on hold that sit where they belong are left out. */
+  held_rows: Record<string, BoardRowHoldKind>;
 };
