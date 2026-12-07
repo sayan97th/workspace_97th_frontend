@@ -183,10 +183,33 @@ html.dark .board-drawer[data-docked-space] {
   }
 }
 
+/* Item switch: picking another row while the drawer is open swaps the panel
+   content with a short fade and lift, so the change is visible without the
+   whole drawer sliding again. */
+@keyframes board-drawer-item-switch {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.board-drawer__panel--item-switch {
+  animation: board-drawer-item-switch 160ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .board-drawer,
   .board-drawer-backdrop {
     transition: opacity 120ms linear;
+  }
+
+  .board-drawer__panel--item-switch {
+    animation: none;
   }
 }
 

@@ -19,6 +19,13 @@ $toggle-easing: cubic-bezier(0.2, 0.9, 0.3, 1);
     }
   }
 
+  // A click on the blank space opens the item in the drawer, like monday.com
+  // (`useRowDrawerClicks`), so the pointer says so. A press that moves still
+  // drags the row.
+  &[data-opens-item="true"] {
+    cursor: pointer;
+  }
+
   // The text itself shows the text cursor (no hover frame, by client
   // request), a click renames the item and the editor then fills the whole
   // cell. The empty space around it and the gaps between buttons stay the

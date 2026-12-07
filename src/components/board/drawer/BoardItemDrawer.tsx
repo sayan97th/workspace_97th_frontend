@@ -109,11 +109,13 @@ function BoardItemDrawer<TRow>({ drawer }: BoardItemDrawerProps<TRow>) {
         id_prefix={TAB_ID_PREFIX}
       />
 
+      {/* Keyed by item: picking another row in the table starts the new item at the top with a short fade, like monday.com. */}
       <div
+        key={content.open_row_id ?? "none"}
         id={drawerTabPanelId(TAB_ID_PREFIX)}
         role="tabpanel"
         aria-labelledby={drawerTabId(TAB_ID_PREFIX, content.active_tab)}
-        className="board-drawer__panel"
+        className="board-drawer__panel board-drawer__panel--item-switch"
       >
         {content.active_tab === "updates" && <UpdatesPanel drawer={content} presence={presence} show_viewers={false} composer_scrolls_with_feed />}
         {content.active_tab === "files" && <FilesPanel drawer={content} />}

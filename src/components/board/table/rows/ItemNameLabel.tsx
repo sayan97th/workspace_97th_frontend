@@ -13,7 +13,7 @@ interface ItemNameLabelProps {
   children: ReactNode;
   /** Layout and clamp classes from the row (`truncate`, `line-clamp-2`, ...). */
   className: string;
-  /** A plain click renames the item. */
+  /** A plain click: renames the item, or opens it while the drawer shows another row (see `useRowDrawerClicks`). */
   onStartEdit: () => void;
 }
 

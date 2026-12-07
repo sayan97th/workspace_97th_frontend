@@ -4,7 +4,8 @@ import { createContext, useContext } from "react";
 /**
  * Id of the item or subitem row highlighted in full while the item drawer is
  * open, like monday.com: the drawer's own row at first, then whichever row
- * the arrow keys (or a cell click) move to. `BoardTable` provides it, null
+ * the arrow keys move to. A click on another row moves the drawer itself
+ * there (see `useRowDrawerClicks`). `BoardTable` provides it, null
  * when no drawer is open.
  */
 export const ActiveRowContext = createContext<string | null>(null);
@@ -17,6 +18,9 @@ export const useActiveRowId = (): string | null => useContext(ActiveRowContext);
  * `BoardTable` provides it from its `active_row_id` prop, null when no drawer is open.
  */
 export const OpenRowContext = createContext<string | null>(null);
+
+/** Id of the item or subitem the drawer shows, null when no drawer is open. */
+export const useOpenRowId = (): string | null => useContext(OpenRowContext);
 
 /** Whether `node_id` is the row open in the drawer while the highlight sits on another row. */
 export const useIsOpenRowMarker = (node_id: string): boolean => {

@@ -24,6 +24,7 @@ import { stickyCellStyle, useStickyColumns } from "../stickyColumns";
 import { useActiveRowHighlight } from "./useActiveRowHighlight";
 import { useIsOpenRowMarker } from "../activeRow";
 import "./active-row.scss";
+import { useRowDrawerClicks } from "./useRowDrawerClicks";
 
 interface SubitemRowProps {
   sub: BoardTableNode;
@@ -48,6 +49,13 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
   const is_active = useActiveRowHighlight(sub.id, name_cell_ref);
   // The drawer's own row, once the arrow keys moved the highlight elsewhere.
   const is_open_marker = useIsOpenRowMarker(sub.id);
+  // See `ItemRow`: clicks that open this subitem in the drawer, or move an open drawer here.
+  const drawer_clicks = useRowDrawerClicks({
+    node_id: sub.id,
+    is_editing,
+    openItem: actions.openItem,
+    startEditName: () => actions.startEditName(sub.id, sub.name),
+  });
   // Editing the name highlights the whole row, like monday.com.
   const row_bg = is_editing
     ? "var(--color-boardtree-selected)"
@@ -188,6 +196,8 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
           ref={name_cell_ref}
           className="item-name-cell flex items-center gap-1.5 border-r border-boardtree-grid pl-2 pr-1.5"
           data-draggable={!state.read_only && !is_editing}
+          data-opens-item={!is_editing && !drawer_clicks.is_open_row}
+          onClick={drawer_clicks.onNameCellClick}
           style={{
             height: row_h,
             ...stickyCellStyle(is_sticky_columns, sticky_offsets[1]),
@@ -199,7 +209,7 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
           <div ref={name_box_ref} className="flex min-w-0 flex-1 items-center self-stretch">
             <ItemNameLabel
               name={sub.name}
-              onStartEdit={() => actions.startEditName(sub.id, sub.name)}
+              onStartEdit={drawer_clicks.onNameLabelClick}
               className={`item-name-cell__label max-w-full truncate px-1.5 py-0.5 text-board-cell text-boardtree-text ${is_editing ? "invisible" : ""}`}
             >
               {highlightSearchMatches(sub.name, state.search_query)}
@@ -301,6 +311,7 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
                 zIndex: is_active ? 5 : undefined,
               }}
               onMouseDown={() => actions.setActiveCell(sub.id, col.id)}
+              onClickCapture={drawer_clicks.onValueCellClickCapture}
               onMouseEnter={() => {
                 if (state.fill_drag?.column_id === col.id) actions.updateFillDragHover(sub.id);
               }}

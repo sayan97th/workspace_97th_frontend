@@ -25,6 +25,7 @@ import { stickyCellStyle, useStickyColumns } from "../stickyColumns";
 import { useActiveRowHighlight } from "./useActiveRowHighlight";
 import { useIsOpenRowMarker } from "../activeRow";
 import "./active-row.scss";
+import { useRowDrawerClicks } from "./useRowDrawerClicks";
 
 /** Wraps the (case-insensitive) first occurrence of `query` inside `text` in a `<mark>`, for the item-title span's Ctrl/Cmd+F active-match highlight. Returns `text` unchanged when there's no match. */
 interface ItemRowProps {
@@ -51,6 +52,13 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
   const is_active = useActiveRowHighlight(item.id, name_cell_ref);
   // The drawer's own row, once the arrow keys moved the highlight elsewhere.
   const is_open_marker = useIsOpenRowMarker(item.id);
+  // Clicks that open this item in the drawer, or move an open drawer here, like monday.com.
+  const drawer_clicks = useRowDrawerClicks({
+    node_id: item.id,
+    is_editing,
+    openItem: actions.openItem,
+    startEditName: () => actions.startEditName(item.id, item.name),
+  });
   // Editing the name highlights the whole row, like monday.com.
   const row_bg = is_editing
     ? "var(--color-boardtree-selected)"
@@ -235,6 +243,8 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
           ref={name_cell_ref}
           className="item-name-cell flex items-center gap-0.5 pl-1 pr-1.5"
           data-draggable={!state.read_only && !is_editing}
+          data-opens-item={!is_editing && !drawer_clicks.is_open_row}
+          onClick={drawer_clicks.onNameCellClick}
           style={{
             height: row_h,
             ...stickyCellStyle(is_sticky_columns, sticky_offsets[1]),
@@ -260,7 +270,7 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
           <div ref={name_box_ref} className="flex min-w-0 flex-1 items-center self-stretch" data-filter-cell="true" data-item-id={item.id} data-column-id="__name">
             <ItemNameLabel
               name={item.name}
-              onStartEdit={() => actions.startEditName(item.id, item.name)}
+              onStartEdit={drawer_clicks.onNameLabelClick}
               className={`item-name-cell__label max-w-full px-1.5 py-0.5 text-board-cell text-boardtree-text ${is_editing ? "invisible" : ""} ${
                 state.row_height === "quad"
                   ? "line-clamp-4 whitespace-pre-line"
@@ -410,6 +420,7 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
                 zIndex: is_pinned ? 15 : is_active ? 5 : undefined,
               }}
               onMouseDown={() => actions.setActiveCell(item.id, col.id)}
+              onClickCapture={drawer_clicks.onValueCellClickCapture}
               onMouseEnter={() => {
                 if (state.fill_drag?.column_id === col.id) actions.updateFillDragHover(item.id);
               }}

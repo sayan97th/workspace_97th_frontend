@@ -247,9 +247,15 @@ export default function BoardTable({
 
   // Opening another item in the drawer brings the highlight back to it: a cell
   // still active from before would otherwise keep the highlight on its old row.
+  // A cell click that moved the drawer to its own row keeps that cell active, so
+  // the keyboard keeps working on it (see `useRowDrawerClicks`).
   const clearActiveCell = base_actions.clearActiveCell;
+  const active_cell_row_ref = useRef<string | null>(null);
   useEffect(() => {
-    if (active_row_id) clearActiveCell();
+    active_cell_row_ref.current = state.active_cell?.node_id ?? null;
+  }, [state.active_cell]);
+  useEffect(() => {
+    if (active_row_id && active_cell_row_ref.current !== active_row_id) clearActiveCell();
   }, [active_row_id, clearActiveCell]);
 
   const [cell_menu_target, setCellMenuTarget] = useState<CellFilterContextMenuTarget | null>(null);
@@ -613,7 +619,8 @@ export default function BoardTable({
 
   // While the drawer is open the whole row is highlighted, like monday.com: the
   // drawer's row at first, then the row of the active cell as the arrow keys
-  // (or a click) move it. The drawer keeps its item, see `OpenRowContext`.
+  // move it. The drawer keeps its item on arrows, see `OpenRowContext`, while a
+  // click on another row moves the drawer there (`useRowDrawerClicks`).
   const highlighted_row_id = active_row_id ? (state.active_cell?.node_id ?? active_row_id) : null;
 
   // Phones turn the frozen columns off (checkbox, Item, comment icon, pinned columns), so the whole
