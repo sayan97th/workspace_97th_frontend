@@ -109,6 +109,13 @@ export const getValueDateRange = (
   value: BoardItemValue | undefined
 ): { start: string; end: string } | null => {
   if (column.type === "timeline") {
+    // The table's Timeline cell stores "start..end" (see `encodeRangeValue`), imports and automations store an object.
+    if (typeof value === "string") {
+      const [start_text, end_text] = value.split("..");
+      const start = toDay(start_text) ?? toDay(end_text);
+      const end = toDay(end_text) ?? start;
+      return start && end ? { start, end } : null;
+    }
     if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
     const timeline = value as BoardTimelineValue;
     const start = toDay(timeline.start) ?? toDay(timeline.end);
