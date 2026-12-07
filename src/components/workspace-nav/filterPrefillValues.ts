@@ -47,6 +47,10 @@ function collectRequiredRules(state: FilterPrefillState): BoardAdvancedFilterRow
  * Person filter shows "me" is assigned to me, one added while Quick filters show a single Status label gets that
  * label. Only People, Status, Label and Dropdown columns the viewer may edit are filled, and only from picks that
  * name one value (the viewer wins among several people). Anything else is left for the row hold to cover.
+ *
+ * The API assigns every new item to its creator in the first People column when nothing else filled it
+ * (`BoardPeopleAutoAssigner::assignCreatorToFirstPeopleColumn`), so these values matter when the filters name
+ * someone else, pick another People column, or ask for a Status, Label or Dropdown value.
  */
 export function buildFilterPrefillValues(
   state: FilterPrefillState,
