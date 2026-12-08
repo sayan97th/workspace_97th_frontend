@@ -157,7 +157,7 @@ interface ReminderSettingsPanelProps {
   onChange: (reminder: { enabled: boolean; days_before: number }) => void;
 }
 
-/** A Date column's "Set due date reminder": notifies the item's people once the date is close. */
+/** A Date or Timeline column's "Set Due Date Reminders": notifies the item's people once the date is close. */
 export function ReminderSettingsPanel({ reminder, onChange }: ReminderSettingsPanelProps) {
   const is_enabled = !!reminder?.enabled;
   const days_before = reminder?.days_before ?? 0;
@@ -187,7 +187,7 @@ export function ReminderSettingsPanel({ reminder, onChange }: ReminderSettingsPa
           />
         </label>
       )}
-      <div className="column-menu__help">Everyone assigned in a People column of the item gets notified.</div>
+      <div className="column-menu__help">Notifies the people assigned to the item, or the deadline owner when one is set.</div>
     </div>
   );
 }

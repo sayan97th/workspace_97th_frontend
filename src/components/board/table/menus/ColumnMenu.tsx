@@ -69,7 +69,7 @@ export type ColumnMenuColumn = Pick<ColumnDef, "id" | "kind" | "width"> &
       "options" | "validation" | "aggregation" | "reminder" | "date_auto_fill" | "deadline" | "auto_assign_creator" | "date_display" | "button" | "dependency" | "dependency_date_columns" | "description" | "linkage" | "hide_summary" | "rating_max" | "rating_icon" | "progress_columns"
     >
   > & {
-    /** Date columns only: the Status columns of the same table its "Set as deadline" settings can follow. */
+    /** Date and Timeline columns only: the Status columns of the same table its "Set as deadline" settings can follow. */
     deadline_status_columns?: DeadlineStatusColumn[];
     /** Progress tracking columns only: the Status columns of the same table its settings can pick from. */
     progress_status_columns?: ProgressStatusColumn[];
@@ -121,6 +121,9 @@ const NOT_AVAILABLE_REASON = "Not available yet";
 /** Kinds whose group summary footer shows something, so "Hide column summary" has an effect. */
 const SUMMARY_KINDS: ColumnKind[] = ["status", "number", "timeline", "vote", "rating", "progress_tracking"];
 const VIEWPORT_MARGIN = 8;
+/** Column kinds that offer monday's "Set as deadline" and due date reminders. A Timeline's end date is its deadline. */
+const DEADLINE_KINDS: ColumnKind[] = ["date", "timeline"];
+
 /** The flyout's top edge sits this far above its row, so its first row lines up with the row that opened it. */
 const FLYOUT_TOP_OFFSET = 8;
 /**
@@ -555,21 +558,12 @@ export default function ColumnMenu({
               onClick={run(onEditDescription)}
             />
           )}
-          {column.kind === "date" && (
-            <SubmenuRow
-              submenu_key="reminder"
-              submenu={settings_sub}
-              icon={<BellIcon size={16} />}
-              label="Set due date reminder"
-              renderFlyout={() => <ReminderSettingsPanel reminder={column.reminder} onChange={(reminder) => onUpdateSettings({ reminder })} />}
-            />
-          )}
-          {column.kind === "date" && (
+          {DEADLINE_KINDS.includes(column.kind) && (
             <SubmenuRow
               submenu_key="deadline"
               submenu={settings_sub}
               icon={<DeadlineIcon />}
-              label="Set as deadline"
+              label="Deadline mode"
               trailing={column.deadline?.enabled && <span className="column-menu__badge">On</span>}
               renderFlyout={() => (
                 <DeadlineSettingsPanel
@@ -578,6 +572,16 @@ export default function ColumnMenu({
                   onChange={(deadline) => onUpdateSettings({ deadline })}
                 />
               )}
+            />
+          )}
+          {DEADLINE_KINDS.includes(column.kind) && (
+            <SubmenuRow
+              submenu_key="reminder"
+              submenu={settings_sub}
+              icon={<BellIcon size={16} />}
+              label="Set Due Date Reminders"
+              trailing={column.reminder?.enabled && <span className="column-menu__badge">On</span>}
+              renderFlyout={() => <ReminderSettingsPanel reminder={column.reminder} onChange={(reminder) => onUpdateSettings({ reminder })} />}
             />
           )}
           {DATE_DISPLAY_KINDS.includes(column.kind) && (

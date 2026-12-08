@@ -1,5 +1,6 @@
-// A Date column's "Set as deadline" flyout (`DeadlineSettingsPanel`): an icon preview strip of
-// the countdown, then the Status column and the labels that mark an item done.
+// A Date or Timeline column's "Deadline mode" flyout (`DeadlineSettingsPanel`): an icon preview
+// strip of the countdown, the on/off switch, then the Status column and the labels that mark an
+// item done.
 
 $ease: cubic-bezier(0.2, 0.9, 0.3, 1);
 
@@ -70,4 +71,10 @@ $ease: cubic-bezier(0.2, 0.9, 0.3, 1);
   .deadline-settings__preview {
     transition: none;
   }
+}
+
+// The on/off switch under the preview. Disabled until a Status column and a done label are picked.
+.deadline-settings__switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

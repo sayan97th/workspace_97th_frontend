@@ -5,6 +5,7 @@ import { AttachmentIcon, CalendarViewIcon, CheckIcon, ChecklistIcon, RowChatIcon
 import { ListTree } from "lucide-react";
 import { MoreDotsIcon } from "@/icons/workspace-icons";
 import InlineTitleEditor from "../InlineTitleEditor";
+import { LiveDeadlineIndicator } from "../table/cells/DeadlineIndicator";
 
 export type KanbanDueDateTone = "overdue" | "soon" | "default";
 
@@ -30,7 +31,15 @@ export type KanbanTaskCardProps = {
   /** Interactive label editor (the board's tags column), rendered after the pills. */
   labels_slot?: React.ReactNode;
   checklist?: { done: number; total: number } | null;
-  due_date?: { label: string; tone: KanbanDueDateTone } | null;
+  /**
+   * The due date. `deadline` is set when the board's date column is in Deadline mode: the card
+   * then shows the same live countdown pie, overdue alert or done check as the table.
+   */
+  due_date?: {
+    label: string;
+    tone: KanbanDueDateTone;
+    deadline?: { value: string; is_done: boolean; owner_names?: string[] } | null;
+  } | null;
   /** Interactive assignee stack (the board's people column), rendered first in the footer. */
   members_slot?: React.ReactNode;
   subitem_count?: number;
@@ -206,8 +215,16 @@ const KanbanTaskCard: React.FC<KanbanTaskCardProps> = ({
             </span>
           )}
           {due_date && (
-            <span className="kanban-task__due" data-tone={is_done ? "default" : due_date.tone}>
-              <CalendarViewIcon size={13} />
+            <span
+              className="kanban-task__due"
+              data-tone={is_done || due_date.deadline ? "default" : due_date.tone}
+              data-deadline-done={due_date.deadline?.is_done || undefined}
+            >
+              {due_date.deadline ? (
+                <LiveDeadlineIndicator value={due_date.deadline.value} is_done={due_date.deadline.is_done} owner_names={due_date.deadline.owner_names} />
+              ) : (
+                <CalendarViewIcon size={13} />
+              )}
               {due_date.label}
             </span>
           )}

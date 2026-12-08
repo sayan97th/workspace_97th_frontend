@@ -580,6 +580,21 @@
   color: var(--kanban-today);
 }
 
+/* Deadline mode: the countdown icon carries the urgency, so the date text stays neutral. */
+.kanban-task__due .deadline-indicator {
+  width: 14px;
+  height: 14px;
+}
+
+.kanban-task__due .deadline-indicator svg {
+  width: 14px;
+  height: 14px;
+}
+
+.kanban-task__due[data-deadline-done] {
+  color: var(--kanban-text-faint);
+}
+
 .kanban-task__meta {
   display: flex;
   align-items: center;

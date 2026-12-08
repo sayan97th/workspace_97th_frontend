@@ -1,4 +1,4 @@
-import type { CellValue, DateDeadline, StatusDef } from "./types";
+import type { CellValue, DateDeadline, PersonDef, StatusDef } from "./types";
 import { splitDateTime } from "./dateUtils";
 import { isDoneStatusLabel } from "./progressTracking";
 
@@ -68,3 +68,11 @@ export function isDeadlineDone(deadline: DateDeadline | undefined, values: Recor
 
 /** The labels a deadline counts as done when none were picked: monday's default, the label named "Done". */
 export const defaultDoneLabelIds = (options: StatusDef[]): string[] => options.filter((option) => isDoneStatusLabel(option.label)).map((option) => option.id);
+
+/** The names in the row's owner People cell, when the deadline names one. People no longer on the board are skipped. */
+export function deadlineOwnerNames(deadline: DateDeadline | undefined, values: Record<string, CellValue>, people: PersonDef[]): string[] {
+  if (!deadline?.people_column_id) return [];
+  const owner_value = values[deadline.people_column_id];
+  const owner_ids = Array.isArray(owner_value) ? (owner_value as unknown[]).map(String) : typeof owner_value === "string" && owner_value ? [owner_value] : [];
+  return owner_ids.flatMap((owner_id) => people.find((person) => person.id === owner_id)?.name ?? []);
+}

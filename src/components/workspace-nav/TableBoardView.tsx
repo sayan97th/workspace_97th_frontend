@@ -402,11 +402,12 @@ const toTableColumnDef = (column: BoardColumnDto): TableColumnDef | null => {
         ? { enabled: !!column.config.auto_fill.enabled, include_time: column.config.auto_fill.include_time !== false }
         : undefined,
     deadline:
-      column.type === "date" && column.config?.deadline
+      (column.type === "date" || column.type === "timeline") && column.config?.deadline
         ? {
             enabled: !!column.config.deadline.enabled,
             status_column_id: column.config.deadline.status_column_id != null ? String(column.config.deadline.status_column_id) : null,
             done_label_ids: (column.config.deadline.done_label_ids ?? []).map(String),
+            people_column_id: column.config.deadline.people_column_id != null ? String(column.config.deadline.people_column_id) : null,
           }
         : undefined,
     auto_assign_creator: column.type === "people" && column.config?.auto_assign_creator === true ? true : undefined,
@@ -4318,6 +4319,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
             enabled: deadline.enabled,
             status_column_id: deadline.status_column_id != null ? Number(deadline.status_column_id) : null,
             done_label_ids: deadline.done_label_ids,
+            people_column_id: deadline.people_column_id != null ? Number(deadline.people_column_id) : null,
           };
         }
         if (auto_assign_creator !== undefined) config_patch.auto_assign_creator = auto_assign_creator;
@@ -4620,6 +4622,18 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     return lanes;
   }, [board_status_column, filtered_rows]);
 
+  /** A card's Deadline mode state when the board's date column is set as a deadline, the same rules as the table cell. */
+  const kanbanDeadlineOf = (row: BoardItemDto, value: string) => {
+    const deadline = board_date_column?.config?.deadline;
+    if (!deadline?.enabled) return null;
+    const status_value = deadline.status_column_id != null ? row.values[String(deadline.status_column_id)] : null;
+    const is_done = typeof status_value === "string" && status_value !== "" && (deadline.done_label_ids ?? []).map(String).includes(status_value);
+    const owner_value = deadline.people_column_id != null ? row.values[String(deadline.people_column_id)] : null;
+    const owner_ids = new Set((Array.isArray(owner_value) ? owner_value : owner_value != null && owner_value !== "" ? [owner_value] : []).map(String));
+    const owner_names = roster_members.filter((member) => owner_ids.has(String(member.id))).map((member) => member.full_name);
+    return { value, is_done, owner_names };
+  };
+
   const isKanbanRowDone = (row: BoardItemDto): boolean =>
     board_done_column ? row.values[String(board_done_column.id)] === true : false;
 
@@ -4723,7 +4737,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
           ) : null
         }
         checklist={row.checklist_total_count > 0 ? { done: row.checklist_done_count, total: row.checklist_total_count } : null}
-        due_date={typeof due_date_value === "string" && due_date_value ? formatKanbanDueDate(due_date_value) : null}
+        due_date={typeof due_date_value === "string" && due_date_value ? { ...formatKanbanDueDate(due_date_value), deadline: kanbanDeadlineOf(row, due_date_value) } : null}
         members_slot={
           board_member_column ? (
             <KanbanCardMembers

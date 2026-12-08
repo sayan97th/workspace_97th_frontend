@@ -1,6 +1,7 @@
 "use client";
 
-import type { DeadlineState } from "../deadlineUtils";
+import { deadlineStateOf, type DeadlineState } from "../deadlineUtils";
+import { useDeadlineClock } from "../useDeadlineClock";
 import { useCellTooltip } from "./CellTooltip";
 import "./deadline-indicator.scss";
 
@@ -44,18 +45,49 @@ function PhaseGlyph({ state }: { state: DeadlineState }) {
   );
 }
 
+interface DeadlineIndicatorProps {
+  state: DeadlineState;
+  /** Who owns the deadline, from the deadline's optional People column. Listed under the state on hover. */
+  owner_names?: string[];
+}
+
 /**
  * The Deadline mode icon of a Date cell, monday style: a countdown pie, a red alert once the
  * date has passed or a green check once the item is done. Hovering it names the state.
  */
-export default function DeadlineIndicator({ state }: { state: DeadlineState }) {
-  const { anchor_props, tooltip } = useCellTooltip<HTMLSpanElement>(state.label);
+export default function DeadlineIndicator({ state, owner_names = [] }: DeadlineIndicatorProps) {
+  const owner_line = owner_names.length ? `Owner: ${owner_names.join(", ")}` : null;
+  const { anchor_props, tooltip } = useCellTooltip<HTMLSpanElement>(
+    owner_line ? (
+      <span className="deadline-indicator__tip">
+        <strong>{state.label}</strong>
+        <span>{owner_line}</span>
+      </span>
+    ) : (
+      state.label
+    )
+  );
+  const aria_label = owner_line ? `${state.label}. ${owner_line}` : state.label;
   return (
-    <span {...anchor_props} className="deadline-indicator" data-phase={state.phase} role="img" aria-label={state.label}>
+    <span {...anchor_props} className="deadline-indicator" data-phase={state.phase} role="img" aria-label={aria_label}>
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
         <PhaseGlyph state={state} />
       </svg>
       {tooltip}
     </span>
   );
+}
+
+interface LiveDeadlineIndicatorProps {
+  /** The Date cell value, `YYYY-MM-DD` with an optional `THH:mm`. */
+  value: string;
+  is_done: boolean;
+  owner_names?: string[];
+}
+
+/** A `DeadlineIndicator` that keeps itself current: it re-reads the shared clock every minute. */
+export function LiveDeadlineIndicator({ value, is_done, owner_names }: LiveDeadlineIndicatorProps) {
+  const now_ms = useDeadlineClock();
+  const state = deadlineStateOf(value, is_done, new Date(now_ms));
+  return state ? <DeadlineIndicator state={state} owner_names={owner_names} /> : null;
 }

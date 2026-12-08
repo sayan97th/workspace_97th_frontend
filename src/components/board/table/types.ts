@@ -75,15 +75,23 @@ export interface DateAutoFill {
 }
 
 /**
- * A Date column's Deadline mode, monday's "Set as deadline": every set date gets a countdown pie
- * that fills as the date gets closer, a red alert once it has passed and a green check when the
+ * A Date or Timeline column's Deadline mode, monday's "Set as deadline": every set date (a
+ * Timeline's end date) gets a countdown pie that fills as the date gets closer, a red alert once it has passed and a green check when the
  * item is done. Done reads the row's `status_column_id` cell, one of `done_label_ids` counts as
- * done (picking a Status column starts from its "Done" label). Stored as `config.deadline`.
+ * done (picking a Status column starts from its "Done" label). The optional `people_column_id`
+ * names who owns each deadline, shown on hover. Stored as `config.deadline`.
  */
 export interface DateDeadline {
   enabled: boolean;
   status_column_id: string | null;
   done_label_ids: string[];
+  people_column_id?: string | null;
+}
+
+/** A People column a Date column's Deadline mode can name as the deadline's owner. */
+export interface DeadlinePeopleColumn {
+  id: string;
+  title: string;
 }
 
 /** A Status column a Date column's Deadline mode can follow, with the labels it can count as done. */
@@ -368,7 +376,7 @@ export interface ColumnDef {
   dependency?: DependencyConfig;
   /** Dependency kind only: the Date and Timeline columns of the same table it can schedule, for its settings. */
   dependency_date_columns?: { id: string; title: string; kind: ColumnKind }[];
-  /** Date kind only: notifies everyone assigned in a People column on the same item once the date is `days_before` days away — sent daily by the backend's `board:send-due-date-reminders` scheduled command. */
+  /** Date and Timeline kinds: notifies everyone assigned in a People column on the same item once the date is `days_before` days away — sent daily by the backend's `board:send-due-date-reminders` scheduled command. */
   reminder?: { enabled: boolean; days_before: number };
   /** Date kind only, see `DateAutoFill`. Unset is off. */
   date_auto_fill?: DateAutoFill;

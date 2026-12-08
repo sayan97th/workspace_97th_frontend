@@ -79,6 +79,22 @@ $ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
   }
 }
 
+// Hover text with an owner: the state on top, who owns it underneath.
+.deadline-indicator__tip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+
+  strong {
+    font-weight: 600;
+  }
+
+  span {
+    opacity: 0.85;
+  }
+}
+
 // Done items read quieter, their date no longer needs attention.
 .deadline-date--done {
   color: var(--color-boardtree-text-muted);
