@@ -1,0 +1,121 @@
+// A board's Chart tab (monday.com's chart view): a toolbar, the chart on a soft canvas and
+// the Settings panel docked on the right. Search, People, Filter and the settings boxes come
+// from `dashboard.scss` and `widgets.scss`, so the tab looks like a full screen Chart widget.
+
+@use "../../../styles/responsive/breakpoints" as *;
+
+$board-gutter: 24px;
+
+.board-chart-view {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  border-top: 1px solid var(--color-shell-border);
+}
+
+.board-chart-view__toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px $board-gutter;
+  background: var(--color-boardtree-surface, #fff);
+  border-bottom: 1px solid var(--color-boardtree-border-soft);
+}
+
+.board-chart-view__divider {
+  height: 20px;
+  width: 1px;
+  background: var(--color-boardtree-border-soft);
+}
+
+.board-chart-view__status {
+  color: var(--color-boardtree-text-faint);
+  font-size: 12.5px;
+}
+
+.board-chart-view__settings-toggle[aria-pressed="true"] {
+  background: var(--color-boardtree-accent-surface);
+  color: var(--color-boardtree-accent);
+}
+
+.board-chart-view__body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.board-chart-view__stage {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 16px;
+  background: var(--color-surface-subtle, #f6f7fb);
+}
+
+html.dark .board-chart-view__stage {
+  background: var(--color-shell-bg);
+}
+
+.board-chart-view__card {
+  display: flex;
+  // Tall enough for long X axis names under the bars on small screens.
+  min-height: 420px;
+  flex: 1;
+  flex-direction: column;
+  border-radius: 8px;
+  padding: 18px 20px 12px;
+  background: var(--color-boardtree-surface, #fff);
+  box-shadow: var(--shadow-box, 0 1px 3px rgba(0, 0, 0, 0.08));
+  animation: board-chart-rise 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  .chart-widget {
+    gap: 10px;
+  }
+}
+
+@keyframes board-chart-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.board-chart-view__settings {
+  width: 360px;
+}
+
+@include tablet-down {
+  .board-chart-view__body {
+    position: relative;
+  }
+}
+
+@include phone {
+  .board-chart-view__toolbar {
+    padding: 8px $phone-gutter;
+    gap: 6px;
+
+    .dashboard-search {
+      width: 100%;
+      order: 10;
+
+      &:focus-within {
+        width: 100%;
+      }
+    }
+  }
+
+  .board-chart-view__stage {
+    padding: 8px;
+  }
+
+  .board-chart-view__card {
+    min-height: 340px;
+    padding: 12px;
+  }
+}

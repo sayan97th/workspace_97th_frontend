@@ -1,6 +1,6 @@
 "use client";
 import React, { useMemo, useState } from "react";
-import { ChartColumn, ChartColumnStacked, ChartLine, ChartPie, Check, CircleDashed, X } from "lucide-react";
+import { Check, Settings, X } from "lucide-react";
 import type { DashboardAggregate, DashboardWidget, DashboardWidgetSettings } from "@/types/dashboard";
 import { useDashboardWidgetContext } from "./DashboardWidgetContext";
 import { getCatalogEntry } from "./widgetCatalog";
@@ -18,14 +18,9 @@ import {
   widgetBoards,
 } from "./widgetData";
 import { DEFAULT_TIME_ZONES, cityOf } from "./kinds/ClockWidget";
-
-const CHART_TYPES = [
-  { value: "bar", label: "Bar", Icon: ChartColumn },
-  { value: "stacked_bar", label: "Stacked", Icon: ChartColumnStacked },
-  { value: "line", label: "Line", Icon: ChartLine },
-  { value: "pie", label: "Pie", Icon: ChartPie },
-  { value: "donut", label: "Donut", Icon: CircleDashed },
-] as const;
+import ChartSettingsSections from "./ChartSettingsSections";
+import DashboardFilterPanel from "../filter/DashboardFilterPanel";
+import { countAllBoardFilterPicks } from "../filter/dashboardFilter";
 
 const ACCENTS = ["#0073ea", "#00c875", "#fdab3d", "#e2445c", "#a25ddc", "#323338"];
 const TEXT_BACKGROUNDS = ["#ffffff", "#fff4cc", "#e6f0ff", "#dcf5e9", "#fde8ec", "#efe6fa"];
@@ -87,11 +82,12 @@ export type WidgetSettingsPanelProps = {
  * which boards it reads and how, per kind. Every change shows on the widget right away.
  */
 const WidgetSettingsPanel: React.FC<WidgetSettingsPanelProps> = ({ widget, onChange, onClose }) => {
-  const { data, source } = useDashboardWidgetContext();
+  const { data, source, filter } = useDashboardWidgetContext();
   const settings = widget.settings;
   const entry = getCatalogEntry(widget.kind);
   const boards = useMemo(() => (data ? widgetBoards(data, settings) : []), [data, settings]);
   const [zone_to_add, setZoneToAdd] = useState("");
+  const [is_filter_open, setIsFilterOpen] = useState(false);
 
   const columnOptions = (types: string[]): SelectOption[] =>
     mergedColumns(boards, types).map((column) => ({ value: column.key, label: column.label }));
@@ -127,82 +123,40 @@ const WidgetSettingsPanel: React.FC<WidgetSettingsPanelProps> = ({ widget, onCha
   };
 
   const renderChart = () => {
-    const dimension_options: SelectOption[] = [
-      ...columnOptions(DIMENSION_TYPES),
-      { value: GROUP_DIMENSION, label: "Group" },
-      { value: BOARD_DIMENSION, label: "Board" },
-    ];
-    const x_axis = resolveDimension(boards, settings.x_axis);
-    const aggregate = settings.aggregate ?? "count";
-    const numbers = columnOptions(NUMBER_TYPES);
-    const value_column = resolveColumn(boards, settings.value_column, NUMBER_TYPES);
-    const uses_dates = [x_axis.column?.type, mergedColumns(boards).find((column) => column.key === settings.split_by)?.type].some(
-      (type) => type && DATE_TYPES.includes(type)
-    );
-
+    const own_filters = settings.board_filters ?? {};
+    const filter_count = countAllBoardFilterPicks(own_filters);
     return (
-      <>
-        <fieldset className="widget-settings__section">
-          <legend>Chart type</legend>
-          <div className="widget-settings__chart-types">
-            {CHART_TYPES.map(({ value, label, Icon }) => (
-              <button key={value} type="button" aria-pressed={(settings.chart_type ?? "bar") === value} onClick={() => onChange({ chart_type: value })}>
-                <Icon size={20} />
-                {label}
+      <ChartSettingsSections
+        boards={boards}
+        settings={settings}
+        onChange={onChange}
+        filter_badge={filter_count > 0 ? String(filter_count) : undefined}
+        renderFilter={() => (
+          <div className="chart-settings__filter">
+            <DashboardFilterPanel
+              data={data ? { ...data, boards } : null}
+              board_filters={own_filters}
+              onChange={(board_filters) => onChange({ board_filters })}
+              search_query={filter.search_query}
+              person_ids={filter.person_ids}
+              current_person_id={filter.current_person_id}
+              is_open={is_filter_open}
+              onOpenChange={setIsFilterOpen}
+              can_save={false}
+              is_dirty={false}
+              is_saving={false}
+              onSave={() => {}}
+              help_text="Only this widget follows these filters, on top of the dashboard filter."
+              trigger_hint="Filter this widget"
+            />
+            {filter_count > 0 && (
+              <button type="button" className="chart-settings__link" onClick={() => onChange({ board_filters: {} })}>
+                Clear
               </button>
-            ))}
+            )}
           </div>
-        </fieldset>
-        <fieldset className="widget-settings__section">
-          <legend>Data</legend>
-          <Field label="X-Axis">
-            <Select label="X-Axis" value={x_axis.key} options={dimension_options} onChange={(value) => onChange({ x_axis: value })} />
-          </Field>
-          <Field label="Y-Axis">
-            <Select
-              label="Y-Axis"
-              value={aggregate}
-              options={[
-                { value: "count", label: "Count items" },
-                ...(numbers.length > 0
-                  ? (["sum", "average", "median", "min", "max"] as DashboardAggregate[]).map((value) => ({ value, label: AGGREGATE_LABELS[value] }))
-                  : []),
-              ]}
-              onChange={(value) => onChange({ aggregate: value as DashboardAggregate })}
-            />
-          </Field>
-          {aggregate !== "count" && value_column && (
-            <Field label="Of column">
-              <Select label="Of column" value={value_column.key} options={numbers} onChange={(value) => onChange({ value_column: value })} />
-            </Field>
-          )}
-          <Field label="Split by" hint="Stacks or colors each bar by a second column.">
-            <Select
-              label="Split by"
-              value={settings.split_by ?? ""}
-              options={[{ value: "", label: "None" }, ...dimension_options.filter((option) => option.value !== x_axis.key)]}
-              onChange={(value) => onChange({ split_by: value || null })}
-            />
-          </Field>
-          {uses_dates && (
-            <Field label="Group dates by">
-              <Select
-                label="Group dates by"
-                value={settings.date_bucket ?? "month"}
-                options={[
-                  { value: "week", label: "Week" },
-                  { value: "month", label: "Month" },
-                ]}
-                onChange={(value) => onChange({ date_bucket: value as "week" | "month" })}
-              />
-            </Field>
-          )}
-          <button type="button" role="switch" aria-checked={settings.show_labels ?? true} className="widget-settings__switch" onClick={() => onChange({ show_labels: !(settings.show_labels ?? true) })}>
-            <span />
-            Show values on the chart
-          </button>
-        </fieldset>
-      </>
+        )}
+      />
     );
   };
 
@@ -427,7 +381,10 @@ const WidgetSettingsPanel: React.FC<WidgetSettingsPanelProps> = ({ widget, onCha
   return (
     <aside className="widget-settings" aria-label={`${widget.title} settings`}>
       <header className="widget-settings__head">
-        <h2>Settings</h2>
+        <h2>
+          <Settings size={18} />
+          Settings
+        </h2>
         <button type="button" className="widget-icon-button" onClick={onClose} aria-label="Close settings">
           <X size={18} />
         </button>

@@ -79,8 +79,25 @@ export type DashboardWidgetLayout = { x: number; y: number; w: number; h: number
 
 export type DashboardChartType = "bar" | "stacked_bar" | "line" | "pie" | "donut";
 export type DashboardAggregate = "count" | "sum" | "average" | "median" | "min" | "max";
-export type DashboardDateBucket = "week" | "month";
+export type DashboardDateBucket = "day" | "week" | "month";
 export type DashboardColorBy = "status" | "group" | "board";
+
+/** How the chart Y axis picks its columns, like monday.com: one function for all, or one per column. */
+export type DashboardYAxisMode = "all_at_once" | "one_by_one";
+
+/** How a chart orders its X axis. */
+export type DashboardChartSort = "default" | "x_asc" | "x_desc" | "y_asc" | "y_desc";
+
+/**
+ * One Y axis series of a chart: a numbers column (by key) or `__count__` for "Count items",
+ * with its own function, label and color. Each one draws its own bar per X axis category.
+ */
+export type DashboardChartSeriesSetting = {
+  column: string;
+  aggregate: DashboardAggregate;
+  label?: string | null;
+  color?: string | null;
+};
 
 /**
  * How a widget reads the connected boards. Columns are matched across boards by type and
@@ -100,6 +117,14 @@ export type DashboardWidgetSettings = {
   value_column?: string | null;
   date_bucket?: DashboardDateBucket;
   show_labels?: boolean;
+  y_axis_mode?: DashboardYAxisMode;
+  /** Y axis series. Missing on charts saved before multi series: `aggregate` and `value_column` stand in. */
+  y_columns?: DashboardChartSeriesSetting[];
+  /** Off by default: items with no value on the X axis (or split) never make a "No value" bar. */
+  show_empty_values?: boolean;
+  sort_by?: DashboardChartSort;
+  /** The widget's own filter, on top of the dashboard filter. Board id to that board's filters. */
+  board_filters?: Record<string, DashboardBoardFilter>;
   // Numbers
   unit?: string;
   unit_position?: "left" | "right";

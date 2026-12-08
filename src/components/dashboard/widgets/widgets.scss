@@ -586,6 +586,39 @@ body.dashboard-grid--resizing * {
   overflow: hidden;
 }
 
+// Several Y axis columns: one total per series, each with its legend color.
+.chart-widget__totals {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: $w-muted;
+    font-size: 12.5px;
+  }
+
+  strong {
+    color: $w-text;
+    font-size: 18px;
+    font-weight: 600;
+  }
+}
+
+.chart-widget__dot {
+  height: 9px;
+  width: 9px;
+  flex: none;
+  align-self: center;
+  border-radius: 50%;
+}
+
 // ── Numbers ──────────────────────────────────────────────────────────────────
 
 .numbers-widget {
@@ -1620,6 +1653,9 @@ body.dashboard-grid--resizing * {
   padding: 16px 16px 8px 20px;
 
   h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin: 0;
     font-size: 18px;
     font-weight: 500;
@@ -1882,6 +1918,296 @@ body.dashboard-grid--resizing * {
       color: var(--color-boardtree-danger);
     }
   }
+}
+
+// ── Chart settings: monday style collapsible boxes ──────────────────────────
+
+.chart-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chart-settings__box {
+  overflow: hidden;
+  border-radius: $w-radius;
+  background: $w-surface;
+  box-shadow: var(--shadow-box, 0 1px 3px rgba(0, 0, 0, 0.08));
+  transition: box-shadow 0.2s ease;
+
+  &[data-open] {
+    box-shadow: 0 0 0 1px $w-accent-surface, var(--shadow-box, 0 1px 3px rgba(0, 0, 0, 0.08));
+  }
+}
+
+.chart-settings__box-head {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  color: $w-text;
+  font-size: 14px;
+  text-align: left;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: $w-hover;
+  }
+
+  > span:first-child {
+    flex: 1;
+  }
+
+  &[aria-expanded="true"] {
+    background: $w-hover;
+
+    .chart-settings__chevron {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.chart-settings__chevron {
+  flex: none;
+  color: $w-muted;
+  transition: transform 0.2s $w-ease;
+}
+
+.chart-settings__badge {
+  min-width: 20px;
+  border-radius: 999px;
+  padding: 1px 7px;
+  background: $w-accent-surface;
+  color: $w-accent;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.chart-settings__box-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 16px;
+  animation: chart-settings-open 0.18s $w-ease;
+}
+
+@keyframes chart-settings-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.chart-settings__label {
+  color: $w-text;
+  font-size: 13px;
+}
+
+.chart-settings__divider {
+  height: 1px;
+  margin: 4px 0;
+  background: $w-line;
+}
+
+.chart-settings__segmented {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid $w-control;
+  border-radius: 4px;
+
+  button {
+    min-height: 32px;
+    flex: 1;
+    padding: 0 6px;
+    color: $w-text;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    & + button {
+      border-left: 1px solid $w-control;
+    }
+
+    &:hover {
+      background: $w-hover;
+    }
+
+    &[aria-checked="true"] {
+      background: $w-accent-surface;
+      color: $w-accent;
+      font-weight: 500;
+      box-shadow: inset 0 0 0 1px $w-accent;
+    }
+  }
+
+  &[data-size="sm"] button {
+    min-height: 30px;
+    padding: 0 4px;
+    font-size: 12.5px;
+  }
+}
+
+.chart-settings__columns {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chart-settings__check-row {
+  display: flex;
+  width: 100%;
+  min-height: 32px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 4px;
+  padding: 0 6px;
+  color: $w-text;
+  font-size: 13.5px;
+  text-align: left;
+
+  &:hover:not(:disabled) {
+    background: $w-hover;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.chart-settings__column-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-settings__column-count {
+  color: $w-muted;
+  font-size: 12.5px;
+}
+
+// The Numbers column swatch, monday's yellow tile.
+.chart-settings__glyph {
+  display: flex;
+  height: 22px;
+  width: 22px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: #fdab3d;
+  color: #fff;
+
+  &--count {
+    background: #579bfc;
+  }
+}
+
+.chart-settings__series {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chart-settings__series-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 6px;
+  padding: 10px;
+  background: $w-panel;
+}
+
+.chart-settings__series-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &--meta {
+    padding-left: 26px;
+  }
+}
+
+.chart-settings__function {
+  width: 108px;
+  flex: none;
+}
+
+.chart-settings__color {
+  height: 18px;
+  width: 18px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  transition: transform 0.12s ease;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    transform: scale(1.15);
+  }
+}
+
+.chart-settings__palette {
+  padding-left: 26px;
+
+  button {
+    height: 22px;
+    width: 22px;
+  }
+}
+
+.chart-settings__remove {
+  display: flex;
+  height: 28px;
+  width: 28px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: $w-muted;
+
+  &:hover:not(:disabled) {
+    background: $w-hover;
+    color: var(--color-boardtree-danger);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+  }
+}
+
+.chart-settings__add,
+.chart-settings__link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  border-radius: 4px;
+  padding: 4px 6px;
+  color: $w-accent;
+  font-size: 13px;
+
+  &:hover:not(:disabled) {
+    background: $w-accent-surface;
+  }
+
+  &:disabled {
+    color: $w-faint;
+  }
+}
+
+.chart-settings__filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .widget-settings__add {

@@ -1,6 +1,5 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import type { BoardPersonOption } from "@/components/board/toolbar/types";
 import type { DashboardBoardEmbed } from "@/components/workspace-nav/TableBoardView";
 import NavItemIcon from "@/components/workspace-nav/NavItemIcon";
 import Tooltip from "@/components/ui/tooltip/Tooltip";
@@ -8,7 +7,6 @@ import { useToast } from "@/components/ui/toast/ToastProvider";
 import { BoardLoadingSpinner, CenteredMessage } from "@/app/(admin)/boards/_components/BoardRouteStates";
 import { CloseIcon, SearchIcon } from "@/icons/workspace-icons";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { boardInvitationService } from "@/services/board-invitation.service";
 import { dashboardScopeKey, dashboardService } from "@/services/dashboard.service";
 import type { BoardType } from "@/types/workspace";
 import type { DashboardBoardFilter, DashboardScope, DashboardSettings } from "@/types/dashboard";
@@ -23,6 +21,7 @@ import useDashboardWidgetData from "../widgets/useDashboardWidgetData";
 import useDashboardWidgets from "../widgets/useDashboardWidgets";
 import "../dashboard.scss";
 import "../widgets/widgets.scss";
+import useBoardPeopleOptions from "./useBoardPeopleOptions";
 import "./board-dashboard-view.scss";
 
 /** How long the "Type to filter" box waits after the last keystroke before filtering the widgets. */
@@ -43,15 +42,6 @@ const readMode = (scope: DashboardScope): DashboardMode | null => {
     return null;
   }
 };
-
-const getInitials = (full_name: string): string =>
-  full_name
-    .split(" ")
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
 const sameIds = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join(",") === [...b].sort().join(",");
 
@@ -95,7 +85,7 @@ const BoardDashboardView: React.FC<BoardDashboardViewProps> = ({ board_id, view_
   const [is_filter_panel_open, setIsFilterPanelOpen] = useState(false);
   const [filter_board_id, setFilterBoardId] = useState<number | null>(null);
   const [is_center_open, setIsCenterOpen] = useState(false);
-  const [people, setPeople] = useState<BoardPersonOption[]>([]);
+  const people = useBoardPeopleOptions(board_id, current_person_id);
   const [match_count, setMatchCount] = useState<number | null>(null);
   const [stored_mode, setStoredMode] = useState<DashboardMode | null>(() => readMode(scope));
 
@@ -129,35 +119,6 @@ const BoardDashboardView: React.FC<BoardDashboardViewProps> = ({ board_id, view_
     const timeout = window.setTimeout(() => setSearchQuery(search_input), FILTER_DELAY_MS);
     return () => window.clearTimeout(timeout);
   }, [search_input]);
-
-  // The People filter offers everyone added to this board, the viewer first.
-  useEffect(() => {
-    let cancelled = false;
-    boardInvitationService
-      .listMembers(board_id)
-      .catch(() => [])
-      .then((members) => {
-        if (cancelled) return;
-        const options: BoardPersonOption[] = members.map((member, index) => ({
-          id: String(member.id),
-          name: member.full_name,
-          initials: getInitials(member.full_name),
-          avatar_seed: index,
-          avatar_url: member.profile_photo_url ?? undefined,
-          job_title: member.job_title?.trim() || undefined,
-        }));
-        setPeople(
-          options.sort((a, b) => {
-            if (a.id === current_person_id) return -1;
-            if (b.id === current_person_id) return 1;
-            return a.name.localeCompare(b.name);
-          })
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [board_id, current_person_id]);
 
   const trimmed_search = search_query.trim();
   const board_filter_count = countAllBoardFilterPicks(board_filters);

@@ -68,6 +68,10 @@ export type DashboardFilterPanelProps = {
   is_dirty: boolean;
   is_saving: boolean;
   onSave: () => void;
+  /** The "?" tooltip next to the title, when the panel narrows something else than every widget. */
+  help_text?: string;
+  /** The button's tooltip. */
+  trigger_hint?: string;
 };
 
 /** Tracks whether the columns row has content hidden past either edge, for the round side arrows. */
@@ -122,6 +126,8 @@ const DashboardFilterPanel: React.FC<DashboardFilterPanelProps> = ({
   is_dirty,
   is_saving,
   onSave,
+  help_text = "Pick a board, then the values to show. Every widget follows.",
+  trigger_hint = "Filter by board columns",
 }) => {
   const button_ref = useRef<HTMLButtonElement>(null);
   const board_menu_ref = useRef<HTMLDivElement>(null);
@@ -476,7 +482,7 @@ const DashboardFilterPanel: React.FC<DashboardFilterPanelProps> = ({
 
   return (
     <>
-      <Tooltip placement="bottom" content="Filter by board columns" className="flex">
+      <Tooltip placement="bottom" content={trigger_hint} className="flex">
         <ToolbarButton
           ref={button_ref}
           label="Filter"
@@ -493,7 +499,7 @@ const DashboardFilterPanel: React.FC<DashboardFilterPanelProps> = ({
           <div className="filter-panel__header">
             <h2 className="filter-panel__title">{mode === "quick" ? "Quick filters" : "Advanced filters"}</h2>
             <span className="filter-panel__count">{showingLabel(totals.visible, totals.total)}</span>
-            <Tooltip placement="bottom" content="Pick a board, then the values to show. Every widget follows.">
+            <Tooltip placement="bottom" content={help_text}>
               <span className="filter-panel__help" tabIndex={0} aria-label="About dashboard filters">
                 <HelpIcon size={16} />
               </span>

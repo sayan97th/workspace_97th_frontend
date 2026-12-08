@@ -1,7 +1,11 @@
+import type { DashboardSettings, DashboardWidgetSettings } from "@/types/dashboard";
+
 /**
- * Types for the Chart board view — mirrors
- * `App\Services\Board\ChartDataService`'s response shape 1:1 so the frontend
- * never has to reshape the API payload before rendering it.
+ * Types for the Chart board view. The tab runs on the dashboard widget engine: version 2
+ * configs keep a Chart widget's settings (`widget`) and the filter the tab opens with
+ * (`filter`). Version 1 keys (`group_by_column_id`, `aggregate_fn`...) are what charts saved
+ * before carry, `toChartSettings` turns them into widget settings, and they also mirror
+ * `App\Services\Board\ChartDataService`'s response for the Home preview.
  */
 
 export type ChartKind = "bar" | "stacked_bar" | "line" | "pie" | "donut";
@@ -27,6 +31,17 @@ export type BoardChartConfig = {
   value_column_id: string | null;
   /** Only meaningful when the group/split dimension is a `date` column. */
   date_bucket: ChartDateBucket | null;
+  /** 2 once the tab was saved on the widget engine. */
+  version?: number;
+  widget?: DashboardWidgetSettings;
+  filter?: DashboardSettings;
+};
+
+/** `GET /api/boards/{board_id}/views/{view_id}/chart`. */
+export type BoardChartViewResponse = {
+  config: Partial<BoardChartConfig>;
+  filter: DashboardSettings;
+  can_edit: boolean;
 };
 
 /** One bar/pie-slice/x-axis category. */

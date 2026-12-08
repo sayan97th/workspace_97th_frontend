@@ -2,6 +2,8 @@ import { getTodayIso } from "@/components/board/toolbar/filterEngine";
 import type {
   DashboardAggregate,
   DashboardBoardFilter,
+  DashboardChartSeriesSetting,
+  DashboardChartSort,
   DashboardColorBy,
   DashboardDataBoard,
   DashboardDataColumn,
@@ -175,14 +177,17 @@ export const dateRange = (raw: unknown): { start: string; end: string } | null =
   return single ? { start: single, end: single } : null;
 };
 
+/** Weeks start on Monday, the same convention as the board filters ("This week"). */
 const bucketDate = (key: string, bucket: DashboardDateBucket): string => {
   if (bucket === "month") return key.slice(0, 7);
+  if (bucket === "day") return key;
   const date = parseDateKey(key);
-  date.setDate(date.getDate() - date.getDay());
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
   return formatDateKey(date);
 };
 
 const bucketLabel = (key: string, bucket: DashboardDateBucket): string => {
+  if (bucket === "day") return parseDateKey(key).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   if (bucket === "month") {
     const [year, month] = key.split("-").map(Number);
     return new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: "short", year: "numeric" });
@@ -335,15 +340,92 @@ export const AGGREGATE_LABELS: Record<DashboardAggregate, string> = {
   max: "Max",
 };
 
+/** The "Count items" entry of a chart's Y axis columns. */
+export const COUNT_SERIES = "__count__";
+
+/** Colors of Y axis series, in order: monday's blue, yellow, green, red, purple... */
+export const MEASURE_PALETTE = ["#579bfc", "#fdab3d", "#00c875", "#e2445c", "#a25ddc", "#66ccff", "#ff642e", "#037f4c", "#ff158a", "#784bd1"];
+
+/** Most Y axis series one chart draws. */
+export const MAX_CHART_SERIES = 6;
+
+export type ChartSeries = {
+  key: string;
+  name: string;
+  color: string;
+  /** One value per category. Null when no item there has a number in this series' column. */
+  data: (number | null)[];
+  /** This series over every charted item. */
+  total: number;
+};
+
 export type ChartResult = {
   categories: Bucket[];
-  series: { key: string; name: string; color: string; data: number[] }[];
+  series: ChartSeries[];
+  /** The first series' total, kept for single series charts. */
   total: number;
   x_label: string;
   y_label: string;
+  /** Series come from several Y axis columns (grouped or stacked bars), not from a split. */
+  is_multi_measure: boolean;
+  /** Items that passed every filter and have a value on the X axis. */
+  item_count: number;
 };
 
-/** Chart widget: items bucketed on the X axis, optionally split into stacked series. */
+type ResolvedSeries = { key: string; column: MergedColumn | null; aggregate: DashboardAggregate; label: string; color: string };
+
+/**
+ * The Y axis series a chart's settings ask for. Charts saved before multi series have no
+ * `y_columns`, their `aggregate` and `value_column` make the one series they always had.
+ */
+export const chartSeriesSettings = (boards: DashboardDataBoard[], settings: DashboardWidgetSettings): DashboardChartSeriesSetting[] => {
+  if (settings.y_columns && settings.y_columns.length > 0) return settings.y_columns.slice(0, MAX_CHART_SERIES);
+  const aggregate = settings.aggregate ?? "count";
+  const column = aggregate === "count" ? null : resolveColumn(boards, settings.value_column, NUMBER_TYPES);
+  return column ? [{ column: column.key, aggregate }] : [{ column: COUNT_SERIES, aggregate: "count" }];
+};
+
+/** Series settings resolved to real columns. Columns that are gone are left out, never charted as zeros. */
+const resolveSeries = (boards: DashboardDataBoard[], settings: DashboardWidgetSettings): ResolvedSeries[] => {
+  const numbers = mergedColumns(boards, NUMBER_TYPES);
+  const resolved = chartSeriesSettings(boards, settings).flatMap((entry, index): ResolvedSeries[] => {
+    const color = entry.color || MEASURE_PALETTE[index % MEASURE_PALETTE.length];
+    if (entry.column === COUNT_SERIES || entry.aggregate === "count") {
+      const column = entry.column === COUNT_SERIES ? null : (numbers.find((candidate) => candidate.key === entry.column) ?? null);
+      return [{ key: `${COUNT_SERIES}:${index}`, column, aggregate: "count", label: entry.label?.trim() || "Count", color }];
+    }
+    const column = numbers.find((candidate) => candidate.key === entry.column);
+    if (!column) return [];
+    return [{ key: `${column.key}:${index}`, column, aggregate: entry.aggregate, label: entry.label?.trim() || column.label, color }];
+  });
+  return resolved.length > 0 ? resolved : [{ key: COUNT_SERIES, column: null, aggregate: "count", label: "Count", color: MEASURE_PALETTE[0] }];
+};
+
+/** The dashboard filter, then the widget's own filter: both narrow items before anything is added up. */
+export const widgetFilteredItems = (data: DashboardWidgetData, boards: DashboardDataBoard[], settings: DashboardWidgetSettings, filter: WidgetFilter): WidgetItem[] => {
+  const items = filteredItems(boards, filter, data.people);
+  const own_filters = settings.board_filters;
+  if (!own_filters || Object.keys(own_filters).length === 0) return items;
+
+  const context = { today: getTodayIso(), current_person_id: filter.current_person_id };
+  const matchers = new Map(
+    boards.map((board) => [board.id, boardFilterMatcher(boardFilterModel(board, data.people), own_filters[String(board.id)], context)])
+  );
+  return items.filter((item) => {
+    const matcher = matchers.get(item.board.id);
+    return !matcher || matcher(item);
+  });
+};
+
+type ChartCell = { count: number; values: Map<string, number[]> };
+
+/**
+ * Chart widget: items bucketed on the X axis, then one bar per Y axis column (grouped or
+ * stacked), or one series per value of a "Split by" column. In order: filters (dashboard,
+ * then the widget's own), empty X axis values (left out unless "Show empty values"), then
+ * each series adds up its own column. An empty number never counts as a value: it neither
+ * adds a zero to an average nor drops the item from the other series.
+ */
 export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): ChartResult => {
   const boards = widgetBoards(data, settings);
   const context: DimensionContext = {
@@ -351,26 +433,31 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
     people_by_id: new Map(data.people.map((person) => [person.id, person])),
     date_bucket: settings.date_bucket ?? "month",
   };
-  const items = filteredItems(boards, filter, data.people);
+  const show_empty = settings.show_empty_values ?? false;
+  const items = widgetFilteredItems(data, boards, settings, filter);
 
   const x_dimension = resolveDimension(boards, settings.x_axis);
   const x_column = x_dimension.column;
-  const split_dimension = settings.split_by ? resolveDimension(boards, settings.split_by, false) : null;
-  const aggregate = settings.aggregate ?? "count";
-  const value_column = aggregate === "count" ? null : resolveColumn(boards, settings.value_column, NUMBER_TYPES);
-  const effective_aggregate: DashboardAggregate = aggregate !== "count" && !value_column ? "count" : aggregate;
+  const measures = resolveSeries(boards, settings);
+  const is_multi_measure = measures.length > 1;
+  // Several Y axis columns already make the series: a split would multiply them, monday disables it too.
+  const split_dimension = !is_multi_measure && settings.split_by ? resolveDimension(boards, settings.split_by, false) : null;
+  const has_split = split_dimension !== null && split_dimension.key !== x_dimension.key;
 
-  const cells = new Map<string, Map<string, { values: number[]; count: number }>>();
+  const cells = new Map<string, Map<string, ChartCell>>();
   const x_keys: string[] = [];
   const split_keys: string[] = [];
+  const charted: WidgetItem[] = [];
 
   items.forEach((item) => {
-    const keys = dimensionKeys(item, x_dimension.key, x_column, context);
-    const split_key =
-      split_dimension && split_dimension.key !== x_dimension.key
-        ? dimensionKeys(item, split_dimension.key, split_dimension.column, context)[0]
-        : "__all__";
-    const value = value_column ? numericValue(itemValue(item, value_column)) : null;
+    const keys = dimensionKeys(item, x_dimension.key, x_column, context).filter((key) => show_empty || key !== NONE_KEY);
+    if (keys.length === 0) return;
+    const split_key = has_split ? dimensionKeys(item, split_dimension!.key, split_dimension!.column, context)[0] : "__all__";
+    if (!show_empty && split_key === NONE_KEY) return;
+    charted.push(item);
+
+    // Each series reads its own column: an empty Actual leaves the Estimate of the same item counted.
+    const item_values = measures.map((measure) => (measure.column ? numericValue(itemValue(item, measure.column)) : null));
 
     keys.forEach((key) => {
       if (!cells.has(key)) {
@@ -378,44 +465,90 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
         x_keys.push(key);
       }
       const row = cells.get(key)!;
-      if (!row.has(split_key)) row.set(split_key, { values: [], count: 0 });
+      if (!row.has(split_key)) row.set(split_key, { count: 0, values: new Map() });
       if (!split_keys.includes(split_key)) split_keys.push(split_key);
       const cell = row.get(split_key)!;
       cell.count += 1;
-      if (value !== null) cell.values.push(value);
+      measures.forEach((measure, index) => {
+        const value = item_values[index];
+        if (value === null) return;
+        const list = cell.values.get(measure.key) ?? [];
+        list.push(value);
+        cell.values.set(measure.key, list);
+      });
     });
   });
 
-  const ordered_x = orderBuckets(x_keys, x_dimension.key, x_column, context);
-  const categories = ordered_x.map((key, index) => describeBucket(key, x_dimension.key, x_column, context, index));
-  const has_split = split_dimension !== null && split_dimension.key !== x_dimension.key;
+  const cellValue = (cell: ChartCell | undefined, measure: ResolvedSeries): number | null => {
+    if (!cell) return measure.aggregate === "count" ? 0 : null;
+    if (measure.aggregate === "count") return cell.count;
+    const values = cell.values.get(measure.key) ?? [];
+    return values.length === 0 ? null : round(aggregateValues(values, measure.aggregate, cell.count));
+  };
+
+  let ordered_x = orderBuckets(x_keys, x_dimension.key, x_column, context);
   const ordered_split = has_split ? orderBuckets(split_keys, split_dimension!.key, split_dimension!.column, context) : ["__all__"];
-  const value_label = value_column ? `${AGGREGATE_LABELS[effective_aggregate]} of ${value_column.label}` : "Items";
 
-  const series = ordered_split.map((split_key, index) => {
-    const bucket = has_split
-      ? describeBucket(split_key, split_dimension!.key, split_dimension!.column, context, index)
-      : { key: "__all__", label: value_label, color: SERIES_PALETTE[0] };
-    return {
-      key: split_key,
-      name: bucket.label,
-      color: bucket.color,
-      data: ordered_x.map((x_key) => {
-        const cell = cells.get(x_key)?.get(split_key);
-        return cell ? round(aggregateValues(cell.values, effective_aggregate, cell.count)) : 0;
-      }),
-    };
-  });
+  const seriesTotal = (measure: ResolvedSeries): number => {
+    if (measure.aggregate === "count") return charted.length;
+    const values = charted.map((item) => (measure.column ? numericValue(itemValue(item, measure.column)) : null)).filter((value): value is number => value !== null);
+    return round(aggregateValues(values, measure.aggregate, charted.length));
+  };
 
-  const all_values = items.map((item) => (value_column ? numericValue(itemValue(item, value_column)) : null)).filter((value): value is number => value !== null);
+  const buildSeries = (x_order: string[]): ChartSeries[] =>
+    has_split
+      ? ordered_split.map((split_key, index) => {
+          const bucket = describeBucket(split_key, split_dimension!.key, split_dimension!.column, context, index);
+          const measure = measures[0];
+          const data_points = x_order.map((x_key) => cellValue(cells.get(x_key)?.get(split_key), measure));
+          return { key: split_key, name: bucket.label, color: bucket.color, data: data_points, total: round(data_points.reduce<number>((sum, value) => sum + (value ?? 0), 0)) };
+        })
+      : measures.map((measure) => ({
+          key: measure.key,
+          name: is_multi_measure ? measure.label : measureLabel(measure),
+          color: measure.color,
+          data: x_order.map((x_key) => cellValue(cells.get(x_key)?.get("__all__"), measure)),
+          total: seriesTotal(measure),
+        }));
+
+  ordered_x = sortCategories(ordered_x, settings.sort_by ?? "default", x_dimension.key, x_column, context, buildSeries(ordered_x));
+  const categories = ordered_x.map((key, index) => describeBucket(key, x_dimension.key, x_column, context, index));
+  const series = buildSeries(ordered_x);
 
   return {
     categories,
     series,
-    total: round(aggregateValues(all_values, effective_aggregate, items.length)),
+    total: has_split ? seriesTotal(measures[0]) : (series[0]?.total ?? 0),
     x_label: x_dimension.label,
-    y_label: value_label,
+    y_label: is_multi_measure ? "Value" : measureLabel(measures[0]),
+    is_multi_measure,
+    item_count: charted.length,
   };
+};
+
+const measureLabel = (measure: ResolvedSeries): string =>
+  measure.aggregate === "count" ? (measure.label === "Count" ? "Items" : measure.label) : measure.column && measure.label === measure.column.label ? `${AGGREGATE_LABELS[measure.aggregate]} of ${measure.column.label}` : measure.label;
+
+/** Orders the X axis by its labels or by the bar height (all series added up), like monday's "Sort by". */
+const sortCategories = (
+  keys: string[],
+  sort_by: DashboardChartSort,
+  dimension: string,
+  column: MergedColumn | null,
+  context: DimensionContext,
+  series: ChartSeries[]
+): string[] => {
+  if (sort_by === "default") return keys;
+  const indexed = keys.map((key, index) => ({
+    key,
+    label: describeBucket(key, dimension, column, context, index).label,
+    value: series.reduce((sum, entry) => sum + (entry.data[index] ?? 0), 0),
+  }));
+  const direction = sort_by.endsWith("_desc") ? -1 : 1;
+  indexed.sort((a, b) =>
+    sort_by.startsWith("x_") ? direction * a.label.localeCompare(b.label, undefined, { numeric: true }) : direction * (a.value - b.value)
+  );
+  return indexed.map((entry) => entry.key);
 };
 
 /** An X axis or split setting resolved to a real dimension, defaulting to the first status column, else groups. */
@@ -463,7 +596,7 @@ export const buildBattery = (data: DashboardWidgetData, settings: DashboardWidge
   const items = filteredItems(boards, filter, data.people);
   if (!column) return { segments: [], done_percent: 0, total: items.length, column_label: null };
 
-  const chart = buildChart(data, { ...settings, x_axis: column.key, split_by: null, aggregate: "count" }, filter);
+  const chart = buildChart(data, { ...settings, x_axis: column.key, split_by: null, aggregate: "count", y_columns: undefined, show_empty_values: true, sort_by: "default" }, filter);
   const total = items.length;
   const segments = chart.categories.map((category, index) => {
     const count = chart.series[0]?.data[index] ?? 0;

@@ -1,17 +1,30 @@
 import { apiClient } from "@/lib/api-client";
-import type { ChartDataDto } from "@/components/board/chart/types";
+import type { BoardChartConfig, BoardChartViewResponse } from "@/components/board/chart/types";
+import type { DashboardSettings, DashboardWidgetData, DashboardWidgetSettings } from "@/types/dashboard";
+
+const chartBase = (board_id: number, view_id: number) => `/api/boards/${board_id}/views/${view_id}/chart`;
 
 /**
- * Talks to a `chart`-type board view's aggregation endpoint
- * (`App\Http\Controllers\Board\BoardViewController::chartData`), nested
- * under the same `boards/{board_id}/views/{view_id}` prefix as
- * {@link import("./board-content.service").boardContentService}. Saving a
- * chart's own config (`chart_config`) reuses that service's `saveView`
- * instead of a dedicated write endpoint here.
+ * A Chart tab (`App\Http\Controllers\Board\BoardChartViewController`): its settings and saved
+ * filter, and the board data the widget engine charts on the device.
  */
 export const boardChartService = {
-  /** GET /api/boards/{board_id}/views/{view_id}/chart-data */
-  async getChartData(board_id: number, view_id: number): Promise<ChartDataDto> {
-    return apiClient.get<ChartDataDto>(`/api/boards/${board_id}/views/${view_id}/chart-data`);
+  /** GET /api/boards/{board_id}/views/{view_id}/chart */
+  async getChart(board_id: number, view_id: number): Promise<BoardChartViewResponse> {
+    return apiClient.get<BoardChartViewResponse>(chartBase(board_id, view_id));
+  },
+
+  /** GET /api/boards/{board_id}/views/{view_id}/chart/widget-data */
+  async getData(board_id: number, view_id: number): Promise<DashboardWidgetData> {
+    return apiClient.get<DashboardWidgetData>(`${chartBase(board_id, view_id)}/widget-data`);
+  },
+
+  /** PUT /api/boards/{board_id}/views/{view_id}/chart. Without `filter` the saved filter stays as it is. */
+  async saveChart(
+    board_id: number,
+    view_id: number,
+    payload: { settings: DashboardWidgetSettings; filter?: DashboardSettings }
+  ): Promise<{ config: Partial<BoardChartConfig>; filter: DashboardSettings }> {
+    return apiClient.put(chartBase(board_id, view_id), payload);
   },
 };

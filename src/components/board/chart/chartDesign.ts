@@ -10,9 +10,9 @@
  * and dark (`#0f1c1c`) panel surfaces via `validate_palette.js` — both pass
  * every hard gate (worst adjacent CVD ΔE 9.1 light / 8.4 dark, normal-vision
  * floor 19.6 light / 19.3 dark). Three light-mode slots (aqua/yellow/
- * magenta) sit under 3:1 contrast by design; the "relief rule" mitigation —
- * always-visible legend + tooltip + selective data labels, never color alone
- * — is applied in `useBoardChart`'s Apex options, not by re-stepping hue.
+ * magenta) sit under 3:1 contrast by design; the "relief rule" mitigation
+ * (always-visible legend + tooltip + selective data labels, never color alone)
+ * is applied in `ChartWidget`'s Apex options, not by re-stepping hue.
  */
 export const CHART_COLORS = {
   surface: "var(--color-shell-panel)",

@@ -131,3 +131,112 @@ describe("dashboard widget data", () => {
     expect(buildChart(data, { board_ids: [1] }, { ...no_filter, board_filters }).total).toBe(1);
   });
 });
+
+describe("chart widget: several Y axis columns, empty values and filters", () => {
+  const day = (offset: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  };
+  // Monday of this week, so "this week" items never cross into the next one.
+  const monday_offset = -((new Date().getDay() + 6) % 7);
+  const this_week = day(monday_offset + 1);
+  const next_week = day(monday_offset + 8);
+
+  const design_board: DashboardDataBoard = {
+    id: 9,
+    label: "Design",
+    columns: [
+      { id: "1", label: "Designer", type: "people", options: [] },
+      { id: "2", label: "Due", type: "date", options: [] },
+      { id: "3", label: "Estimate", type: "number", options: [] },
+      { id: "4", label: "Actual", type: "number", options: [] },
+    ],
+    groups: [{ id: 1, name: "Tasks", color: "#579bfc" }],
+    items: [
+      item(1, "Task A", { "1": ["10"], "2": this_week, "3": 10, "4": 8 }, 1),
+      item(2, "Task B", { "1": ["10"], "2": this_week, "3": 20, "4": 25 }, 1),
+      item(3, "Task C", { "1": ["20"], "2": this_week, "3": 30, "4": 35 }, 1),
+      item(4, "Task D", { "1": ["20"], "2": next_week, "3": 40, "4": 45 }, 1),
+      item(5, "Task E", { "2": this_week, "3": 15, "4": 12 }, 1),
+      item(6, "Task F", { "1": ["20"], "2": this_week, "3": 5 }, 1),
+    ],
+  };
+  const design: DashboardWidgetData = {
+    boards: [design_board],
+    people: [
+      { id: "10", full_name: "Jamie", profile_photo_url: null },
+      { id: "20", full_name: "Rachel", profile_photo_url: null },
+    ],
+    is_truncated: false,
+    max_items: 5000,
+  };
+  const due_this_week = {
+    "9": {
+      quick_filter_selections: {},
+      advanced_filter_rows: [{ id: "r1", column_id: "2", condition: "is" as const, value: "this_week" }],
+      advanced_filter_operator: "and" as const,
+    },
+  };
+  const estimate_vs_actual = {
+    x_axis: "people:designer",
+    y_columns: [
+      { column: "number:estimate", aggregate: "sum" as const },
+      { column: "number:actual", aggregate: "sum" as const },
+    ],
+  };
+
+  test("two numbers columns chart side by side, filtered to this week, without a No value bar", () => {
+    const chart = buildChart(design, estimate_vs_actual, { ...no_filter, board_filters: due_this_week });
+    expect(chart.is_multi_measure).toBe(true);
+    expect(chart.categories.map((category) => category.label)).toEqual(["Jamie", "Rachel"]);
+    expect(chart.series.map((series) => series.name)).toEqual(["Estimate", "Actual"]);
+    // Task D is next week, Task E has no designer, Task F has no Actual but keeps its Estimate.
+    expect(chart.series[0].data).toEqual([30, 35]);
+    expect(chart.series[1].data).toEqual([33, 35]);
+    expect(chart.series.map((series) => series.total)).toEqual([65, 68]);
+  });
+
+  test("the widget's own filter narrows items before they are added up", () => {
+    const chart = buildChart(design, { ...estimate_vs_actual, board_filters: due_this_week }, no_filter);
+    expect(chart.series[0].data).toEqual([30, 35]);
+  });
+
+  test("Show empty values brings the No value category back", () => {
+    const chart = buildChart(design, { ...estimate_vs_actual, show_empty_values: true }, no_filter);
+    expect(chart.categories.map((category) => category.label)).toEqual(["Jamie", "Rachel", "No value"]);
+    expect(chart.series[0].data).toEqual([30, 75, 15]);
+  });
+
+  test("an empty number is no measurement, not a zero", () => {
+    const only_f = { "9": { quick_filter_selections: {}, advanced_filter_rows: [{ id: "r1", column_id: "4", condition: "is_empty" as const, value: "" }], advanced_filter_operator: "and" as const } };
+    const chart = buildChart(design, { ...estimate_vs_actual, board_filters: only_f }, no_filter);
+    expect(chart.series[0].data).toEqual([5]);
+    expect(chart.series[1].data).toEqual([null]);
+  });
+
+  test("each series keeps its own function and label", () => {
+    const chart = buildChart(
+      design,
+      {
+        x_axis: "people:designer",
+        y_columns: [
+          { column: "number:estimate", aggregate: "max", label: "Biggest estimate" },
+          { column: "__count__", aggregate: "count" },
+        ],
+      },
+      no_filter
+    );
+    expect(chart.series.map((series) => series.name)).toEqual(["Biggest estimate", "Count"]);
+    expect(chart.series[0].data).toEqual([20, 40]);
+    expect(chart.series[1].data).toEqual([2, 3]);
+  });
+
+  test("charts saved with one column keep working and sort by bar height", () => {
+    const chart = buildChart(design, { x_axis: "people:designer", aggregate: "sum", value_column: "number:actual", sort_by: "y_desc" }, no_filter);
+    expect(chart.is_multi_measure).toBe(false);
+    expect(chart.y_label).toBe("Sum of Actual");
+    expect(chart.categories.map((category) => category.label)).toEqual(["Rachel", "Jamie"]);
+    expect(chart.series[0].data).toEqual([80, 33]);
+  });
+});
