@@ -51,6 +51,12 @@ function HideColumnsControl<TRow>({ toolbar, view_actions }: HideColumnsControlP
   const button_ref = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
   const is_open = toolbar.active_panel === "hide";
+  // The search starts empty every time the panel opens, however it was closed (outside click, the Hide button, another panel).
+  const [was_open, setWasOpen] = useState(is_open);
+  if (was_open !== is_open) {
+    setWasOpen(is_open);
+    if (!is_open) setQuery("");
+  }
 
   const sections: HideColumnsSection[] = [
     { key: "item", title: "Item columns", columns: toolbar.columns.filter((column) => column.hideable !== false) },
@@ -78,11 +84,6 @@ function HideColumnsControl<TRow>({ toolbar, view_actions }: HideColumnsControlP
   const onToggleSection = (ids: string[]) => {
     const state = getMasterState(ids, toolbar.hidden_column_ids);
     toolbar.setColumnsHidden(ids, state !== "unchecked");
-  };
-
-  const handleClose = () => {
-    toolbar.closePanel();
-    setQuery("");
   };
 
   const renderBody = () => {
@@ -175,7 +176,7 @@ function HideColumnsControl<TRow>({ toolbar, view_actions }: HideColumnsControlP
           onClick={() => toolbar.togglePanel("hide")}
         />
       </Tooltip>
-      <BoardPopover anchor_el={button_ref.current} is_open={is_open} onClose={handleClose} width={340} unstyled>
+      <BoardPopover anchor_el={button_ref.current} is_open={is_open} onClose={toolbar.closePanel} width={340} unstyled>
         <div className="filter-panel toolbar-panel toolbar-panel--compact toolbar-panel--hide" role="dialog" aria-label="Display columns">
           <div className="filter-panel__header">
             <h2 className="filter-panel__title">Display columns</h2>
