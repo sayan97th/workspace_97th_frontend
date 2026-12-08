@@ -43,12 +43,12 @@
 
 html.dark .tags-picker,
 html.dark .tags-cell-card {
-  --tags-picker-surface: #181b34;
-  --tags-picker-text: #d5d8df;
-  --tags-picker-text-secondary: #a8aec4;
-  --tags-picker-text-faint: #8a90a8;
+  --tags-picker-surface: #0f1c1c;
+  --tags-picker-text: #e9eded;
+  --tags-picker-text-secondary: #b7c0c1;
+  --tags-picker-text-faint: #9aa4a5;
   --tags-picker-divider: rgba(255, 255, 255, 0.12);
-  --tags-picker-primary: #2f80ed;
+  --tags-picker-primary: #4d9cff;
   --tags-picker-create: rgba(255, 255, 255, 0.08);
   --tags-picker-create-hover: rgba(255, 255, 255, 0.14);
   --tags-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);

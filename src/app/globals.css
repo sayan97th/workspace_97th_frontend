@@ -280,35 +280,38 @@
   --color-sidebar-text-secondary: #aab4b5;
   --color-sidebar-focus: #4d9cff;
 
-  /* Dark counterpart for the boardtree tokens declared in @theme above —
-     keeps the mockup's blue accent + hue relationships rather than the
-     grayscale-only translation dark mode gets by default. */
-  --color-boardtree-bg: #0e1220;
-  --color-boardtree-surface: #171b2b;
-  --color-boardtree-panel-alt: #1a1f31;
-  --color-boardtree-border: rgba(255, 255, 255, 0.09);
-  --color-boardtree-border-soft: rgba(255, 255, 255, 0.06);
-  --color-boardtree-hover: rgba(255, 255, 255, 0.06);
-  --color-boardtree-hover-strong: rgba(255, 255, 255, 0.1);
-  --color-boardtree-selected: rgba(79, 107, 237, 0.18);
+  /* Dark counterpart for the boardtree tokens declared in @theme above, built
+     on the 97 brand Neutrals (Style Guide 2026, slide 5: dark backgrounds are
+     Neutral 700/800, accents Neutral 200 to 600) so boards share the hue of
+     the dark shell instead of a separate navy palette. Fills that can sit on
+     frozen cells (hover, selected, active) are opaque mixes so the cells
+     scrolling under them never show through. */
+  --color-boardtree-bg: var(--color-shell-bg);
+  --color-boardtree-surface: #0f1c1c;
+  --color-boardtree-panel-alt: #132323;
+  --color-boardtree-border: rgba(209, 212, 209, 0.12);
+  --color-boardtree-border-soft: rgba(209, 212, 209, 0.07);
+  --color-boardtree-hover: color-mix(in srgb, #ffffff 5%, var(--color-boardtree-surface));
+  --color-boardtree-hover-strong: color-mix(in srgb, #ffffff 9%, var(--color-boardtree-surface));
+  --color-boardtree-selected: color-mix(in srgb, var(--color-boardtree-accent) 20%, var(--color-boardtree-surface));
   /* Row whose item drawer is open, opaque so frozen cells never show what scrolls under them. */
-  --color-boardtree-active: color-mix(in srgb, var(--color-boardtree-accent) 22%, var(--color-boardtree-surface));
-  --color-boardtree-active-hover: color-mix(in srgb, var(--color-boardtree-accent) 28%, var(--color-boardtree-surface));
-  --color-boardtree-text: #e8eaf6;
-  --color-boardtree-text-secondary: #b7bcd6;
-  --color-boardtree-text-muted: #8b90ab;
-  --color-boardtree-text-faint: #666c8a;
-  --color-boardtree-accent: #7089ff;
-  --color-boardtree-accent-hover: #8ea0ff;
-  --color-boardtree-accent-soft: #2c3564;
-  --color-boardtree-accent-surface: rgba(112, 137, 255, 0.16);
-  --color-boardtree-danger: #ff8599;
-  --color-boardtree-danger-hover: rgba(255, 90, 110, 0.16);
-  --color-boardtree-track: rgba(255, 255, 255, 0.08);
+  --color-boardtree-active: color-mix(in srgb, var(--color-boardtree-accent) 18%, var(--color-boardtree-surface));
+  --color-boardtree-active-hover: color-mix(in srgb, var(--color-boardtree-accent) 24%, var(--color-boardtree-surface));
+  --color-boardtree-text: #e9eded;
+  --color-boardtree-text-secondary: #c2cacb;
+  --color-boardtree-text-muted: #9aa4a5;
+  --color-boardtree-text-faint: #7e8889;
+  --color-boardtree-accent: #4d9cff;
+  --color-boardtree-accent-hover: #75b2ff;
+  --color-boardtree-accent-soft: rgba(77, 156, 255, 0.32);
+  --color-boardtree-accent-surface: rgba(77, 156, 255, 0.16);
+  --color-boardtree-danger: #ff7569;
+  --color-boardtree-danger-hover: rgba(229, 62, 46, 0.16);
+  --color-boardtree-track: rgba(209, 212, 209, 0.1);
   --color-boardtree-ring: rgba(255, 255, 255, 0.75);
   --color-boardtree-scrollbar-thumb: rgba(255, 255, 255, 0.14);
-  --color-boardtree-grid: rgba(255, 255, 255, 0.1);
-  --color-boardtree-control-border: rgba(255, 255, 255, 0.24);
+  --color-boardtree-grid: rgba(209, 212, 209, 0.12);
+  --color-boardtree-control-border: rgba(209, 212, 209, 0.28);
   --color-boardtree-empty: rgba(255, 255, 255, 0.18);
   --color-boardtree-timeline-rest: rgba(255, 255, 255, 0.32);
 }

@@ -1,5 +1,5 @@
 /*
- * monday.com board palette, light mode only.
+ * monday.com board palette. The light set below is light mode only, dark mode keeps the brand Neutral set from `globals.css` plus the un-contained Table view rule at the end.
  *
  * The boardtree and shell tokens are shared app wide (Kanban, Calendar, the
  * item drawer, the sidebar...), so instead of changing them globally every
@@ -69,4 +69,28 @@ html:not(.dark) .board-chrome-theme {
  */
 html:not(.dark) .board-shell:has(.table-board-view) {
   --color-shell-bg: #ffffff;
+}
+
+/*
+ * Dark counterpart of the un-contained Table view (client request
+ * 2026-12-07, "dark mode table coloration is not consistent with light
+ * mode"): rows, group headers and the page all share the dark shell
+ * background (brand Neutral 700), so the table has no background of its own.
+ * Tokens derived from the surface are redeclared here because a custom
+ * property resolves its `var()` where it is declared, not where it is used.
+ */
+html.dark .board-shell .table-board-view.board-table-theme {
+  --color-boardtree-bg: var(--color-shell-bg);
+  --color-boardtree-surface: var(--color-shell-bg);
+  --color-boardtree-panel-alt: color-mix(in srgb, #ffffff 3%, var(--color-shell-bg));
+  --color-boardtree-hover: color-mix(in srgb, #ffffff 5%, var(--color-shell-bg));
+  --color-boardtree-hover-strong: color-mix(in srgb, #ffffff 9%, var(--color-shell-bg));
+  --color-boardtree-selected: color-mix(in srgb, var(--color-boardtree-accent) 20%, var(--color-shell-bg));
+  --color-boardtree-active: color-mix(in srgb, var(--color-boardtree-accent) 18%, var(--color-shell-bg));
+  --color-boardtree-active-hover: color-mix(in srgb, var(--color-boardtree-accent) 24%, var(--color-shell-bg));
+  --color-boardtree-open: color-mix(in srgb, var(--color-boardtree-accent) 11%, var(--color-shell-bg));
+  /* Soft brand neutral lines, the dark twin of the light view's grid. */
+  --color-boardtree-grid: color-mix(in srgb, var(--color-gray-200) 13%, var(--color-shell-bg));
+  --color-boardtree-border: color-mix(in srgb, var(--color-gray-200) 15%, var(--color-shell-bg));
+  --color-boardtree-border-soft: color-mix(in srgb, var(--color-gray-200) 9%, var(--color-shell-bg));
 }
