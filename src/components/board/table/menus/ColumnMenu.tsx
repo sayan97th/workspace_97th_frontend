@@ -45,6 +45,7 @@ import {
   CollapseColumnIcon,
   ColumnOptionsIcon,
   CustomizeColumnIcon,
+  DeadlineIcon,
   DependencyIcon,
   DescriptionIcon,
   ExtensionsIcon,
@@ -55,7 +56,8 @@ import {
 } from "./column-menu-icons";
 import { CHANGE_TYPE_TARGETS, COLUMN_TYPE_GALLERY, DATE_DISPLAY_KINDS, QUICK_ADD_COLUMN_KINDS, type ColumnTypeDef } from "../constants";
 import { CalendarViewIcon } from "@/icons/board-icons";
-import type { ColumnDef, ColumnKind, ColumnSettingsPatch, ColumnValidation, DateAutoFill } from "../types";
+import type { ColumnDef, ColumnKind, ColumnSettingsPatch, ColumnValidation, DateAutoFill, DeadlineStatusColumn } from "../types";
+import DeadlineSettingsPanel from "./DeadlineSettingsPanel";
 import "@/components/ui/dropdown/action-menu.css";
 import "./column-menu.css";
 
@@ -64,9 +66,11 @@ export type ColumnMenuColumn = Pick<ColumnDef, "id" | "kind" | "width"> &
   Partial<
     Pick<
       ColumnDef,
-      "options" | "validation" | "aggregation" | "reminder" | "date_auto_fill" | "auto_assign_creator" | "date_display" | "button" | "dependency" | "dependency_date_columns" | "description" | "linkage" | "hide_summary" | "rating_max" | "rating_icon" | "progress_columns"
+      "options" | "validation" | "aggregation" | "reminder" | "date_auto_fill" | "deadline" | "auto_assign_creator" | "date_display" | "button" | "dependency" | "dependency_date_columns" | "description" | "linkage" | "hide_summary" | "rating_max" | "rating_icon" | "progress_columns"
     >
   > & {
+    /** Date columns only: the Status columns of the same table its "Set as deadline" settings can follow. */
+    deadline_status_columns?: DeadlineStatusColumn[];
     /** Progress tracking columns only: the Status columns of the same table its settings can pick from. */
     progress_status_columns?: ProgressStatusColumn[];
   };
@@ -436,7 +440,7 @@ function ColumnTypeChip({ type }: { type: ColumnTypeDef }) {
 const Divider = () => <div className="action-menu__divider" role="separator" />;
 
 type MainSub = "settings" | "sort" | "duplicate" | "add" | "type";
-type SettingsSub = "button" | "progress" | "rating" | "reminder" | "auto_fill" | "auto_assign_creator" | "date_format" | "validation" | "options";
+type SettingsSub = "button" | "progress" | "rating" | "reminder" | "deadline" | "auto_fill" | "auto_assign_creator" | "date_format" | "validation" | "options";
 type NestedSub = "board" | "more";
 
 /**
@@ -558,6 +562,22 @@ export default function ColumnMenu({
               icon={<BellIcon size={16} />}
               label="Set due date reminder"
               renderFlyout={() => <ReminderSettingsPanel reminder={column.reminder} onChange={(reminder) => onUpdateSettings({ reminder })} />}
+            />
+          )}
+          {column.kind === "date" && (
+            <SubmenuRow
+              submenu_key="deadline"
+              submenu={settings_sub}
+              icon={<DeadlineIcon />}
+              label="Set as deadline"
+              trailing={column.deadline?.enabled && <span className="column-menu__badge">On</span>}
+              renderFlyout={() => (
+                <DeadlineSettingsPanel
+                  deadline={column.deadline}
+                  status_columns={column.deadline_status_columns ?? []}
+                  onChange={(deadline) => onUpdateSettings({ deadline })}
+                />
+              )}
             />
           )}
           {DATE_DISPLAY_KINDS.includes(column.kind) && (

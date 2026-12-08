@@ -2143,6 +2143,7 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
       if (patch.aggregation) local_patch.aggregation = patch.aggregation;
       if (patch.reminder) local_patch.reminder = patch.reminder;
       if (patch.date_auto_fill) local_patch.date_auto_fill = patch.date_auto_fill;
+      if (patch.deadline) local_patch.deadline = patch.deadline;
       if (patch.auto_assign_creator !== undefined) local_patch.auto_assign_creator = patch.auto_assign_creator;
       if (patch.date_display) local_patch.date_display = patch.date_display;
       if (patch.button) local_patch.button = patch.button;

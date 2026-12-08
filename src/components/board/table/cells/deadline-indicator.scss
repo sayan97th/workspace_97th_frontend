@@ -1,0 +1,108 @@
+// A Date cell's Deadline mode icon (`DeadlineIndicator`): the countdown pie, the overdue alert
+// and the done check. Every color is a `--deadline-*` token, dark mode only swaps the tokens.
+
+$size: 16px;
+$ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
+
+.deadline-indicator {
+  --deadline-pie: #676879;
+  --deadline-pie-ring: #676879;
+  --deadline-today: #676879;
+  --deadline-overdue: #d83a52;
+  --deadline-done: #00c875;
+  --deadline-done-mark: #ffffff;
+
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: $size;
+  height: $size;
+  color: var(--deadline-pie-ring);
+  transition: transform 160ms $ease-out;
+
+  svg {
+    display: block;
+    overflow: visible;
+  }
+
+  &__ring {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  &__wedge {
+    fill: var(--deadline-pie);
+  }
+
+  &__mark {
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  &__dot {
+    fill: currentColor;
+  }
+
+  &__disk {
+    fill: var(--deadline-done);
+  }
+
+  &__check {
+    fill: none;
+    stroke: var(--deadline-done-mark);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 10;
+    stroke-dashoffset: 0;
+    animation: deadline-check-draw 320ms $ease-out;
+  }
+
+  &[data-phase="today"] {
+    color: var(--deadline-today);
+
+    .deadline-indicator__wedge {
+      fill: var(--deadline-today);
+    }
+  }
+
+  &[data-phase="overdue"] {
+    color: var(--deadline-overdue);
+  }
+
+  // The icon leans in a little while the pointer is on its cell.
+  :hover > & {
+    transform: scale(1.08);
+  }
+}
+
+// Done items read quieter, their date no longer needs attention.
+.deadline-date--done {
+  color: var(--color-boardtree-text-muted);
+}
+
+@keyframes deadline-check-draw {
+  from {
+    stroke-dashoffset: 10;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deadline-indicator,
+  .deadline-indicator__check {
+    transition: none;
+    animation: none;
+  }
+}
+
+html.dark .deadline-indicator {
+  --deadline-pie: #9aa4a5;
+  --deadline-pie-ring: #9aa4a5;
+  --deadline-today: #9aa4a5;
+  --deadline-overdue: #ff7569;
+  --deadline-done: #00b46c;
+  --deadline-done-mark: #ffffff;
+}

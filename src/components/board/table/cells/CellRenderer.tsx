@@ -6,6 +6,7 @@ import type { BoardTableActions, BoardTableState, ButtonPressOutcome } from "../
 import { contrastFg, findDef, timelineFillBackground } from "../colorUtils";
 import { encodeRangeValue, fmtDateWithWeekday, formatDateValue, fmtRange, isPastDate, parseRangeValue, rangeDayCount, rangeElapsedRatio } from "../dateUtils";
 import { collectColumnValues, findNode } from "../treeUtils";
+import { deadlineStateOf, isDeadlineDone } from "../deadlineUtils";
 import { computeFormulaOutcome, formulaResultType } from "../formulaUtils";
 import AvatarBadge from "../menus/AvatarBadge";
 import ButtonSetupPopover from "../menus/ButtonSetupPopover";
@@ -30,6 +31,7 @@ import MirrorCell from "./MirrorCell";
 import { RatingCell, VoteCell } from "./VoteRatingCells";
 import { ProgressTrackingCell } from "./ProgressTrackingCells";
 import DependencyCell from "./DependencyCell";
+import DeadlineIndicator from "./DeadlineIndicator";
 import ExpandableTextCell from "./ExpandableTextCell";
 import ChecklistMenu from "../menus/ChecklistMenu";
 import {
@@ -250,23 +252,31 @@ export default function CellRenderer({ node_id, column, values, node_name, state
 
   if (column.kind === "date") {
     const iso = asString(value);
+    // Deadline mode: every set date carries its countdown pie, overdue alert or done check.
+    const deadline_state = column.deadline?.enabled && iso ? deadlineStateOf(iso, isDeadlineDone(column.deadline, values)) : null;
     return (
       <div className="relative flex-1">
         {/* While the picker is open the cell reads like monday's: "Fri, Sep 18" plus a red alert when the date has passed. */}
         <button
           type="button"
           onClick={openMenu}
-          title={iso ? formatDateValue(iso, column.date_display) : undefined}
+          title={iso && !deadline_state ? formatDateValue(iso, column.date_display) : undefined}
           className="flex h-full w-full min-w-0 items-center justify-center gap-1.5 px-2 text-board-cell text-boardtree-text"
         >
-          {is_menu_open && isPastDate(iso) && (
+          {deadline_state && <DeadlineIndicator state={deadline_state} />}
+          {!deadline_state && is_menu_open && isPastDate(iso) && (
             <svg viewBox="0 0 16 16" width="15" height="15" className="shrink-0 text-[#d83a52]" aria-label="Past date">
               <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
               <path d="M8 4.75 V8.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               <circle cx="8" cy="11.1" r="0.85" fill="currentColor" />
             </svg>
           )}
-          <span className="truncate">{iso ? (is_menu_open ? fmtDateWithWeekday(iso) : formatDateValue(iso, column.date_display)) : ""}</span>
+          <span
+            title={deadline_state ? formatDateValue(iso, column.date_display) : undefined}
+            className={deadline_state?.phase === "done" ? "deadline-date--done truncate" : "truncate"}
+          >
+            {iso ? (is_menu_open ? fmtDateWithWeekday(iso) : formatDateValue(iso, column.date_display)) : ""}
+          </span>
         </button>
         {is_menu_open && (
           <DateMenu

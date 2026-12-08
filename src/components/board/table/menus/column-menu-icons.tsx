@@ -110,3 +110,11 @@ export const BoardCopyIcon: React.FC<IconProps> = ({ className, size = 16 }) => 
     <path d="M6 2.7h6.7c.7 0 1.3.6 1.3 1.3v6.5M5 9h3.6M7.2 7.2 9 9l-1.8 1.8" {...STROKE} />
   </svg>
 );
+
+/** A Date column's "Set as deadline": a countdown pie three quarters full. */
+export const DeadlineIcon: React.FC<IconProps> = ({ className, size = 16 }) => (
+  <svg className={className} width={size} height={size} viewBox="0 0 16 16" fill="none">
+    <circle cx="8" cy="8" r="5.75" {...STROKE} />
+    <path d="M8 8V4.25A3.75 3.75 0 1 1 4.25 8z" fill="currentColor" />
+  </svg>
+);

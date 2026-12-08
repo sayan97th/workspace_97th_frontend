@@ -401,6 +401,14 @@ const toTableColumnDef = (column: BoardColumnDto): TableColumnDef | null => {
       column.type === "date" && column.config?.auto_fill
         ? { enabled: !!column.config.auto_fill.enabled, include_time: column.config.auto_fill.include_time !== false }
         : undefined,
+    deadline:
+      column.type === "date" && column.config?.deadline
+        ? {
+            enabled: !!column.config.deadline.enabled,
+            status_column_id: column.config.deadline.status_column_id != null ? String(column.config.deadline.status_column_id) : null,
+            done_label_ids: (column.config.deadline.done_label_ids ?? []).map(String),
+          }
+        : undefined,
     auto_assign_creator: column.type === "people" && column.config?.auto_assign_creator === true ? true : undefined,
     date_display:
       ["date", "creation_log", "last_updated"].includes(column.type) && column.config?.date_display
@@ -4290,7 +4298,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       // `pinnable`, which are real top-level `board_columns` fields — so they
       // need the same read-modify-write merge `handleUpdateColumnFormula` uses,
       // rather than being forwarded to `updateColumn` as-is.
-      onUpdateColumnSettings: (_group_key, _scope, column_id, { validation, aggregation, reminder, date_auto_fill, auto_assign_creator, date_display, button, dependency, description, hide_summary, hour_format, rating_max, rating_icon, progress_columns, ...rest }) => {
+      onUpdateColumnSettings: (_group_key, _scope, column_id, { validation, aggregation, reminder, date_auto_fill, deadline, auto_assign_creator, date_display, button, dependency, description, hide_summary, hour_format, rating_max, rating_icon, progress_columns, ...rest }) => {
         const column = columns_by_id[column_id];
         const config_patch: Partial<BoardColumnConfig> = {};
         if (description !== undefined) config_patch.description = description?.trim() || null;
@@ -4305,6 +4313,13 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         }
         if (reminder !== undefined) config_patch.reminder = reminder;
         if (date_auto_fill !== undefined) config_patch.auto_fill = date_auto_fill;
+        if (deadline !== undefined) {
+          config_patch.deadline = {
+            enabled: deadline.enabled,
+            status_column_id: deadline.status_column_id != null ? Number(deadline.status_column_id) : null,
+            done_label_ids: deadline.done_label_ids,
+          };
+        }
         if (auto_assign_creator !== undefined) config_patch.auto_assign_creator = auto_assign_creator;
         if (date_display !== undefined) config_patch.date_display = date_display;
         if (dependency !== undefined) {

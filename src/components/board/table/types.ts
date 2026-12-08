@@ -75,6 +75,25 @@ export interface DateAutoFill {
 }
 
 /**
+ * A Date column's Deadline mode, monday's "Set as deadline": every set date gets a countdown pie
+ * that fills as the date gets closer, a red alert once it has passed and a green check when the
+ * item is done. Done reads the row's `status_column_id` cell, one of `done_label_ids` counts as
+ * done (picking a Status column starts from its "Done" label). Stored as `config.deadline`.
+ */
+export interface DateDeadline {
+  enabled: boolean;
+  status_column_id: string | null;
+  done_label_ids: string[];
+}
+
+/** A Status column a Date column's Deadline mode can follow, with the labels it can count as done. */
+export interface DeadlineStatusColumn {
+  id: string;
+  title: string;
+  options: StatusDef[];
+}
+
+/**
  * How a date column (Date, Creation log, Last updated) shows its dates, picked in the column
  * menu's Settings > "Date format". Only the display changes, never the stored value.
  * `auto` keeps each kind's own default: "Nov 5, 2026" for Date, "Nov 5" (year only when it isn't
@@ -112,6 +131,8 @@ export interface ColumnSettingsPatch {
   reminder?: ColumnDef["reminder"];
   /** Date columns only, see `ColumnDef.date_auto_fill`. */
   date_auto_fill?: DateAutoFill;
+  /** Date columns only, see `ColumnDef.deadline`. */
+  deadline?: DateDeadline;
   /** People columns only, see `ColumnDef.auto_assign_creator`. */
   auto_assign_creator?: boolean;
   /** Date, Creation log and Last updated columns, see `ColumnDef.date_display`. */
@@ -351,6 +372,8 @@ export interface ColumnDef {
   reminder?: { enabled: boolean; days_before: number };
   /** Date kind only, see `DateAutoFill`. Unset is off. */
   date_auto_fill?: DateAutoFill;
+  /** Date kind only, see `DateDeadline`. Unset is off. */
+  deadline?: DateDeadline;
   /**
    * People kind only: each new item starts with the person who created it (a "Reporter" column).
    * The server assigns it, the cell stays a normal editable People cell and people already

@@ -54,6 +54,7 @@ export default function GroupColumnHeaderRow({
   const header_px = HEADER_HEIGHT_PX[state.header_height];
   const title_lines = HEADER_TITLE_LINES[state.header_height];
   const progress_status_columns = statusColumnsOf(group.base_columns.concat(group.custom_columns)).map(({ id, title }) => ({ id, title }));
+  const deadline_status_columns = statusColumnsOf(group.base_columns.concat(group.custom_columns)).map(({ id, title, options }) => ({ id, title, options: options ?? state.status_defs }));
   const is_all_selected = group.items.length > 0 && group.items.every((item) => state.selected_map[item.id]);
   // When the caller supplies `onRequestColumnSort`, the toolbar's own
   // `sort_rules` is the single source of sort truth for the main table (see
@@ -147,7 +148,7 @@ export default function GroupColumnHeaderRow({
             title={col.title}
             height={header_px}
           title_lines={title_lines}
-            column={{ id: col.id, kind: col.kind, width: col.width, options: col.options, validation: col.validation, aggregation: col.aggregation, reminder: col.reminder, date_auto_fill: col.date_auto_fill, auto_assign_creator: col.auto_assign_creator, date_display: col.date_display, button: col.button, dependency: col.dependency, dependency_date_columns: col.dependency_date_columns, description: col.description, linkage: col.linkage, hide_summary: col.hide_summary, rating_max: col.rating_max, rating_icon: col.rating_icon, progress_columns: col.progress_columns, progress_status_columns: col.kind === "progress_tracking" ? progress_status_columns : undefined }}
+            column={{ id: col.id, kind: col.kind, width: col.width, options: col.options, validation: col.validation, aggregation: col.aggregation, reminder: col.reminder, date_auto_fill: col.date_auto_fill, deadline: col.deadline, auto_assign_creator: col.auto_assign_creator, date_display: col.date_display, button: col.button, dependency: col.dependency, dependency_date_columns: col.dependency_date_columns, description: col.description, linkage: col.linkage, hide_summary: col.hide_summary, rating_max: col.rating_max, rating_icon: col.rating_icon, progress_columns: col.progress_columns, progress_status_columns: col.kind === "progress_tracking" ? progress_status_columns : undefined, deadline_status_columns: col.kind === "date" ? deadline_status_columns : undefined }}
             can_delete={true}
             sticky={col_index < pinned_columns.length ? { left: sticky_offsets[3 + col_index], background: HEADER_BG } : undefined}
             is_group_by_eligible={(col.kind === "status" || col.kind === "label") && !!col.options?.length}

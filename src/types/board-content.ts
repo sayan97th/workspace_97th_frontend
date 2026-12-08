@@ -97,6 +97,8 @@ export type BoardColumnConfig = {
   reminder?: { enabled: boolean; days_before: number };
   /** Date columns only: fill each new item with its creation date, see `DateAutoFill` in `@/components/board/table/types`. */
   auto_fill?: { enabled: boolean; include_time: boolean } | null;
+  /** Date columns only: Deadline mode, the countdown pie next to each date, see `DateDeadline` in `@/components/board/table/types`. */
+  deadline?: { enabled: boolean; status_column_id: number | null; done_label_ids: string[] } | null;
   /** People columns only: each new item starts with its creator assigned (the gallery's "Reporter"), see `ColumnDef.auto_assign_creator`. */
   auto_assign_creator?: boolean;
   /** Date, Creation log and Last updated columns: how cells show their dates, see `DateDisplay` in `@/components/board/table/types`. */
