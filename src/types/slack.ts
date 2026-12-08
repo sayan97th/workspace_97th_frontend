@@ -47,6 +47,28 @@ export type SlackCredentialsSource = "environment" | "database" | "none";
 /** Key of a Slack app: `environment` for the app in the API .env file, a saved app's id otherwise. */
 export type SlackAppKey = string;
 
+/** Whether Slack shows an app and its bot with the product name. */
+export type SlackAppIdentityState = "up_to_date" | "outdated" | "not_installed" | "unknown";
+
+/**
+ * GET /api/integrations/slack/app/{key}/identity. How Slack itself names the app (profile,
+ * install screen) and its bot (sender of every message), read from a workspace it is installed in.
+ */
+export type SlackAppIdentityDto = {
+  app_key: SlackAppKey;
+  app_id: string | null;
+  expected_name: string;
+  workspace_name: string | null;
+  app_name: string | null;
+  bot_name: string | null;
+  bot_username: string | null;
+  state: SlackAppIdentityState;
+  /** False when Slack never told the app id, renaming needs it. */
+  can_rename: boolean;
+  error: string | null;
+  checked_at: string;
+};
+
 export type SlackStatusDto = {
   /** Whether a Slack app is in use, the one in the API .env file or a saved one. */
   is_configured: boolean;

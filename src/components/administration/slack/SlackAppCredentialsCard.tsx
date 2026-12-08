@@ -17,7 +17,7 @@ export type SlackAppCredentialsCardProps = {
   admin: SlackAdministrationApi;
 };
 
-/** The environment variables the 97th Floor app is read from, listed when one is missing. */
+/** The environment variables the main app is read from, listed when one is missing. */
 const ENVIRONMENT_VARIABLES = ["SLACK_APP_ID", "SLACK_CLIENT_ID", "SLACK_CLIENT_SECRET", "SLACK_SIGNING_SECRET"];
 
 const CopyButton: React.FC<{ value: string; label?: string }> = ({ value, label = "Copy" }) => {
@@ -181,7 +181,7 @@ const AppRow: React.FC<AppRowProps> = ({ app, admin, is_confirming_remove, onEdi
 /**
  * Administration > Integrations > Slack > Slack app, administrators and the account owner.
  *
- * Every Slack app the site can use, and which one is in use. The 97th Floor app is read from the
+ * Every Slack app the site can use, and which one is in use. The main app is read from the
  * API .env file (SLACK_* variables) and cannot be changed here. Any number of other apps (for
  * example the Make It Simple app) can be added, edited and removed. Selecting an app also makes
  * the newest workspace added with it the active one.

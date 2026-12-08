@@ -7,6 +7,7 @@ import AdminPageActions from "@/components/administration/AdminPageActions";
 import SlackMessageBanner from "@/components/slack/SlackMessageBanner";
 import SlackSetupSteps from "@/components/administration/slack/SlackSetupSteps";
 import SlackAppCredentialsCard from "@/components/administration/slack/SlackAppCredentialsCard";
+import SlackAppNameCard from "@/components/administration/slack/SlackAppNameCard";
 import SlackWorkspacesCard from "@/components/administration/slack/SlackWorkspacesCard";
 import SlackMembersCard from "@/components/administration/slack/SlackMembersCard";
 import SlackInvitationsCard from "@/components/administration/slack/SlackInvitationsCard";
@@ -21,7 +22,7 @@ import { SLACK_SETUP_REASON_PARAM, slackNeedsSetup } from "@/lib/slackSetup";
  * Administration > Connections > Slack settings (`/administration?section=slack`).
  *
  * The one place the Slack integration is set up, kept apart from "Connect my Slack" on purpose:
- * the 97th Floor app comes from the API .env file, an administrator can add other Slack app
+ * the main app comes from the API .env file, an administrator can add other Slack app
  * credentials and choose the one in use, and connects a workspace here,
  * after which every member only links their own account from My Profile. "Connect my Slack"
  * sends administrators here while the setup is unfinished (`&reason=connect`), and the Slack
@@ -86,6 +87,8 @@ const SlackSettingsView: React.FC = () => {
           <SlackSetupSteps status={status} />
 
           {status?.can_configure_app ? <SlackAppCredentialsCard admin={admin} /> : null}
+
+          {status?.can_configure_app && admin.credentials?.active_key ? <SlackAppNameCard app_key={admin.credentials.active_key} /> : null}
 
           <SlackWorkspacesCard slack={slack} admin={admin} />
 

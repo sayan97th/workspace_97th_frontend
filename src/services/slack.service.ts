@@ -2,6 +2,7 @@ import { apiClient } from "@/lib/api-client";
 import type {
   SlackAppCredentialsDto,
   SlackAppCredentialsPayload,
+  SlackAppIdentityDto,
   SlackAppKey,
   SlackAuthorizationDisplay,
   SlackChannelDto,
@@ -143,6 +144,21 @@ export const slackService = {
    */
   async selectApp(app: SlackAppKey): Promise<SlackAppCredentialsDto & { message: string }> {
     return apiClient.put<SlackAppCredentialsDto & { message: string }>("/api/integrations/slack/app/active", { app });
+  },
+
+  /** GET /api/integrations/slack/app/{key}/identity, administrators only. `refresh` skips the API cache. */
+  async getAppIdentity(app: SlackAppKey, refresh = false): Promise<SlackAppIdentityDto> {
+    return apiClient.get<SlackAppIdentityDto>(`/api/integrations/slack/app/${encodeURIComponent(app)}/identity${refresh ? "?refresh=1" : ""}`);
+  },
+
+  /**
+   * POST /api/integrations/slack/app/{key}/rename, administrators only. Gives the app and its bot
+   * the product name inside Slack, the configuration token is used once and never stored.
+   */
+  async renameApp(app: SlackAppKey, configuration_token: string): Promise<{ message: string; identity: SlackAppIdentityDto }> {
+    return apiClient.post<{ message: string; identity: SlackAppIdentityDto }>(`/api/integrations/slack/app/${encodeURIComponent(app)}/rename`, {
+      configuration_token,
+    });
   },
 
   /** DELETE /api/integrations/slack/link */
