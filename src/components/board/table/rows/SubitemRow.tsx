@@ -20,7 +20,7 @@ import { isValueInvalid } from "../validationUtils";
 import EmojiInsertButton from "../../EmojiInsertButton";
 import { highlightSearchMatches } from "../searchHighlight";
 import { columnMoveKey } from "../columnMove";
-import { stickyCellStyle, useStickyColumns } from "../stickyColumns";
+import { frozenCellFill, stickyCellStyle, useStickyColumns } from "../stickyColumns";
 import { useActiveRowHighlight } from "./useActiveRowHighlight";
 import { useIsOpenRowMarker } from "../activeRow";
 import "./active-row.scss";
@@ -170,7 +170,7 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
         onDragOver={(e) => { e.preventDefault(); actions.onDragOver(sub.id, item.id, rowDragPlacement(e)); }}
       >
         {is_active && <div className="board-row-active-frame" aria-hidden="true" />}
-        <div className="flex items-center justify-center border-r border-boardtree-grid" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[0]), zIndex: 15, background: row_bg }}>
+        <div className="flex items-center justify-center border-r border-boardtree-grid" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[0]), zIndex: 15, ...frozenCellFill(row_bg) }}>
           {/* Inside the frozen checkbox cell, so it stays put while the row scrolls sideways. */}
           {is_open_marker && <div className="board-row-open-marker" aria-hidden="true" />}
           <button
@@ -202,7 +202,7 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
             height: row_h,
             ...stickyCellStyle(is_sticky_columns, sticky_offsets[1]),
             zIndex: is_editing ? 16 : 15,
-            background: is_editing ? "var(--color-boardtree-surface)" : row_bg,
+            ...frozenCellFill(is_editing ? "var(--color-boardtree-surface)" : row_bg),
           }}
         >
           {/* See `ItemRow`: renaming turns the whole cell into `ExpandingCellEditor`, with the text starting at this box. */}
@@ -270,7 +270,7 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
           )}
         </div>
 
-        <div className="flex items-center justify-center border-r border-boardtree-grid" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[2]), zIndex: 15, background: row_bg }}>
+        <div className="flex items-center justify-center border-r border-boardtree-grid" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[2]), zIndex: 15, ...frozenCellFill(row_bg) }}>
           <ItemCommentsButton
             item_id={sub.id}
             comment_count={sub.comment_count}

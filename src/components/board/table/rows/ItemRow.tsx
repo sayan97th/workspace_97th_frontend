@@ -21,7 +21,7 @@ import ExpandingCellEditor from "../cells/ExpandingCellEditor";
 import ItemNameLabel from "./ItemNameLabel";
 import { ITEM_NAME_MAX_LENGTH } from "../constants";
 import "./item-name-cell.scss";
-import { stickyCellStyle, useStickyColumns } from "../stickyColumns";
+import { frozenCellFill, stickyCellStyle, useStickyColumns } from "../stickyColumns";
 import { useActiveRowHighlight } from "./useActiveRowHighlight";
 import { useIsOpenRowMarker } from "../activeRow";
 import "./active-row.scss";
@@ -234,7 +234,7 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
       <div className="relative flex-1 border-b border-boardtree-grid" style={{ display: "grid", gridTemplateColumns: main_tpl }}>
         {is_active && <div className="board-row-active-frame" aria-hidden="true" />}
         {hold ? <RowHoldTimerLine hold={hold} /> : pending_move && <PendingMoveTimerLine move={pending_move} />}
-        <div className="flex items-center justify-center" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[0]), zIndex: 15, background: row_bg }}>
+        <div className="flex items-center justify-center" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[0]), zIndex: 15, ...frozenCellFill(row_bg) }}>
           {/* Inside the frozen checkbox cell, so it stays put while the row scrolls sideways. */}
           {is_open_marker && <div className="board-row-open-marker" aria-hidden="true" />}
           <button
@@ -269,7 +269,7 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
             zIndex: is_editing ? 16 : 15,
             // While editing, the whole cell reads as the field, like monday.com: white fill here,
             // and `ExpandingCellEditor` draws the blue frame on the cell's own rect.
-            background: is_editing ? "var(--color-boardtree-surface)" : row_bg,
+            ...frozenCellFill(is_editing ? "var(--color-boardtree-surface)" : row_bg),
           }}
         >
           {/* The expand arrow only shows for items with subitems (or on hover, to add the first one), like monday.com. */}
@@ -385,7 +385,7 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
           )}
         </div>
 
-        <div className="flex items-center justify-center border-r border-boardtree-grid" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[2]), zIndex: 15, background: row_bg }}>
+        <div className="flex items-center justify-center border-r border-boardtree-grid" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[2]), zIndex: 15, ...frozenCellFill(row_bg) }}>
           <ItemCommentsButton
             item_id={item.id}
             comment_count={item.comment_count}
@@ -419,7 +419,10 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
               title={is_invalid ? "This column requires a valid value" : undefined}
               style={{
                 height: row_h,
-                background: cell_color && !is_self_filled ? conditionalColorFill(cell_color, is_hovered) : is_pinned ? row_bg : undefined,
+                // Pinned cells are frozen too, so their fill stays opaque like the Item column's.
+                ...(cell_color && !is_self_filled
+                  ? (is_pinned ? frozenCellFill(conditionalColorFill(cell_color, is_hovered)) : { backgroundColor: conditionalColorFill(cell_color, is_hovered) })
+                  : is_pinned ? frozenCellFill(row_bg) : {}),
                 position: is_pinned ? "sticky" : undefined,
                 left: is_pinned ? sticky_offsets[3 + col_index] : undefined,
                 // `outline` (not `box-shadow`) so the ring still shows on top

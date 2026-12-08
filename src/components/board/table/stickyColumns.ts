@@ -19,3 +19,17 @@ export const useStickyColumns = (): boolean => useContext(StickyColumnsContext);
 export function stickyCellStyle(is_sticky: boolean, left: number | undefined): CSSProperties {
   return is_sticky ? { position: "sticky", left } : { position: "relative" };
 }
+
+/**
+ * Background for a frozen cell that is always opaque, whatever the row state
+ * (hover, selected, open, conditional color). The row fill is painted as an
+ * image layer over a solid surface color, so a translucent fill, or a token
+ * missing from the stylesheet, still leaves the cell solid and the cells
+ * scrolling under it never show through.
+ */
+export function frozenCellFill(fill: string): CSSProperties {
+  return {
+    backgroundColor: "var(--color-boardtree-surface)",
+    backgroundImage: `linear-gradient(${fill}, ${fill})`,
+  };
+}
