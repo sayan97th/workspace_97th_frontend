@@ -213,7 +213,7 @@ import { useTableRowHolds } from "./useTableRowHolds";
 import { useRowHolds, type RowHoldEntry } from "@/components/board/row-hold/useRowHolds";
 import { RowHoldProvider } from "@/components/board/row-hold/RowHoldContext";
 import { PendingMoveProvider } from "@/components/board/automations/pending-move/PendingMoveBadge";
-import { usePendingAutomationMoves } from "@/components/board/automations/pending-move/usePendingAutomationMoves";
+import { automationToastRuns, usePendingAutomationMoves } from "@/components/board/automations/pending-move/usePendingAutomationMoves";
 import { BoardPrivacyProvider, type BoardPrivacy } from "@/components/board/privacy/BoardPrivacyContext";
 import type { DashboardBoardFilter } from "@/types/dashboard";
 
@@ -3574,10 +3574,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     const reload = effect.needs_structure_refresh ? reloadAutomationStructure() : reloadAutomationRows(effect.item_ids);
     reload.catch(() => {});
     const own_finished_moves = pending_moves.applyEffect(effect);
-    // A wait that just started is shown on its row, not in the "Automation ran" stack.
-    const scheduled_uuids = new Set(effect.scheduled.map((entry) => entry.run_uuid));
-    const toast_runs = effect.runs.filter((run) => !(run.action_type === "wait" && scheduled_uuids.has(run.run_uuid)));
-    if (effect.source === "self") automation_toasts.push(toast_runs, effect.item_ids);
+    if (effect.source === "self") automation_toasts.push(automationToastRuns(effect), effect.item_ids);
     else if (own_finished_moves.length > 0) automation_toasts.push(own_finished_moves, effect.item_ids);
     // The Automations dialog shows run counts and the last run, keep them current while it is open.
     if (is_automations_modal_open) refreshAutomations();

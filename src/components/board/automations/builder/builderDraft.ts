@@ -19,6 +19,7 @@ import {
   ITEMLESS_TRIGGERS,
   MAX_QUIET_DAYS,
   MAX_WAIT_DAYS,
+  MAX_WAIT_SECONDS,
   NUMERIC_KINDS,
   QUIET_TRIGGERS,
   SCHEDULED_TRIGGERS,
@@ -352,7 +353,8 @@ function actionProblem(action: ActionDraft, index: number, context: AutomationBu
       if ((params.email_addresses ?? []).some((address) => !EMAIL_PATTERN.test(address))) return `Fix the email addresses of ${where}.`;
       return hasRecipient(params) || params.email_column_id || params.email_addresses?.length ? null : `Choose who ${where} reaches.`;
     case "wait":
-      return params.amount && params.amount > 0 ? null : `Set how long ${where} waits.`;
+      if (!params.amount || params.amount <= 0) return `Set how long ${where} waits.`;
+      return params.unit === "seconds" && params.amount > MAX_WAIT_SECONDS ? `Keep ${where} to ${MAX_WAIT_SECONDS} seconds at most, or count it in minutes.` : null;
     case "shift_dependents":
       return params.dependency_column_id ? null : `Choose the dependency column of ${where}.`;
     case "assign_round_robin":

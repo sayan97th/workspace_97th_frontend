@@ -22,6 +22,15 @@ export type PendingAutomationMove = {
 };
 
 /**
+ * The run lines of an effect worth an "Automation ran" card: a short wait that just started is
+ * left out, its row already shows where the item is going and in how long.
+ */
+export function automationToastRuns(effect: BoardAutomationEffect): AutomationRunLine[] {
+  const scheduled_uuids = new Set(effect.scheduled.map((entry) => entry.run_uuid));
+  return effect.runs.filter((run) => !(run.action_type === "wait" && scheduled_uuids.has(run.run_uuid)));
+}
+
+/**
  * How long past its due time a pill stays without news, the queue may be a moment late. After that
  * it goes away by itself: the scheduler still moves the item, the board then reloads the row.
  */
