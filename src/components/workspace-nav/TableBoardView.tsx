@@ -810,7 +810,8 @@ const TableBoardView: React.FC<TableBoardViewProps> = ({
     return (
       <BoardShell
         header={{ title: node.label, is_favorite: node.is_favorite, invite_count: access.length, info, onInviteClick: () => setIsInviteOpen(true) }}
-        tabs={{ primary_label: "Main board", views: [] }}
+        tabs={{ primary_label: "Main table", views: [] }}
+        is_table_page
       >
         <BoardLoadingSpinner />
       </BoardShell>

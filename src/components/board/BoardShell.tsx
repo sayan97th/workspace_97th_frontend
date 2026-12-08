@@ -28,14 +28,19 @@ export type BoardShellProps = {
    * scroll area (the Doc tab).
    */
   fill_body?: boolean;
+  /**
+   * Paints the page like the Table view before the table mounts (the loading
+   * state), so the light page starts white instead of fading from Neutral 50.
+   */
+  is_table_page?: boolean;
 };
 
 /**
  * Full board layout shell: dark surface, fixed header/tabs/toolbar and a single
  * scrollable body region. Reused by every board view (Client Hub and beyond).
  */
-const BoardShell: React.FC<BoardShellProps> = ({ header, tabs, toolbar, selectionBar, children, is_header_collapsed = false, fill_body = false }) => (
-  <div className="board-shell relative flex h-full min-w-0 flex-col overflow-hidden bg-shell-bg text-shell-text">
+const BoardShell: React.FC<BoardShellProps> = ({ header, tabs, toolbar, selectionBar, children, is_header_collapsed = false, fill_body = false, is_table_page = false }) => (
+  <div className={`board-shell ${is_table_page ? "board-shell--table " : ""}relative flex h-full min-w-0 flex-col overflow-hidden bg-shell-bg text-shell-text`}>
     {/* `board-chrome-theme` repaints the title row, tabs and toolbar with the monday palette (see `monday-palette.css`). */}
     <div className="board-chrome-theme flex-none">
       <div className={`board-shell__head ${is_header_collapsed ? "px-6 pt-2" : "px-6 pt-4"}`}>

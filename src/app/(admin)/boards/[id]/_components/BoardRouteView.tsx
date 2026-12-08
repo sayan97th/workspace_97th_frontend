@@ -69,7 +69,7 @@ export const BoardRouteView: React.FC = () => {
   }
 
   if (!board || is_workspace_manage) {
-    return <BoardLoadingSpinner />;
+    return <BoardLoadingSpinner is_table_page={!is_workspace_manage} />;
   }
 
   if (board.type !== "leaf") {

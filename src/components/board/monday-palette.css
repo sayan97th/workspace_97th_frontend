@@ -66,7 +66,10 @@ html:not(.dark) .board-chrome-theme {
  * the same white as its rows, so groups read as open lists instead of boxed
  * cards on a tinted page. Scoped with `:has()` so Kanban, Calendar and the
  * other views keep the Neutral 50 page their cards float on.
+ * `board-shell--table` paints the same white while the board is still
+ * loading, so the page never flashes from Neutral 50 to white.
  */
+html:not(.dark) .board-shell--table,
 html:not(.dark) .board-shell:has(.table-board-view) {
   --color-shell-bg: #ffffff;
 }
