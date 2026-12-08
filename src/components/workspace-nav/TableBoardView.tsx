@@ -103,7 +103,8 @@ import {
 import { NAME_COLUMN_ID, isFormulaSourceKind } from "@/components/board/table/formula/formulaEngine";
 import { DEPENDENCY_MODE_OPTIONS } from "@/components/board/table/menus/DependencySetupDialog";
 import { computeFormulaValue, legacyFormulaToExpression } from "@/components/board/table/formulaUtils";
-import type { CellValue, FormulaSourceColumn } from "@/components/board/table/types";
+import type { CellValue, FormulaSourceColumn, TimeTrackingLog, TimeTrackingLogApi, TimeTrackingSessionInput } from "@/components/board/table/types";
+import { downloadBlob } from "@/lib/download-blob";
 import type { ButtonPressOutcome } from "@/components/board/table/useBoardTable";
 import {
   CalendarViewIcon,
@@ -189,6 +190,7 @@ import type {
   BoardLinkValue,
   BoardTimelineValue,
   BoardTimeTrackingValue,
+  BoardTimeTrackingLogDto,
   BoardGroupDto,
   UpdateBoardGroupPayload,
   BoardItemDetailDto,
@@ -2621,7 +2623,15 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         boardContentService.updateItemValuesWithMoves(board_id, item_id, { [column_id]: value })
       );
       // Only the links of the edited row: its values stay as typed, a later keystroke may already be in flight.
-      setItems((current) => mapItemInTree(current, item_id, (row) => ({ ...row, dependency_links: item.dependency_links ?? row.dependency_links })));
+      // A Time Tracking total is recounted by the server from its sessions, so that one is taken as saved.
+      const is_time_tracking = bulk_columns_ref.current[column_id]?.type === "time_tracking";
+      setItems((current) =>
+        mapItemInTree(current, item_id, (row) => ({
+          ...row,
+          values: is_time_tracking ? { ...row.values, [column_id]: item.values[column_id] ?? null } : row.values,
+          dependency_links: item.dependency_links ?? row.dependency_links,
+        }))
+      );
       applyServerItems(moved_items);
     } catch {
       setItems(previous);
@@ -3121,6 +3131,53 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     },
     [board_id]
   );
+
+  // ── Time Tracking Log: every answer carries the cell's recounted value, written straight into
+  // the row so the total updates while the log stays open. ──
+  const time_log_items_ref = useRef(items);
+  time_log_items_ref.current = items;
+  const time_tracking_log: TimeTrackingLogApi = useMemo(() => {
+    const applyLog = (node_id: string, column_id: string, log: BoardTimeTrackingLogDto): TimeTrackingLog => {
+      setItems((current) => mapItemInTree(current, Number(node_id), (item) => ({ ...item, values: { ...item.values, [column_id]: log.value } })));
+      return {
+        sessions: log.sessions.map((session) => ({
+          id: String(session.id),
+          user: session.user ? { id: String(session.user.id), name: session.user.full_name, avatar_url: session.user.profile_photo_url } : null,
+          started_at: session.started_at,
+          ended_at: session.ended_at,
+          duration_seconds: session.duration_seconds,
+          is_manual: session.is_manual,
+        })),
+        value: log.value,
+        can_edit: log.can_edit,
+        can_manage_others: log.can_manage_others,
+        max_session_seconds: log.max_session_seconds,
+      };
+    };
+    const payloadOf = (input: TimeTrackingSessionInput) => ({
+      started_at: input.started_at,
+      ended_at: input.ended_at,
+      user_id: input.user_id ? Number(input.user_id) : undefined,
+      client_request_id: input.client_request_id,
+    });
+
+    return {
+      load: async (node_id, column_id) => applyLog(node_id, column_id, await boardContentService.getTimeSessions(board_id, Number(node_id), Number(column_id))),
+      add: async (node_id, column_id, input) =>
+        applyLog(node_id, column_id, await boardContentService.addTimeSession(board_id, Number(node_id), Number(column_id), payloadOf(input))),
+      update: async (node_id, column_id, session_id, input) =>
+        applyLog(node_id, column_id, await boardContentService.updateTimeSession(board_id, Number(node_id), Number(column_id), Number(session_id), payloadOf(input))),
+      remove: async (node_id, column_id, session_id) =>
+        applyLog(node_id, column_id, await boardContentService.deleteTimeSession(board_id, Number(node_id), Number(column_id), Number(session_id))),
+      clear: async (node_id, column_id) => applyLog(node_id, column_id, await boardContentService.clearTimeSessions(board_id, Number(node_id), Number(column_id))),
+      exportToExcel: async (node_id, column_id) => {
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+        const blob = await boardContentService.exportTimeSessions(board_id, Number(node_id), Number(column_id), timezone);
+        const item_name = findItemInTree(time_log_items_ref.current, Number(node_id))?.name || "item";
+        downloadBlob(blob, `${item_name.replace(/[^\w\- ]+/g, "").trim() || "item"} time tracking.xlsx`);
+      },
+    };
+  }, [board_id]);
 
   const makeOptionActions = (column_id: string): BoardOptionActions => ({
     onRename: (option_id, label) =>
@@ -4144,6 +4201,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       onSubmitFeedback: (message) => boardOptionsService.submitFeedback(message, board_id),
       board_ref: { board_id: String(board_id), board_name: board_label, view_id: view_tabs.active_view_id != null ? String(view_tabs.active_view_id) : null },
       onPressButton: handlePressButton,
+      time_tracking_log,
       // A Button cell's "Set up" opens monday's Button builder on top of the Automations center.
       onSetUpButton: node.can_edit && active_view_type === "table" ? (column_id: string) => openAutomationCenter(undefined, column_id) : undefined,
       initial_item_column_width: item_column_width,
@@ -4417,6 +4475,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       requestMoreGroupItems,
       requestRemainingGroupItems,
       board_label,
+      time_tracking_log,
     ]
   );
 

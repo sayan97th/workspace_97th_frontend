@@ -189,7 +189,41 @@ export type BoardTimelineValue = { start: string; end: string };
 export type BoardLinkValue = { url: string; text: string };
 
 /** A `time_tracking`-type column's value — see the Table kit's own `TimeTrackingValue` for the field meanings. */
-export type BoardTimeTrackingValue = { seconds: number; running_since: string | null };
+export type BoardTimeTrackingValue = { seconds: number; running_since: string | null; running_user_id?: number | null; action?: "start" | "stop" };
+
+/** One session of a Time Tracking cell, as `BoardItemTimeSessionResource` sends it. */
+export interface BoardTimeSessionDto {
+  id: number;
+  item_id: number;
+  column_id: number;
+  user_id: number | null;
+  user: { id: number; full_name: string; profile_photo_url: string | null } | null;
+  started_at: string;
+  ended_at: string;
+  duration_seconds: number;
+  source: "timer" | "manual";
+  is_manual: boolean;
+  edited_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+/** The Time Tracking Log endpoints' answer: the whole log plus the cell's new value. */
+export interface BoardTimeTrackingLogDto {
+  sessions: BoardTimeSessionDto[];
+  value: BoardTimeTrackingValue;
+  can_edit: boolean;
+  can_manage_others: boolean;
+  max_session_seconds: number;
+}
+
+/** "Add session manually" and session edits, ISO timestamps with the browser's offset. */
+export interface BoardTimeSessionPayload {
+  started_at: string;
+  ended_at: string;
+  user_id?: number;
+  client_request_id?: string;
+}
 
 /** One file or external link in a `files`-type column's cell, mirrors the Table kit's own `CellFile`. */
 export type BoardCellFile = {

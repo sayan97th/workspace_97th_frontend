@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { UploadProgress } from "@/lib/api-client";
 import type {
   ActiveCell,
+  TimeTrackingLogApi,
   CellFile,
   CellFileSource,
   CellValue,
@@ -229,6 +230,12 @@ export interface UseBoardTableConfig {
    * to the button yet (the cell then offers "Set up"). Omitted (the standalone demo), the button does nothing.
    */
   onPressButton?: (node_id: string, column_id: string) => Promise<ButtonPressOutcome>;
+  /**
+   * A Time Tracking cell's Time Tracking Log (sessions, add, edit, delete, clear, export). The
+   * caller writes each answer's cell value into its own items. Omitted (the standalone demo),
+   * clicking the time only toggles the timer.
+   */
+  time_tracking_log?: TimeTrackingLogApi;
   /** A Button cell's "Set up", opens the Button automation builder for that column. Omitted, the cell only explains what the button needs. */
   onSetUpButton?: (column_id: string) => void;
   /** The signed-in viewer's own id — a `vote`-type cell toggles this id in/out of its value array, and highlights itself when the viewer has already voted. Undefined for the standalone demo, which has no signed-in viewer. */
@@ -2638,6 +2645,9 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
   const setTagQuery = useCallback((value: string) => setState((s) => ({ ...s, tag_query: value })), []);
 
   /** A Button cell's press, see `UseBoardTableConfig.onPressButton`. Resolves with what to flash on the button. */
+  /** The Time Tracking Log's calls, see `UseBoardTableConfig.time_tracking_log`. Null when the board offers no log. */
+  const getTimeTrackingLogApi = useCallback((): TimeTrackingLogApi | null => config_ref.current.time_tracking_log ?? null, []);
+
   const pressButton = useCallback(async (node_id: string, column_id: string): Promise<ButtonPressOutcome> => {
     const on_press = config_ref.current.onPressButton;
     if (!on_press) return { message: "Buttons work once the board is saved.", needs_set_up: false };
@@ -3012,6 +3022,7 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
       fetchLinkedItem,
       deleteLinkedItem,
       pressButton,
+      getTimeTrackingLogApi,
       setUpButton,
       canSetUpButtons,
       closeAllOverlays,
@@ -3041,7 +3052,7 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
       renameColumn, renameItemTitle, startColumnRename, updateColumnDraft, commitColumnRename, cancelColumnRename, deleteColumn, duplicateColumn, duplicateColumnToBoard, changeColumnKind, fillEmptyCells, updateColumnSettings, resizeColumnPreview, resizeItemColumnPreview, commitItemColumnResize, resizeSubColumnPreview, commitSubColumnResize, onColumnDragStart, onColumnDragOver, onColumnDragEnd, collapseAllGroups, setSort, openCellMenu, closeCellMenu, openOwnerMenu,
       closeOwnerMenu, setPeopleQuery, openLabelEditor, closeLabelEditor, openConfigEditor, closeConfigEditor, addStatusDef, renameStatusDef, setStatusDefColor,
       deleteStatusDef, toggleStatusDefActive, setStatusDefDescription, reorderStatusDefs, addLabelDef, renameLabelDef, setLabelDefColor, deleteLabelDef, createLabelDefOnCell, toggleLabelDefActive, setLabelDefDescription, reorderLabelDefs, addColumnOption, createColumnOptionOnCell, renameColumnOption, recolorColumnOption, deleteColumnOption, toggleColumnOptionActive, setColumnOptionDescription, reorderColumnOptions, toggleColumnNotifyOnAssignment, updateColumnFormula, updateConnectSettings, updateColumnMirror, openTagEditor, closeTagEditor, addTagDef, createTagOnCell,
-      setTagDefColor, renameTagDef, deleteTagDef, setTagQuery, ensureConnectOptions, createConnectItem, fetchConnectedBoards, addMirrorColumn, setLinkedItemValue, openLinkedItem, openBoardItem, submitFeedback, createDependencyItem, closeLinkedItem, fetchLinkedItem, deleteLinkedItem, pressButton, setUpButton, canSetUpButtons, closeAllOverlays, copyRowLink, openRowInNewTab, getRowApps, openRowApp, canExportGroup, exportGroup, openComments, openItem, requestGroupItems, requestMoreGroupItems, requestRemainingGroupItems, undo, redo,
+      setTagDefColor, renameTagDef, deleteTagDef, setTagQuery, ensureConnectOptions, createConnectItem, fetchConnectedBoards, addMirrorColumn, setLinkedItemValue, openLinkedItem, openBoardItem, submitFeedback, createDependencyItem, closeLinkedItem, fetchLinkedItem, deleteLinkedItem, pressButton, getTimeTrackingLogApi, setUpButton, canSetUpButtons, closeAllOverlays, copyRowLink, openRowInNewTab, getRowApps, openRowApp, canExportGroup, exportGroup, openComments, openItem, requestGroupItems, requestMoreGroupItems, requestRemainingGroupItems, undo, redo,
     ]
   );
 
@@ -3061,7 +3072,7 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
     "openOwnerMenu", "closeOwnerMenu", "setPeopleQuery", "openLabelEditor", "closeLabelEditor",
     "openConfigEditor", "closeConfigEditor", "openTagEditor", "closeTagEditor", "setTagQuery", "ensureConnectOptions", "fetchConnectedBoards", "openLinkedItem", "openBoardItem", "submitFeedback", "closeLinkedItem", "fetchLinkedItem",
     "closeAllOverlays", "copyRowLink", "openRowInNewTab", "getRowApps", "canExportGroup", "exportGroup", "openComments", "openItem", "requestGroupItems", "requestMoreGroupItems", "requestRemainingGroupItems",
-    "setSort", "collapseAllGroups", "expandAllGroups", "setAllSubsOpen",
+    "setSort", "collapseAllGroups", "expandAllGroups", "setAllSubsOpen", "getTimeTrackingLogApi",
   ]);
 
   /**

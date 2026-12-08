@@ -14,6 +14,8 @@ import type {
   BoardItemsPageDto,
   BoardItemMoveTargetDto,
   BoardItemValue,
+  BoardTimeSessionPayload,
+  BoardTimeTrackingLogDto,
   BoardTagDto,
   FilledColumnValuesDto,
   BoardViewDto,
@@ -417,6 +419,37 @@ export const boardContentService = {
     return { item: response.item, moved_items: response.moved_items ?? [] };
   },
 
+  /** GET /api/boards/{board_id}/items/{item_id}/time-tracking/{column_id}/sessions: a Time Tracking cell's Time Tracking Log. */
+  async getTimeSessions(board_id: number, item_id: number, column_id: number): Promise<BoardTimeTrackingLogDto> {
+    return apiClient.get<BoardTimeTrackingLogDto>(timeSessionsPath(board_id, item_id, column_id));
+  },
+
+  /** POST .../time-tracking/{column_id}/sessions: "Add session manually". */
+  async addTimeSession(board_id: number, item_id: number, column_id: number, payload: BoardTimeSessionPayload): Promise<BoardTimeTrackingLogDto> {
+    return apiClient.post<BoardTimeTrackingLogDto>(timeSessionsPath(board_id, item_id, column_id), payload);
+  },
+
+  /** PATCH .../time-tracking/{column_id}/sessions/{session_id}: new start and end, the duration is recounted. */
+  async updateTimeSession(board_id: number, item_id: number, column_id: number, session_id: number, payload: BoardTimeSessionPayload): Promise<BoardTimeTrackingLogDto> {
+    return apiClient.patch<BoardTimeTrackingLogDto>(`${timeSessionsPath(board_id, item_id, column_id)}/${session_id}`, payload);
+  },
+
+  /** DELETE .../time-tracking/{column_id}/sessions/{session_id}: removes one session. */
+  async deleteTimeSession(board_id: number, item_id: number, column_id: number, session_id: number): Promise<BoardTimeTrackingLogDto> {
+    return apiClient.delete<BoardTimeTrackingLogDto>(`${timeSessionsPath(board_id, item_id, column_id)}/${session_id}`);
+  },
+
+  /** DELETE .../time-tracking/{column_id}/sessions: the log's "Clear". */
+  async clearTimeSessions(board_id: number, item_id: number, column_id: number): Promise<BoardTimeTrackingLogDto> {
+    return apiClient.delete<BoardTimeTrackingLogDto>(timeSessionsPath(board_id, item_id, column_id));
+  },
+
+  /** GET .../time-tracking/{column_id}/sessions/export: the log as an .xlsx workbook, times in `timezone`. */
+  async exportTimeSessions(board_id: number, item_id: number, column_id: number, timezone: string): Promise<Blob> {
+    const params = new URLSearchParams({ timezone });
+    return apiClient.get<Blob>(`${timeSessionsPath(board_id, item_id, column_id)}/export?${params.toString()}`, { responseType: "blob" });
+  },
+
   /** DELETE /api/boards/{board_id}/items/{item_id} */
   async deleteItem(board_id: number, item_id: number): Promise<void> {
     await apiClient.delete(`/api/boards/${board_id}/items/${item_id}`);
@@ -707,3 +740,7 @@ export const boardContentService = {
     };
   },
 };
+
+function timeSessionsPath(board_id: number, item_id: number, column_id: number): string {
+  return `/api/boards/${board_id}/items/${item_id}/time-tracking/${column_id}/sessions`;
+}

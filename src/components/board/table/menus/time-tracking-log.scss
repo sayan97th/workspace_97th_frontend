@@ -1,0 +1,533 @@
+/*
+ * Time Tracking Log, styled after monday.com: a white card with the title on the left and the
+ * "Clear" and "Export to Excel" text buttons on the right, an outlined "+ Add session manually"
+ * button, then one row per session (avatar, date, start and end, duration, trash). Sessions
+ * typed in or edited by hand read in red. The card is portaled to `document.body` (see
+ * `PopoverPanel`), outside the table's palette, so it carries its own `--time-log-*` tokens and
+ * dark mode only swaps them.
+ */
+
+.time-log {
+  --time-log-surface: #ffffff;
+  --time-log-text: #323338;
+  --time-log-text-secondary: #676879;
+  --time-log-text-faint: #9699a6;
+  --time-log-border: #c3c6d4;
+  --time-log-border-hover: #323338;
+  --time-log-primary: #0073ea;
+  --time-log-primary-hover: #0060b9;
+  --time-log-primary-soft: #cce5ff;
+  --time-log-hover: #f0f1f5;
+  --time-log-button-hover: #dcdfec;
+  --time-log-manual: #d83a52;
+  --time-log-running: #00a35c;
+  --time-log-form: #f6f7fb;
+  --time-log-skeleton: #e7e9ef;
+  --time-log-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+
+  display: flex;
+  flex-direction: column;
+  width: 460px;
+  max-width: calc(100vw - 16px);
+  max-height: min(520px, calc(100vh - 16px));
+  padding: 18px 0 10px;
+  border-radius: 8px;
+  background: var(--time-log-surface);
+  box-shadow: var(--time-log-shadow);
+  color: var(--time-log-text);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: default;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: time-log-enter 120ms ease-out;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+}
+
+html.dark .time-log {
+  --time-log-surface: #0f1c1c;
+  --time-log-text: #e9eded;
+  --time-log-text-secondary: #b7c0c1;
+  --time-log-text-faint: #9aa4a5;
+  --time-log-border: rgba(255, 255, 255, 0.2);
+  --time-log-border-hover: rgba(255, 255, 255, 0.5);
+  --time-log-primary: #4d9cff;
+  --time-log-primary-hover: #73b2ff;
+  --time-log-primary-soft: rgba(77, 156, 255, 0.26);
+  --time-log-hover: rgba(255, 255, 255, 0.06);
+  --time-log-button-hover: rgba(255, 255, 255, 0.12);
+  --time-log-manual: #ff7575;
+  --time-log-running: #3ddc97;
+  --time-log-form: rgba(255, 255, 255, 0.04);
+  --time-log-skeleton: rgba(255, 255, 255, 0.1);
+  --time-log-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+@keyframes time-log-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.time-log__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px 0 24px;
+}
+
+.time-log__title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.time-log__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.time-log__text-button {
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--time-log-text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+
+  &:hover:not(:disabled) {
+    background: var(--time-log-button-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--time-log-primary);
+    outline-offset: 1px;
+  }
+}
+
+.time-log__add-row {
+  display: flex;
+  justify-content: center;
+  padding: 16px 24px 8px;
+}
+
+.time-log__add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--time-log-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--time-log-text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 100ms ease,
+    background-color 100ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: var(--time-log-border-hover);
+    background: var(--time-log-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--time-log-primary);
+    outline-offset: 1px;
+  }
+}
+
+.time-log__notice {
+  margin: 8px 24px 0;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--time-log-manual) 12%, transparent);
+  color: var(--time-log-manual);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.time-log__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px 8px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.time-log__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px 16px;
+  color: var(--time-log-text-faint);
+  text-align: center;
+}
+
+/* One session: avatar, date and times, duration, trash. */
+.time-log__row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto 32px;
+  align-items: center;
+  column-gap: 14px;
+  min-height: 48px;
+  padding: 4px 8px 4px 16px;
+  border-radius: 6px;
+  transition: background-color 100ms ease;
+
+  &:hover {
+    background: var(--time-log-hover);
+  }
+
+  &:hover .time-log__icon-button,
+  &:focus-within .time-log__icon-button {
+    opacity: 1;
+  }
+}
+
+.time-log__row-main {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  min-width: 0;
+  padding: 4px 6px;
+  margin: 0 -6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.time-log__row-main {
+  cursor: pointer;
+
+  &:hover .time-log__range,
+  &:hover .time-log__date {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--time-log-primary);
+  }
+}
+
+.time-log__date {
+  white-space: nowrap;
+}
+
+.time-log__range {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-log__next-day {
+  margin-left: 2px;
+  font-size: 10px;
+  color: var(--time-log-text-faint);
+}
+
+.time-log__duration {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Added or edited by hand: date and times in red, like monday.com. */
+.time-log__row--manual .time-log__date,
+.time-log__row--manual .time-log__range {
+  color: var(--time-log-manual);
+}
+
+.time-log__row--running {
+  .time-log__duration {
+    color: var(--time-log-running);
+  }
+}
+
+.time-log__live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 5px 1px 2px;
+  border-radius: 50%;
+  background: var(--time-log-running);
+  vertical-align: middle;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: time-log-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes time-log-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--time-log-running) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--time-log-running) 0%, transparent);
+  }
+}
+
+.time-log__icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--time-log-text-secondary);
+  cursor: pointer;
+  opacity: 0.7;
+  transition:
+    opacity 100ms ease,
+    background-color 100ms ease,
+    color 100ms ease;
+
+  &:hover {
+    background: var(--time-log-button-hover);
+    color: var(--time-log-manual);
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--time-log-primary);
+  }
+}
+
+.time-log__icon-spacer {
+  width: 32px;
+}
+
+.time-log__avatar-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--time-log-hover);
+  color: var(--time-log-text-faint);
+}
+
+/* "Add session manually" and session editing. */
+.time-log__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 16px 4px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--time-log-form);
+  box-shadow: inset 0 0 0 1px var(--time-log-primary-soft);
+
+  .time-log__list & {
+    margin: 4px 0;
+  }
+}
+
+.time-log__form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.time-log__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.time-log__field-label {
+  color: var(--time-log-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.time-log__input {
+  width: 100%;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid var(--time-log-border);
+  border-radius: 4px;
+  background: var(--time-log-surface);
+  color: var(--time-log-text);
+  font: inherit;
+  color-scheme: light;
+
+  &:hover {
+    border-color: var(--time-log-border-hover);
+  }
+
+  &:focus {
+    border-color: var(--time-log-primary);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--time-log-primary);
+  }
+}
+
+html.dark .time-log__input {
+  color-scheme: dark;
+}
+
+.time-log__form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.time-log__form-status {
+  min-width: 0;
+  color: var(--time-log-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+
+  strong {
+    margin-left: 4px;
+    color: var(--time-log-text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+}
+
+.time-log__form-status--error {
+  color: var(--time-log-manual);
+}
+
+.time-log__form-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.time-log__secondary-button,
+.time-log__primary-button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 100ms ease,
+    border-color 100ms ease;
+
+  &:focus-visible {
+    outline: 2px solid var(--time-log-primary);
+    outline-offset: 1px;
+  }
+}
+
+.time-log__secondary-button {
+  border: 1px solid var(--time-log-border);
+  background: transparent;
+  color: var(--time-log-text);
+
+  &:hover {
+    background: var(--time-log-button-hover);
+  }
+}
+
+.time-log__primary-button {
+  border: 1px solid var(--time-log-primary);
+  background: var(--time-log-primary);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    border-color: var(--time-log-primary-hover);
+    background: var(--time-log-primary-hover);
+  }
+}
+
+.time-log__row--skeleton:hover {
+  background: transparent;
+}
+
+.time-log__skeleton {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--time-log-skeleton);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: time-log-shimmer 1.2s ease-in-out infinite;
+  }
+}
+
+.time-log__skeleton--avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.time-log__skeleton--wide {
+  width: 72%;
+}
+
+.time-log__skeleton--short {
+  width: 64px;
+}
+
+@keyframes time-log-shimmer {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Phones: the times stack under the date so nothing gets cut. */
+@media (max-width: 480px) {
+  .time-log__header {
+    padding: 0 12px 0 16px;
+  }
+
+  .time-log__title {
+    font-size: 17px;
+  }
+
+  .time-log__row {
+    column-gap: 10px;
+    padding-left: 10px;
+  }
+
+  .time-log__row-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .time-log__form-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+    .time-log__field:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}

@@ -1,0 +1,108 @@
+/*
+ * Time Tracking cell, monday.com style: a small blue rounded Play button on the left and the
+ * total centered in the rest of the cell. The total is a button that opens the Time Tracking
+ * Log, it underlines on hover. While the timer runs the button shows Pause and gently pulses.
+ */
+
+.time-tracking-cell {
+  --time-cell-primary: #0073ea;
+  --time-cell-primary-hover: #0060b9;
+  --time-cell-text: var(--color-boardtree-text, #323338);
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 10px;
+}
+
+html.dark .time-tracking-cell {
+  --time-cell-primary: #4d9cff;
+  --time-cell-primary-hover: #73b2ff;
+}
+
+.time-tracking-cell__toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--time-cell-primary);
+  color: #ffffff;
+  cursor: pointer;
+  transition:
+    background-color 100ms ease,
+    transform 100ms ease;
+
+  &:hover:not(:disabled) {
+    background: var(--time-cell-primary-hover);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--time-cell-primary);
+    outline-offset: 2px;
+  }
+}
+
+.time-tracking-cell--running .time-tracking-cell__toggle {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: time-cell-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes time-cell-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--time-cell-primary) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--time-cell-primary) 0%, transparent);
+  }
+}
+
+.time-tracking-cell__total {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--time-cell-text);
+  font: inherit;
+  font-size: var(--text-board-cell, 14px);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    outline: none;
+    text-decoration: underline;
+  }
+}
+
+.time-tracking-cell--open .time-tracking-cell__total {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

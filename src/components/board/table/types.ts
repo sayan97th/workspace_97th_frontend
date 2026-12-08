@@ -475,6 +475,55 @@ export interface LinkValue {
 export interface TimeTrackingValue {
   seconds: number;
   running_since: string | null;
+  /** Who pressed Play, the running stretch becomes their session in the Time Tracking Log. */
+  running_user_id?: number | null;
+  /** Sent with a Play or Stop press so the server never mistakes it for a direct total. Never stored. */
+  action?: "start" | "stop";
+}
+
+/** One row of a Time Tracking cell's Time Tracking Log. */
+export interface TimeTrackingSession {
+  id: string;
+  user: { id: string; name: string; avatar_url: string | null } | null;
+  /** ISO timestamps. */
+  started_at: string;
+  ended_at: string;
+  duration_seconds: number;
+  /** Typed in by hand or edited later, the log shows it in red like monday.com. */
+  is_manual: boolean;
+}
+
+/** Everything the Time Tracking Log draws, the server answers every change with a fresh one. */
+export interface TimeTrackingLog {
+  /** Newest first. */
+  sessions: TimeTrackingSession[];
+  /** The cell's value after the change, its total always equals the sessions. */
+  value: TimeTrackingValue;
+  can_edit: boolean;
+  /** Board owners may log time for other people and change their sessions. */
+  can_manage_others: boolean;
+  /** Longest session that can be typed in. */
+  max_session_seconds: number;
+}
+
+/** A session typed into the log, as ISO timestamps with the browser's own offset. */
+export interface TimeTrackingSessionInput {
+  started_at: string;
+  ended_at: string;
+  /** Someone else's time, board owners only. */
+  user_id?: string;
+  /** Makes a repeated submit return the first session instead of adding it twice. */
+  client_request_id?: string;
+}
+
+/** The Time Tracking Log's calls, see `UseBoardTableConfig.time_tracking_log`. Each rejects with the API error. */
+export interface TimeTrackingLogApi {
+  load: (node_id: string, column_id: string) => Promise<TimeTrackingLog>;
+  add: (node_id: string, column_id: string, input: TimeTrackingSessionInput) => Promise<TimeTrackingLog>;
+  update: (node_id: string, column_id: string, session_id: string, input: TimeTrackingSessionInput) => Promise<TimeTrackingLog>;
+  remove: (node_id: string, column_id: string, session_id: string) => Promise<TimeTrackingLog>;
+  clear: (node_id: string, column_id: string) => Promise<TimeTrackingLog>;
+  exportToExcel: (node_id: string, column_id: string) => Promise<void>;
 }
 
 /** One file in a `files`-type column's cell — the cell's value is an array of these, mirroring `BoardItemAttachment` but scoped to one column instead of the whole item. */

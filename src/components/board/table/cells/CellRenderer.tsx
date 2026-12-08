@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { CellValue, ChecklistItemValue, ColumnDef, LinkValue, TimeTrackingValue } from "../types";
+import type { CellValue, ChecklistItemValue, ColumnDef, LinkValue } from "../types";
 import type { BoardTableActions, BoardTableState, ButtonPressOutcome } from "../useBoardTable";
 import { contrastFg, findDef, timelineFillBackground } from "../colorUtils";
 import { encodeRangeValue, fmtDateWithWeekday, formatDateValue, fmtRange, isPastDate, parseRangeValue, rangeDayCount, rangeElapsedRatio } from "../dateUtils";
@@ -31,6 +31,7 @@ import MirrorCell from "./MirrorCell";
 import { RatingCell, VoteCell } from "./VoteRatingCells";
 import { ProgressTrackingCell } from "./ProgressTrackingCells";
 import DependencyCell from "./DependencyCell";
+import TimeTrackingCell from "./TimeTrackingCell";
 import { LiveDeadlineIndicator } from "./DeadlineIndicator";
 import ExpandableTextCell from "./ExpandableTextCell";
 import ChecklistMenu from "../menus/ChecklistMenu";
@@ -72,17 +73,6 @@ export default function CellRenderer({ node_id, column, values, node_name, state
   const is_menu_open = state.open_cell_menu_key === scope_key;
   const value = values[column.id];
   const openMenu = () => actions.openCellMenu(scope_key);
-
-  // Time Tracking's live-ticking elapsed display, while its timer is running
-  // — declared unconditionally (Rules of Hooks) even though it's only ever
-  // read by the "time_tracking" branch below.
-  const running_since = column.kind === "time_tracking" ? (value as TimeTrackingValue | undefined)?.running_since ?? null : null;
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!running_since) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [running_since]);
 
   // Button cell: in flight while its press runs, then the result flashes on it for a moment.
   const [is_pressing, setIsPressing] = useState(false);
@@ -529,40 +519,7 @@ export default function CellRenderer({ node_id, column, values, node_name, state
 
   if (column.kind === "files") return <FilesCell {...center_props} />;
 
-  if (column.kind === "time_tracking") {
-    const tv = (value as TimeTrackingValue | undefined) ?? { seconds: 0, running_since: null };
-    const is_running = !!tv.running_since;
-    const live_seconds = tv.seconds + (is_running ? Math.max(0, (now - new Date(tv.running_since!).getTime()) / 1000) : 0);
-    const total = Math.floor(live_seconds);
-    const hh = String(Math.floor(total / 3600)).padStart(2, "0");
-    const mm = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
-    const ss = String(total % 60).padStart(2, "0");
-
-    return (
-      <button
-        type="button"
-        onClick={() =>
-          actions.setCellValue(
-            node_id,
-            column.id,
-            is_running ? { seconds: Math.floor(live_seconds), running_since: null } : { seconds: tv.seconds, running_since: new Date().toISOString() }
-          )
-        }
-        className="flex h-full w-full items-center justify-center gap-2 px-2"
-      >
-        <span className={`flex h-5 w-5 flex-none items-center justify-center rounded-full ${is_running ? "bg-[#e2445c]" : "bg-boardtree-hover-strong"}`}>
-          {is_running ? (
-            <svg viewBox="0 0 14 14" width="8" height="8"><rect x="3" y="3" width="8" height="8" fill="#fff" /></svg>
-          ) : (
-            <svg viewBox="0 0 14 14" width="9" height="9"><path d="M4 2.5 L11.5 7 L4 11.5 Z" fill="var(--color-boardtree-text-secondary)" /></svg>
-          )}
-        </span>
-        <span className="font-mono text-[12px] text-boardtree-text-secondary">
-          {hh}:{mm}:{ss}
-        </span>
-      </button>
-    );
-  }
+  if (column.kind === "time_tracking") return <TimeTrackingCell {...center_props} />;
 
   if (column.kind === "dependency") {
     return <DependencyCell node_id={node_id} column={column} values={values} state={state} actions={actions} />;
