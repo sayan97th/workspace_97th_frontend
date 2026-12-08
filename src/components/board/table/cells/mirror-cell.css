@@ -22,7 +22,7 @@
 }
 
 html.dark .mirror-cell {
-  --mirror-empty: #5b6170;
+  --mirror-empty: var(--color-gray-500);
   --mirror-text: #e9eded;
   --mirror-text-secondary: #b7c0c1;
   --mirror-fold: rgba(15, 28, 28, 0.85);

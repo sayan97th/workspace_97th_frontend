@@ -34,12 +34,12 @@ html.dark .rating-cell {
   --vote-track: rgba(76, 155, 240, 0.22);
   --vote-track-hover: rgba(76, 155, 240, 0.32);
   --vote-ring: rgba(118, 178, 245, 0.55);
-  --vote-count: #e6e8f0;
-  --rating-empty: #4b4e69;
-  --rating-empty-hover: #676a88;
-  --rating-clear-bg: #3a3d55;
-  --rating-clear-bg-hover: #4b4e69;
-  --rating-clear-icon: #e6e8f0;
+  --vote-count: #e9eded;
+  --rating-empty: #3d4d51;
+  --rating-empty-hover: var(--color-gray-500);
+  --rating-clear-bg: rgba(255, 255, 255, 0.1);
+  --rating-clear-bg-hover: rgba(255, 255, 255, 0.16);
+  --rating-clear-icon: #e9eded;
   --rating-focus: #6aaef5;
 }
 
@@ -325,7 +325,7 @@ html.dark .rating-cell {
 }
 
 html.dark .rating-display {
-  --rating-empty: #4b4e69;
+  --rating-empty: #3d4d51;
 }
 
 .rating-display__glyph {

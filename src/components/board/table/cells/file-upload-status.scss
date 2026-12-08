@@ -63,8 +63,8 @@ html.dark .file-upload-status {
   --upload-danger-soft: rgba(240, 100, 122, 0.16);
   --upload-text: #e9eded;
   --upload-muted: #9aa4a5;
-  --upload-veil: rgba(24, 27, 52, 0.66);
-  --upload-ring: #30324e;
+  --upload-veil: rgba(10, 23, 23, 0.66);
+  --upload-ring: var(--color-gray-600);
   --upload-thumb-border: rgba(255, 255, 255, 0.16);
   --upload-thumb-bg: rgba(255, 255, 255, 0.06);
   --upload-deck: rgba(255, 255, 255, 0.12);

@@ -3,6 +3,7 @@ import React, { useRef, useState } from "react";
 import AvatarBadge from "../table/menus/AvatarBadge";
 import PeopleMenu from "../table/menus/PeopleMenu";
 import type { PersonDef } from "../table/types";
+import { UNKNOWN_PERSON_COLOR } from "../table/constants";
 
 export type KanbanPeopleFieldProps = {
   /** Everyone the picker can assign, the same roster the board table's People cells use. */
@@ -63,7 +64,7 @@ function KanbanPeopleField({ people, selected_ids, onChange, notify_on_assignmen
                 key={id}
                 size={AVATAR_SIZE}
                 initials={person?.initials || "?"}
-                color={person?.color || "#9aa0b6"}
+                color={person?.color || UNKNOWN_PERSON_COLOR}
                 name={person?.name}
                 avatar_url={person?.avatar_url}
                 is_deactivated={person?.is_deactivated}

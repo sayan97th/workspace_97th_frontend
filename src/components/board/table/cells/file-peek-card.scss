@@ -10,21 +10,23 @@ $frame-radius: 8px;
 $ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
 
 @mixin glass {
-  background: rgba(17, 19, 30, 0.55);
+  background: rgba(10, 23, 23, 0.58);
   color: #ffffff;
   backdrop-filter: blur(8px) saturate(1.4);
   -webkit-backdrop-filter: blur(8px) saturate(1.4);
 }
 
 .cell-link-tooltip--card {
-  --file-peek-surface: #ffffff;
-  --file-peek-deck: var(--color-surface-page);
-  --file-peek-border: rgba(30, 34, 55, 0.08);
-  --file-peek-shadow: 0 18px 44px rgba(30, 34, 55, 0.22), 0 4px 12px rgba(30, 34, 55, 0.08);
-  --file-peek-frame-bg: var(--color-surface-page-over);
+  // App wide popover tokens (globals.css), brand Neutrals in both themes.
+  --file-peek-surface: var(--color-popover-surface);
+  --file-peek-deck: var(--color-popover-deck);
+  --file-peek-deck-shadow: 0 6px 18px rgba(10, 23, 23, 0.12);
+  --file-peek-border: var(--color-popover-border);
+  --file-peek-shadow: var(--shadow-popover);
+  --file-peek-frame-bg: var(--color-popover-well);
   --file-peek-shimmer: rgba(255, 255, 255, 0.75);
-  --file-peek-text: #1e2237;
-  --file-peek-muted: #6b7189;
+  --file-peek-text: var(--color-popover-text);
+  --file-peek-muted: var(--color-popover-text-muted);
 
   max-width: none;
   padding: 0;
@@ -57,15 +59,10 @@ $ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
   }
 }
 
+// The surfaces follow the popover tokens on their own, only the overlays need a dark value.
 html.dark .cell-link-tooltip--card {
-  --file-peek-surface: #1f2436;
-  --file-peek-deck: #262b40;
-  --file-peek-border: rgba(255, 255, 255, 0.09);
-  --file-peek-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
-  --file-peek-frame-bg: #151929;
-  --file-peek-shimmer: rgba(255, 255, 255, 0.08);
-  --file-peek-text: #e8eaf6;
-  --file-peek-muted: #8b90ab;
+  --file-peek-deck-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --file-peek-shimmer: rgba(255, 255, 255, 0.06);
 }
 
 .file-peek {
@@ -85,7 +82,7 @@ html.dark .cell-link-tooltip--card {
     border: 1px solid var(--file-peek-border);
     border-radius: $radius;
     background: var(--file-peek-deck);
-    box-shadow: 0 6px 18px rgba(30, 34, 55, 0.12);
+    box-shadow: var(--file-peek-deck-shadow);
   }
 
   &[data-stacked]::before {

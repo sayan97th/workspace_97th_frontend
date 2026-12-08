@@ -514,14 +514,9 @@ html.dark .dropdown-picker {
   height: 18px;
   padding: 0 6px;
   border-radius: 9px;
-  background: #323338;
-  color: #ffffff;
+  background: var(--color-tooltip-bg);
+  color: var(--color-tooltip-text);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
-}
-
-html.dark .dropdown-cell__more {
-  background: #e9eded;
-  color: #0f1c1c;
 }

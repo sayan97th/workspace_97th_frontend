@@ -48,12 +48,12 @@ const Tooltip: React.FC<TooltipProps> = ({ content, children, placement = "top",
       {children}
       <span
         role="tooltip"
-        className={`pointer-events-none absolute z-50 w-max max-w-[220px] rounded-lg bg-gray-900 px-3 py-2 text-center text-[12.5px] font-medium leading-snug text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100 ${BUBBLE_PLACEMENT_CLASSES[placement]}`}
+        className={`pointer-events-none absolute z-50 w-max max-w-[220px] rounded-lg bg-tooltip-bg px-3 py-2 text-center text-[12.5px] font-medium leading-snug text-tooltip-text opacity-0 shadow-tooltip transition-opacity duration-150 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100 ${BUBBLE_PLACEMENT_CLASSES[placement]}`}
       >
         {content}
         <span
           aria-hidden
-          className={`absolute h-[7px] w-[7px] rotate-45 bg-gray-900 ${ARROW_PLACEMENT_CLASSES[placement]}`}
+          className={`absolute h-[7px] w-[7px] rotate-45 bg-tooltip-bg ${ARROW_PLACEMENT_CLASSES[placement]}`}
         />
       </span>
     </span>

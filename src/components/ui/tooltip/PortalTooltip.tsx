@@ -19,7 +19,7 @@ const GAP = 8;
 type TooltipPosition = { top: number; left: number };
 
 /**
- * monday style dark tooltip shown on hover and keyboard focus. Unlike the CSS only `Tooltip`,
+ * monday style tooltip (inverted in dark mode) shown on hover and keyboard focus. Unlike the CSS only `Tooltip`,
  * the bubble is portaled to `document.body` with fixed coordinates, so rounded cards and
  * horizontally scrolling tables never clip it. It hides on scroll because its coordinates are
  * measured once when it opens.

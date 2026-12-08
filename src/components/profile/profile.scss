@@ -36,7 +36,7 @@
   --profile-danger-text: #d83a52;
   --profile-info-bg: #e5f1ff;
   --profile-info-text: #0060b9;
-  --profile-tooltip-bg: #323338;
+  --profile-tooltip-bg: var(--color-tooltip-bg);
 }
 
 html.dark {
@@ -63,7 +63,6 @@ html.dark {
   --profile-danger-text: #ff8a94;
   --profile-info-bg: rgba(87, 155, 252, 0.14);
   --profile-info-text: #8cbcff;
-  --profile-tooltip-bg: #3a4747;
 }
 
 /*
@@ -417,14 +416,14 @@ html:not(.dark) .profile-theme .settings-dropdown-trigger {
   padding: 6px 10px;
   border-radius: 4px;
   background: var(--profile-tooltip-bg);
-  color: #ffffff;
+  color: var(--color-tooltip-text);
   font-family: var(--font-outfit);
   font-size: 13px;
   font-weight: 400;
   line-height: 18px;
   text-align: center;
   pointer-events: none;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-tooltip);
   animation: profile-tooltip-in 120ms ease-out;
 
   &::after {

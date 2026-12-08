@@ -1,7 +1,7 @@
 /*
  * Hyperlink cells (Link and Files columns), styled after monday.com: the
  * value reads as blue link text that truncates with an ellipsis, gets an
- * underline on hover, shows its full URL in a dark tooltip, and offers a
+ * underline on hover, shows its full URL in a tooltip, and offers a
  * small grey "×" to remove it. Every color is a `--cell-link-*` token, so dark
  * mode only swaps the tokens, never the rules below.
  */
@@ -137,8 +137,9 @@ html.dark .cell-link-host {
 
 /* Full URL bubble, portaled to the body so the cell's overflow never clips it. */
 .cell-link-tooltip {
-  --cell-link-tooltip-bg: #323338;
-  --cell-link-tooltip-text: #ffffff;
+  /* App wide tooltip tokens (globals.css): Neutral 600 bubble in light, inverted in dark. */
+  --cell-link-tooltip-bg: var(--color-tooltip-bg);
+  --cell-link-tooltip-text: var(--color-tooltip-text);
 
   position: fixed;
   z-index: 1200;
@@ -150,13 +151,8 @@ html.dark .cell-link-host {
   font-size: 14px;
   line-height: 20px;
   overflow-wrap: anywhere;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-tooltip);
   pointer-events: none;
-}
-
-html.dark .cell-link-tooltip {
-  --cell-link-tooltip-bg: #3a3d55;
-  --cell-link-tooltip-text: #f5f6f8;
 }
 
 .cell-link-tooltip__arrow {

@@ -26,7 +26,7 @@ interface UseCellTooltipOptions {
 }
 
 /**
- * monday style dark hover bubble for table cells and cell menus: shown after a short delay,
+ * monday style hover bubble for table cells and cell menus (inverted in dark mode): shown after a short delay,
  * portaled to the body so no overflow clips it, placed above its anchor (below when there is
  * no room) and dismissed by any scroll. Spread `anchor_props` on the element to describe and
  * render `tooltip` anywhere next to it.

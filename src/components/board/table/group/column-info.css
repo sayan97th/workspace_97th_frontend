@@ -36,13 +36,13 @@ html.dark .column-info-trigger[aria-expanded="true"] {
 }
 
 .column-info {
-  --column-info-surface: #ffffff;
-  --column-info-text: #323338;
-  --column-info-text-secondary: #676879;
+  --column-info-surface: var(--color-popover-surface);
+  --column-info-text: var(--color-popover-text);
+  --column-info-text-secondary: var(--color-popover-text-muted);
   --column-info-link: #1f76c2;
   --column-info-chip: #cce5ff;
   --column-info-chip-hover: #aed4fc;
-  --column-info-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  --column-info-shadow: var(--shadow-popover);
 
   position: fixed;
   z-index: 1100;
@@ -62,15 +62,11 @@ html.dark .column-info-trigger[aria-expanded="true"] {
 }
 
 html.dark .column-info {
-  --column-info-surface: #0f1c1c;
-  --column-info-text: #e9eded;
-  --column-info-text-secondary: #b7c0c1;
   --column-info-link: #69a7ef;
   --column-info-chip: rgba(77, 156, 255, 0.24);
   --column-info-chip-hover: rgba(77, 156, 255, 0.36);
-  --column-info-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--color-popover-border);
 }
 
 @media (prefers-reduced-motion: no-preference) {

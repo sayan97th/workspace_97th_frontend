@@ -29,16 +29,16 @@
 
 html.dark .inline-search-field,
 html.dark .inline-search {
-  --inline-search-surface: #181b34;
-  --inline-search-text: #d5d8df;
-  --inline-search-muted: #a8aec4;
-  --inline-search-faint: #8a90a8;
+  --inline-search-surface: #0f1c1c;
+  --inline-search-text: #e9eded;
+  --inline-search-muted: #9aa4a5;
+  --inline-search-faint: #7e8889;
   --inline-search-border: rgba(255, 255, 255, 0.16);
   --inline-search-divider: rgba(255, 255, 255, 0.1);
   --inline-search-hover: rgba(255, 255, 255, 0.08);
   --inline-search-selected: rgba(47, 128, 237, 0.28);
   --inline-search-primary: #2f80ed;
-  --inline-search-pin: #a8aec4;
+  --inline-search-pin: #9aa4a5;
   --inline-search-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
   --inline-search-list-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }

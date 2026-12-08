@@ -19,6 +19,9 @@ export const EMPTY_STATUS_COLOR = "#c9ccd4";
 /** Neutral of an empty Label cell. System color, never offered in the picker. */
 export const EMPTY_LABEL_COLOR = "#9aa0b6";
 
+/** Avatar of a person the board no longer knows ("?"), brand Neutral 400 so it reads in both themes. */
+export const UNKNOWN_PERSON_COLOR = "#7e8889";
+
 export const DEFAULT_STATUS_DEFS: StatusDef[] = [
   { id: "sd-empty", label: "", color: EMPTY_STATUS_COLOR, fixed: true },
   { id: "sd-ready", label: "Ready to start", color: PALETTE.blue },

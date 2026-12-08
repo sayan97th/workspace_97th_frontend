@@ -275,8 +275,9 @@
   max-width: 220px;
   padding: 6px 10px;
   border-radius: 6px;
-  background: #323338;
-  color: #ffffff;
+  background: var(--color-tooltip-bg);
+  color: var(--color-tooltip-text);
+  box-shadow: var(--shadow-tooltip);
   font-family: var(--font-outfit);
   font-size: 13px;
   line-height: 18px;
@@ -296,11 +297,6 @@
   background: inherit;
   content: "";
   transform: rotate(45deg);
-}
-
-html.dark .toolbar-panel-tooltip {
-  background: #e9eded;
-  color: #0f1c1c;
 }
 
 /* Compact panel (Hide columns), sized like monday's Display columns: 32px rows and a short list that scrolls. */

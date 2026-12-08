@@ -7,6 +7,7 @@ import { useCellTooltip } from "./CellTooltip";
 import { getNoAccessTitle, hasNoBoardAccess } from "@/lib/assignable-person";
 import { useBoardPrivacy } from "../../privacy/BoardPrivacyContext";
 import NoAccessBadge from "../../privacy/NoAccessBadge";
+import { UNKNOWN_PERSON_COLOR } from "../constants";
 
 /** People cell avatar stack, monday style: up to three 28px avatars, then a "+N" bubble. */
 const PEOPLE_CELL_MAX_AVATARS = 3;
@@ -46,7 +47,7 @@ function PeopleCellAvatar({ person, person_id }: { person?: PersonDef; person_id
           size={PEOPLE_CELL_AVATAR_SIZE}
           overlap={false}
           initials={person?.initials || "?"}
-          color={person?.color || "#9aa0b6"}
+          color={person?.color || UNKNOWN_PERSON_COLOR}
           avatar_url={person?.avatar_url}
           is_deactivated={person?.is_deactivated}
         />

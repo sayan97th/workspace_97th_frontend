@@ -59,7 +59,7 @@ html.dark .linked-item {
   --linked-item-focus: #4d9cff;
   --linked-item-chip: #1c2525;
   --linked-item-chip-border: rgba(255, 255, 255, 0.16);
-  --linked-item-empty-pill: #5b6170;
+  --linked-item-empty-pill: var(--color-gray-500);
   --linked-item-danger: #f27a8c;
   --linked-item-notice: rgba(216, 58, 82, 0.18);
 
@@ -320,8 +320,8 @@ html.dark .linked-item__dependency-chip {
   margin-right: 8px;
   padding: 0 6px;
   border-radius: 10px;
-  background: #323338;
-  color: #ffffff;
+  background: var(--color-tooltip-bg);
+  color: var(--color-tooltip-text);
   font-size: 11px;
   line-height: 20px;
 }

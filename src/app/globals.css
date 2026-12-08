@@ -187,6 +187,29 @@
   /* The part of a set Timeline pill still ahead of today, the elapsed part takes the group color. */
   --color-boardtree-timeline-rest: #333333;
 
+  /* Small floating elements (97 Style Guide 2026 Neutrals), shared app wide so
+     every hover bubble and preview card reads the same in both themes.
+     - tooltip: the hover bubble (cells, avatars, icons, tabs) and the dark "+N"
+       count chips. Light is a Neutral 600 bubble with Neutral 50 text, dark
+       inverts it (like monday.com's dark theme) so it never melts into the table.
+     - popover: rich hover cards that show content (file preview, column info).
+       Light is white, dark is a surface lifted a step above the board. */
+  --color-tooltip-bg: var(--color-gray-600);
+  --color-tooltip-text: var(--color-gray-50);
+  --color-tooltip-text-muted: rgba(250, 250, 245, 0.72);
+  --shadow-tooltip:
+    0px 2px 4px 0px rgba(10, 23, 23, 0.1),
+    0px 8px 20px -6px rgba(10, 23, 23, 0.3);
+  --color-popover-surface: #ffffff;
+  --color-popover-deck: var(--color-gray-100);
+  --color-popover-well: color-mix(in srgb, var(--color-gray-200) 40%, var(--color-gray-100));
+  --color-popover-border: rgba(10, 23, 23, 0.08);
+  --color-popover-text: var(--color-shell-text);
+  --color-popover-text-muted: var(--color-shell-text-secondary);
+  --shadow-popover:
+    0px 4px 12px 0px rgba(10, 23, 23, 0.08),
+    0px 18px 44px 0px rgba(10, 23, 23, 0.18);
+
   --z-index-1: 1;
   --z-index-2: 2;
   --z-index-9: 9;
@@ -314,6 +337,24 @@
   --color-boardtree-control-border: rgba(209, 212, 209, 0.28);
   --color-boardtree-empty: rgba(255, 255, 255, 0.18);
   --color-boardtree-timeline-rest: rgba(255, 255, 255, 0.32);
+
+  /* Inverted tooltip bubble: a light Neutral like the dark body copy, Neutral 700 text. */
+  --color-tooltip-bg: #e9eded;
+  --color-tooltip-text: var(--color-gray-700);
+  --color-tooltip-text-muted: rgba(10, 23, 23, 0.66);
+  --shadow-tooltip:
+    0px 2px 6px 0px rgba(0, 0, 0, 0.4),
+    0px 10px 24px -6px rgba(0, 0, 0, 0.6);
+  /* Neutral 700 lifted 25% toward Neutral 600, wells sink to Neutral 800. */
+  --color-popover-surface: color-mix(in srgb, var(--color-gray-600) 25%, var(--color-gray-700));
+  --color-popover-deck: color-mix(in srgb, var(--color-gray-600) 42%, var(--color-gray-700));
+  --color-popover-well: var(--color-gray-800);
+  --color-popover-border: rgba(209, 212, 209, 0.14);
+  --color-popover-text: #e9eded;
+  --color-popover-text-muted: #9aa4a5;
+  --shadow-popover:
+    0px 4px 12px 0px rgba(0, 0, 0, 0.35),
+    0px 18px 48px 0px rgba(0, 0, 0, 0.6);
 }
 
 /* Entrance animation for `ConfirmActionModal` — panel rises + scales in
