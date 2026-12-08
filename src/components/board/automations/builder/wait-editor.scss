@@ -1,0 +1,51 @@
+// Quick picks of the "wait" step editor: one click delays as soft pills, the picked one filled in
+// the accent color. Short delays come first, moving an item a moment after its status changes is
+// the common case.
+
+.wait-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.wait-presets__chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--color-boardtree-hover-strong);
+  color: var(--color-boardtree-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 26px;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 120ms ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-boardtree-accent) 12%, transparent);
+    color: var(--color-boardtree-accent);
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-boardtree-accent);
+    outline-offset: 1px;
+  }
+
+  &[data-active] {
+    background: var(--color-boardtree-accent);
+    color: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wait-presets__chip {
+    transition: none;
+  }
+}

@@ -289,8 +289,8 @@ export type BoardAutomationActionParams = {
   title_template?: string | null;
   /** `create_item` only: columns of the new item filled from text templates, such as `{payload.email}`. */
   field_mappings?: BoardAutomationFieldMapping[];
-  /** `shift_date`: how far to push the date, negative to pull it earlier. `wait`: minutes, hours or days. */
-  unit?: "minutes" | "hours" | "days" | "weeks" | "months";
+  /** `shift_date`: how far to push the date, negative to pull it earlier. `wait`: seconds, minutes, hours or days. */
+  unit?: "seconds" | "minutes" | "hours" | "days" | "weeks" | "months";
   /** Date and copy actions: the column read from. */
   source_column_id?: number;
   /** `set_date_from_column` only: a number column whose days are added. */
@@ -330,6 +330,11 @@ export type BoardAutomationActionParams = {
   email_addresses?: string[];
   /** `wait` only: check the conditions again once the wait is over (`amount` and `unit` say how long). */
   recheck_conditions?: boolean;
+  /**
+   * `wait` only, after a column trigger: continue only while the column still holds the value it changed to
+   * ("if Status is still Done"). A newer change of that column cancels the waiting run at once.
+   */
+  recheck_trigger?: boolean;
   /** `shift_dependents` only: the dependency column that points at this item. */
   dependency_column_id?: number;
   /** `assign_round_robin` only. */

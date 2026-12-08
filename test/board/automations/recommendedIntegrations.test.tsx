@@ -81,6 +81,7 @@ describe("Recommended category", () => {
     const recommended = AUTOMATION_RECIPES.filter((entry) => entry.categories.includes("recommended")).map((entry) => entry.title.replaceAll("**", ""));
     expect(recommended).toEqual([
       "When status changes to something move item to group",
+      "When status changes to something move item to group after a few seconds",
       "When an item is created or updated, create an event in Google Calendar, and sync future changes from this board",
       "When status changes to something notify someone",
       "When an item is created assign creator as person",

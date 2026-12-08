@@ -330,6 +330,9 @@ export const TRIGGER_LABELS: Record<BoardAutomationTriggerType, string> = {
 /** How long a "wait" step may wait, all waits of one branch together, in days. */
 export const MAX_WAIT_DAYS = 30;
 
+/** The longest a "wait" step counted in seconds may be, the API's `BoardAutomation::MAX_WAIT_SECONDS`. */
+export const MAX_WAIT_SECONDS = 60;
+
 export const FAILURE_ALERT_LABELS = { app: "Notify me in the app", app_and_email: "Notify me in the app and by email", none: "Do not notify me" } as const;
 
 // ── Column kinds ──────────────────────────────────────────────────────────────

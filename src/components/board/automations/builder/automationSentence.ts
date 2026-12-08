@@ -148,11 +148,31 @@ export function thresholdLabel(config: BoardAutomationTriggerConfig, column: Aut
   return `${operator} ${config.threshold}${unit}`;
 }
 
-/** `2 hours`, `1 day`, `30 minutes`. */
+/** The unit a "wait" step counts in, days unless it says otherwise. */
+export function waitUnit(params: BoardAutomationActionParams): "seconds" | "minutes" | "hours" | "days" {
+  return params.unit === "seconds" || params.unit === "minutes" || params.unit === "hours" ? params.unit : "days";
+}
+
+/** `2 hours`, `1 day`, `30 minutes`, `3 seconds`. */
 export function waitLabel(params: BoardAutomationActionParams): string {
   const amount = params.amount ?? 1;
-  const unit = params.unit === "minutes" || params.unit === "hours" ? params.unit : "days";
+  const unit = waitUnit(params);
   return `${amount} ${amount === 1 ? unit.slice(0, -1) : unit}`;
+}
+
+/**
+ * `Status is still Done`, `Status has not changed`: what a wait after a column trigger checks
+ * before it continues (`recheck_trigger`). Null for triggers with no column value to check.
+ */
+export function triggerHoldLabel(
+  definition: { trigger_type: BoardAutomationDefinition["trigger_type"] | null; trigger_column_id?: unknown; trigger_value?: unknown },
+  context: AutomationBuilderContext
+): string | null {
+  if (definition.trigger_type !== "status_changed" && definition.trigger_type !== "column_changed") return null;
+  const column = findColumn(context, definition.trigger_column_id);
+  if (!column) return null;
+  if (definition.trigger_value == null || definition.trigger_value === "") return `${column.title} has not changed`;
+  return `${column.title} is still ${valueLabel(context, column, definition.trigger_value)}`;
 }
 
 /** `Ada and Grace in turn`, `3 people in turn`. */
@@ -442,7 +462,7 @@ export function teamLabel(context: AutomationBuilderContext, team_id: unknown, f
 }
 
 /** `3 days`, `1 week`, `-2 months`. */
-export function amountLabel(amount: number | null | undefined, unit: "minutes" | "hours" | "days" | "weeks" | "months" = "days"): string {
+export function amountLabel(amount: number | null | undefined, unit: "seconds" | "minutes" | "hours" | "days" | "weeks" | "months" = "days"): string {
   const value = Math.abs(amount ?? 0);
   const singular = unit.slice(0, -1);
   return `${value} ${value === 1 ? singular : unit}`;

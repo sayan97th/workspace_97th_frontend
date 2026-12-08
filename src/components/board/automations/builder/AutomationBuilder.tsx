@@ -3,7 +3,7 @@ import React, { useMemo, useState } from "react";
 import { AlertTriangle, AlignLeft, ArrowDown, Check, ChevronLeft, Copy, CornerDownRight, Plus, RefreshCw, Trash2, Workflow } from "lucide-react";
 import type { BoardAutomationDefinition, BoardAutomationDto, BoardAutomationFailureAlert, BoardAutomationImportance, BoardAutomationTestResult } from "@/types/board-automation";
 import { FAILURE_ALERT_LABELS, IMPORTANCE_LABELS, type AutomationBuilderContext, type NamedOption } from "./automationCatalog";
-import { findColumn } from "./automationSentence";
+import { findColumn, triggerHoldLabel } from "./automationSentence";
 import {
   MAX_CONDITION_GROUPS,
   MAX_CONDITIONS,
@@ -186,6 +186,7 @@ export default function AutomationBuilder({
   const action_scopes: ("item" | "subitem")[] = is_subitem_trigger ? ["item", "subitem"] : ["item"];
   const is_itemless = isItemlessTrigger(draft.trigger_type);
   const is_webhook = draft.trigger_type === "webhook_received";
+  const trigger_hold_label = triggerHoldLabel(draft, context);
   const has_trigger_item = !is_itemless;
   const can_have_conditions = draft.trigger_type !== null && !is_itemless;
   // What the saved automation lost is worth a warning only until the sentence is edited.
@@ -263,6 +264,7 @@ export default function AutomationBuilder({
               lead={index > 0 ? "and" : branch === "else_actions" ? "Otherwise" : "Then"}
               is_webhook={is_webhook}
               trigger_type={draft.trigger_type}
+              trigger_hold_label={trigger_hold_label}
               onChange={api.update}
             />
           </SentenceLine>

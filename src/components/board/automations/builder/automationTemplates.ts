@@ -123,6 +123,21 @@ const emailFor = (trigger: BoardAutomationTriggerType, context: AutomationBuilde
 const changeStatus = (context: AutomationBuilderContext): BoardAutomationAction => ({ type: "set_column_value", params: withColumn("target_column_id", pick(context, ["status"]), {}) });
 const moveToGroup = (): BoardAutomationAction => ({ type: "move_to_group", params: {} });
 
+/** The group whose name reads like finished work, for recipes about "Done". */
+const doneGroup = (context: AutomationBuilderContext): number | null => {
+  const group = context.groups.find((entry) => /^(done|completed?|finished|closed)$/i.test(entry.label.trim()));
+  return group ? Number(group.id) : null;
+};
+
+/**
+ * "Wait a few seconds, then move the item", the wait only continues while the status still holds the
+ * value it changed to, so a quick change back never moves the item to the wrong group.
+ */
+const delayedMoveActions = (context: AutomationBuilderContext): BoardAutomationAction[] => [
+  { type: "wait", params: { amount: 3, unit: "seconds", recheck_trigger: true } },
+  { type: "move_to_group", params: withColumn("target_group_id", doneGroup(context), {}) },
+];
+
 /** monday.com's "email is received" recipes: the subject names the item, the email itself is its first update. */
 export const EMAIL_UPDATE_TEMPLATE = "Email from {payload.from_name} ({payload.from_email}):\n\n{payload.body}";
 const emailToItemActions = (): BoardAutomationAction[] => [
@@ -154,6 +169,14 @@ export const AUTOMATION_RECIPES: AutomationRecipe[] = [
     apps: [],
     requires: [NEEDS.status],
     build: (context) => define("status_changed", status(context), [moveToGroup()]),
+  },
+  {
+    id: "status_move_after_delay",
+    categories: ["recommended", "productivity"],
+    title: "When **status** changes to **something** move item to **group** after **a few seconds**",
+    apps: [],
+    requires: [NEEDS.status],
+    build: (context) => define("status_changed", status(context), delayedMoveActions(context), { trigger_value: statusOption(context, "Done") }),
   },
   {
     id: "google_calendar_item_sync",

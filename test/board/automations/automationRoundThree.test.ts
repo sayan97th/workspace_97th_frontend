@@ -124,7 +124,7 @@ describe("new triggers and actions", () => {
   });
 
   test("flow actions start with sensible params and say what is missing", () => {
-    expect(actionFromPicker("wait", context).params).toEqual({ amount: 1, unit: "days", recheck_conditions: false });
+    expect(actionFromPicker("wait", context).params).toEqual({ amount: 1, unit: "days", recheck_conditions: false, recheck_trigger: true });
     expect(actionFromPicker("add_checklist_items", context).params).toEqual({ tasks: [], target_column_id: 14 });
     expect(actionFromPicker("set_subitems_value", context).params).toEqual({ target_column_id: 20 });
 

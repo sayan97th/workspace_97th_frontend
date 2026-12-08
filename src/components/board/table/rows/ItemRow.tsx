@@ -28,6 +28,7 @@ import "./active-row.scss";
 import { useRowDrawerClicks } from "./useRowDrawerClicks";
 import { useRowHoldBadge, useRowHoldControls } from "../../row-hold/RowHoldContext";
 import { RowHoldBadge, RowHoldTimerLine } from "../../row-hold/RowHoldBadge";
+import { PendingMoveBadge, PendingMoveTimerLine, usePendingMove } from "../../automations/pending-move/PendingMoveBadge";
 
 /** Wraps the (case-insensitive) first occurrence of `query` inside `text` in a `<mark>`, for the item-title span's Ctrl/Cmd+F active-match highlight. Returns `text` unchanged when there's no match. */
 interface ItemRowProps {
@@ -57,6 +58,8 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
   // Created or just edited on a filtered or sorted board: the row waits a moment before it hides or moves.
   const hold = useRowHoldBadge(item.id);
   const hold_controls = useRowHoldControls();
+  // An automation is about to move this item to another group ("wait 3 seconds, move to Completed").
+  const pending_move = usePendingMove(item.id);
   // Clicks that open this item in the drawer, or move an open drawer here, like monday.com.
   const drawer_clicks = useRowDrawerClicks({
     node_id: item.id,
@@ -230,7 +233,7 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
 
       <div className="relative flex-1 border-b border-boardtree-grid" style={{ display: "grid", gridTemplateColumns: main_tpl }}>
         {is_active && <div className="board-row-active-frame" aria-hidden="true" />}
-        {hold && <RowHoldTimerLine hold={hold} />}
+        {hold ? <RowHoldTimerLine hold={hold} /> : pending_move && <PendingMoveTimerLine move={pending_move} />}
         <div className="flex items-center justify-center" style={{ height: row_h, ...stickyCellStyle(is_sticky_columns, sticky_offsets[0]), zIndex: 15, background: row_bg }}>
           {/* Inside the frozen checkbox cell, so it stays put while the row scrolls sideways. */}
           {is_open_marker && <div className="board-row-open-marker" aria-hidden="true" />}
@@ -362,6 +365,7 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
                 </span>
               )}
               {hold && <RowHoldBadge hold={hold} />}
+              {pending_move && <PendingMoveBadge move={pending_move} />}
               {has_subs && (
                 <button type="button" onClick={() => actions.toggleItemOpen(item.id)} className="flex-none rounded-[4px] bg-boardtree-border-soft px-1.5 text-board-caption text-boardtree-text">
                   {item.subs.length}

@@ -63,6 +63,8 @@ export type ActionRowProps = {
   is_webhook?: boolean;
   /** The automation's trigger, for the tokens and people only it knows (the mentioned person, the update text). */
   trigger_type?: BoardAutomationTriggerType | null;
+  /** `Status is still Done`, what a "wait" step can check again before it continues. */
+  trigger_hold_label?: string | null;
   onChange: (next: ActionDraft) => void;
   /** "button" swaps the verb's menu for the Button builder's monday style one, see `buttonFlowCatalog`. */
   action_menu?: "default" | "button";
@@ -352,7 +354,7 @@ function LinkCreatedItemToken({ context, params, onPatch }: { context: Automatio
 }
 
 /** One "Then ..." sentence. Each action type lays out its own tokens. */
-export default function ActionRow({ action, context, only_itemless, scopes, has_trigger_item, is_loading_boards, lead, is_webhook = false, trigger_type = null, onChange, action_menu = "default" }: ActionRowProps) {
+export default function ActionRow({ action, context, only_itemless, scopes, has_trigger_item, is_loading_boards, lead, is_webhook = false, trigger_type = null, trigger_hold_label = null, onChange, action_menu = "default" }: ActionRowProps) {
   const params = action.params;
   const patch = (next: BoardAutomationActionParams) => onChange({ ...action, params: { ...params, ...next } });
   const switchProps = { action, context, only_itemless, onChange, action_menu };
@@ -364,7 +366,7 @@ export default function ActionRow({ action, context, only_itemless, scopes, has_
   }
 
   if (EXTRA_ACTION_IDS.includes(action.picker_id)) {
-    return <ActionRowExtras action={action} context={context} lead={lead} renderSwitch={(label) => <ActionSwitch {...switchProps} label={label} />} onPatch={patch} />;
+    return <ActionRowExtras action={action} context={context} lead={lead} trigger_hold_label={trigger_hold_label} renderSwitch={(label) => <ActionSwitch {...switchProps} label={label} />} onPatch={patch} />;
   }
   if (BULK_ACTION_IDS.includes(action.picker_id)) {
     return <ActionRowBulk action={action} context={context} lead={lead} has_trigger_item={has_trigger_item} renderSwitch={(label) => <ActionSwitch {...switchProps} label={label} />} onPatch={patch} />;

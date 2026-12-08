@@ -51,6 +51,8 @@ export function useBoardAutomationEffects(board_id: number, onEffect: (effect: B
             item_ids: Array.from(new Set([...pending.item_ids, ...effect.item_ids])),
             needs_structure_refresh: pending.needs_structure_refresh || effect.needs_structure_refresh,
             runs: [...pending.runs, ...effect.runs],
+            scheduled: [...pending.scheduled, ...effect.scheduled],
+            cancelled: [...pending.cancelled, ...effect.cancelled],
             source: pending.source === "self" || effect.source === "self" ? "self" : "others",
           }
         : effect;
@@ -60,12 +62,16 @@ export function useBoardAutomationEffects(board_id: number, onEffect: (effect: B
     const stop_responses = subscribeToAutomationEffects((payload) => {
       const board = payload.boards.find((candidate) => candidate.board_id === board_id);
       const runs = payload.runs.filter((run) => run.board_id === board_id);
-      if (!board && runs.length === 0) return;
+      const scheduled = (payload.scheduled ?? []).filter((entry) => entry.board_id === board_id);
+      const cancelled = (payload.cancelled ?? []).filter((entry) => entry.board_id === board_id);
+      if (!board && runs.length === 0 && scheduled.length === 0 && cancelled.length === 0) return;
       queue({
         board_id,
         item_ids: board?.item_ids ?? [],
         needs_structure_refresh: board?.needs_structure_refresh ?? false,
         runs,
+        scheduled,
+        cancelled,
         source: "self",
       });
     });
@@ -80,10 +86,13 @@ export function useBoardAutomationEffects(board_id: number, onEffect: (effect: B
               item_ids: event.item_ids,
               needs_structure_refresh: event.needs_structure_refresh,
               runs: event.runs,
+              scheduled: event.scheduled ?? [],
+              cancelled: event.cancelled ?? [],
               source: "others",
             });
           };
-          if (user && event.actor_id === user.id) {
+          // A finished "wait" step comes only over the socket, waiting for a response would only delay it.
+          if (user && event.actor_id === user.id && !event.is_detached) {
             const timer = setTimeout(() => {
               grace_timers.delete(timer);
               applyEvent();

@@ -2,11 +2,12 @@
 import React, { useState } from "react";
 import type { BoardAutomationActionParams, BoardAutomationRecipientSource, BoardAutomationTriggerType } from "@/types/board-automation";
 import type { ColumnKind } from "../../table/types";
-import { MAX_WAIT_DAYS, RECIPIENT_SOURCE_LABELS, SETTABLE_KINDS, recipientSourcesFor, type ActionPickerId, type AutomationBuilderContext } from "./automationCatalog";
-import { columnLabel, findColumn, rotationLabel, valueLabel, waitLabel } from "./automationSentence";
+import { MAX_WAIT_DAYS, MAX_WAIT_SECONDS, RECIPIENT_SOURCE_LABELS, SETTABLE_KINDS, recipientSourcesFor, type ActionPickerId, type AutomationBuilderContext } from "./automationCatalog";
+import { columnLabel, findColumn, rotationLabel, valueLabel, waitLabel, waitUnit } from "./automationSentence";
 import type { ActionDraft } from "./builderDraft";
 import { MiniAvatar, PickerList, PopoverFooter, POPOVER_INPUT, POPOVER_LABEL, Segmented, Token } from "./builderUi";
 import { ColumnPicker, ColumnValueEditor, PersonPicker } from "./valueEditors";
+import "./wait-editor.scss";
 
 /**
  * The sentences of the flow actions: wait, shift dependent items, assign in turn, set every
@@ -23,36 +24,67 @@ export type ExtraActionRowProps = {
   lead: "Then" | "and" | "Otherwise";
   /** The action's verb, which swaps the whole action when picked again. */
   renderSwitch: (label: string) => React.ReactNode;
+  /** `Status is still Done`: what a wait checks again after a column trigger, null for other triggers. */
+  trigger_hold_label?: string | null;
   onPatch: (next: BoardAutomationActionParams) => void;
 };
 
-const WAIT_MAX: Record<"minutes" | "hours" | "days", number> = { minutes: MAX_WAIT_DAYS * 1440, hours: MAX_WAIT_DAYS * 24, days: MAX_WAIT_DAYS };
+type WaitUnit = "seconds" | "minutes" | "hours" | "days";
+
+const WAIT_MAX: Record<WaitUnit, number> = { seconds: MAX_WAIT_SECONDS, minutes: MAX_WAIT_DAYS * 1440, hours: MAX_WAIT_DAYS * 24, days: MAX_WAIT_DAYS };
+
+/** One click delays, the short ones first: moving an item a moment after its status changes is the common case. */
+const WAIT_PRESETS: { amount: number; unit: WaitUnit }[] = [
+  { amount: 3, unit: "seconds" },
+  { amount: 10, unit: "seconds" },
+  { amount: 30, unit: "seconds" },
+  { amount: 5, unit: "minutes" },
+  { amount: 1, unit: "hours" },
+  { amount: 1, unit: "days" },
+];
+
+const shortWaitLabel = ({ amount, unit }: { amount: number; unit: WaitUnit }) => `${amount} ${unit === "seconds" ? "sec" : unit === "minutes" ? "min" : amount === 1 ? unit.slice(0, -1) : unit}`;
 
 function WaitEditor({ params, onApply }: { params: BoardAutomationActionParams; onApply: (patch: BoardAutomationActionParams) => void }) {
-  const initial_unit = params.unit === "minutes" || params.unit === "hours" ? params.unit : "days";
   const [amount, setAmount] = useState(String(params.amount ?? 1));
-  const [unit, setUnit] = useState<"minutes" | "hours" | "days">(initial_unit);
+  const [unit, setUnit] = useState<WaitUnit>(waitUnit(params));
   const [recheck, setRecheck] = useState(Boolean(params.recheck_conditions));
   const number = Math.round(Number(amount));
   const is_valid = Number.isFinite(number) && number >= 1 && number <= WAIT_MAX[unit];
+  const apply = (next_amount: number, next_unit: WaitUnit) => onApply({ amount: next_amount, unit: next_unit, recheck_conditions: recheck });
 
   return (
     <>
       <div className={POPOVER_LABEL}>Wait for</div>
-      <div className="flex items-center gap-2">
-        <input autoFocus type="number" min={1} max={WAIT_MAX[unit]} value={amount} onChange={(event) => setAmount(event.target.value)} aria-label="How long" className={`${POPOVER_INPUT} w-20`} />
-        <select value={unit} onChange={(event) => setUnit(event.target.value as "minutes" | "hours" | "days")} aria-label="Unit" className={`${POPOVER_INPUT} flex-1`}>
+      <div className="wait-presets" role="group" aria-label="Quick picks">
+        {WAIT_PRESETS.map((preset) => {
+          const is_active = preset.unit === unit && String(preset.amount) === amount;
+          return (
+            <button key={`${preset.amount}${preset.unit}`} type="button" className="wait-presets__chip" data-active={is_active || undefined} onClick={() => apply(preset.amount, preset.unit)}>
+              {shortWaitLabel(preset)}
+            </button>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2">
+        <input autoFocus type="number" min={1} max={WAIT_MAX[unit]} value={amount} onChange={(event) => setAmount(event.target.value)} aria-label="How long" className={POPOVER_INPUT} />
+        <select value={unit} onChange={(event) => setUnit(event.target.value as WaitUnit)} aria-label="Unit" className={POPOVER_INPUT}>
+          <option value="seconds">seconds</option>
           <option value="minutes">minutes</option>
           <option value="hours">hours</option>
           <option value="days">days</option>
         </select>
       </div>
-      {!is_valid && amount.trim() !== "" && <div className="mt-1.5 text-[11.5px] text-boardtree-danger">Wait between 1 {unit.slice(0, -1)} and {MAX_WAIT_DAYS} days.</div>}
+      {!is_valid && amount.trim() !== "" && (
+        <div className="mt-1.5 text-[11.5px] text-boardtree-danger">
+          {unit === "seconds" ? `Wait between 1 and ${MAX_WAIT_SECONDS} seconds.` : `Wait between 1 ${unit.slice(0, -1)} and ${MAX_WAIT_DAYS} days.`}
+        </div>
+      )}
       <label className="mt-2.5 flex items-start gap-2 text-[12.5px] text-boardtree-text-secondary">
         <input type="checkbox" checked={recheck} onChange={(event) => setRecheck(event.target.checked)} className="mt-0.5 accent-boardtree-accent" />
-        <span>Check the conditions again after waiting, and stop if the item no longer meets them</span>
+        <span>Check the conditions again after waiting</span>
       </label>
-      <PopoverFooter is_disabled={!is_valid} onDone={() => onApply({ amount: number, unit, recheck_conditions: recheck })} />
+      <PopoverFooter is_disabled={!is_valid} onDone={() => apply(number, unit)} />
     </>
   );
 }
@@ -138,7 +170,7 @@ function ValueToken({ context, params, onPatch }: { context: AutomationBuilderCo
   );
 }
 
-export default function ActionRowExtras({ action, context, lead, renderSwitch, onPatch }: ExtraActionRowProps) {
+export default function ActionRowExtras({ action, context, lead, renderSwitch, trigger_hold_label = null, onPatch }: ExtraActionRowProps) {
   const params = action.params;
 
   switch (action.picker_id) {
@@ -149,6 +181,24 @@ export default function ActionRowExtras({ action, context, lead, renderSwitch, o
           <Token label={waitLabel(params)} aria_label="How long to wait" popover_width={300}>
             {(close) => <WaitEditor params={params} onApply={(next) => { onPatch(next); close(); }} />}
           </Token>
+          {trigger_hold_label ? (
+            <>
+              <Words>, </Words>
+              <Token label={params.recheck_trigger === false ? "always" : `if ${trigger_hold_label}`} aria_label="Check the trigger again" popover_width={280}>
+                {(close) => (
+                  <PickerList
+                    is_searchable={false}
+                    sections={[{ entries: [
+                      { id: "hold", label: `Only if ${trigger_hold_label}` },
+                      { id: "always", label: "Always continue" },
+                    ] }]}
+                    selected={params.recheck_trigger === false ? "always" : "hold"}
+                    onPick={(id) => { onPatch({ recheck_trigger: id === "hold" }); close(); }}
+                  />
+                )}
+              </Token>
+            </>
+          ) : null}
           <Words>{params.recheck_conditions ? ", check the conditions again," : ","} then continue</Words>
         </>
       );

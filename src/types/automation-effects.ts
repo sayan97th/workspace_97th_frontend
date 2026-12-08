@@ -22,6 +22,33 @@ export type AutomationRunLine = {
   ran_at: string;
 };
 
+/**
+ * A short "wait" step (seconds) that just started on an item, with the action that runs once it is
+ * over. The board shows the row as "Moving to Review" with a countdown until it does.
+ */
+export type AutomationScheduledRun = {
+  delayed_run_id: number;
+  run_uuid: string | null;
+  automation_id: number;
+  automation_name: string | null;
+  board_id: number;
+  item_id: number;
+  /** The action waiting behind the wait, `move_to_group` for the status move recipes. */
+  action_type: string;
+  target_group_id: number | null;
+  target_group_name: string | null;
+  target_group_color: string | null;
+  started_at: string;
+  run_at: string;
+};
+
+/** A waiting run that will not continue: the status changed again, or a newer change replaced it. */
+export type AutomationCancelledRun = {
+  board_id: number;
+  delayed_run_id: number;
+  item_id: number | null;
+};
+
 export type AutomationBoardEffects = {
   board_id: number;
   /** Root item ids to read again. A requested row that does not come back was archived, deleted or moved away. */
@@ -34,6 +61,8 @@ export type AutomationBoardEffects = {
 export type AutomationEffectsPayload = {
   boards: AutomationBoardEffects[];
   runs: AutomationRunLine[];
+  scheduled?: AutomationScheduledRun[];
+  cancelled?: AutomationCancelledRun[];
   /** Ids of the socket events already sent for these effects, so the board does not apply them twice. */
   broadcast_ids: string[];
 };
@@ -43,11 +72,17 @@ export type BoardAutomationsRanEvent = AutomationBoardEffects & {
   broadcast_id: string;
   actor_id: number | null;
   runs: AutomationRunLine[];
+  scheduled?: AutomationScheduledRun[];
+  cancelled?: AutomationCancelledRun[];
+  /** Sent from the queue or the scheduler (a "wait" step ended): no response carries it, apply it at once. */
+  is_detached?: boolean;
 };
 
 /** What a board receives, from either source. */
 export type BoardAutomationEffect = AutomationBoardEffects & {
   runs: AutomationRunLine[];
+  scheduled: AutomationScheduledRun[];
+  cancelled: AutomationCancelledRun[];
   /** `self`: the viewer's own change set it off. `others`: someone else, or a scheduled run. */
   source: "self" | "others";
 };

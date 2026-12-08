@@ -215,7 +215,7 @@ export function defaultActionParams(picker_id: ActionPickerId, context: Automati
       return { match_column_id: "name", linked_match_column_id: "name", ...(connect ? { target_column_id: Number(connect.id) } : {}) };
     }
     case "wait":
-      return { amount: 1, unit: "days", recheck_conditions: false };
+      return { amount: 1, unit: "days", recheck_conditions: false, recheck_trigger: true };
     case "shift_dependents": {
       const dates = first(["timeline", "date"]);
       const dependency = first(["dependency"]);
@@ -409,12 +409,14 @@ function actionProblem(action: ActionDraft, index: number, context: AutomationBu
   }
 }
 
+const WAIT_UNIT_MINUTES = { seconds: 1 / 60, minutes: 1, hours: 60, days: 1440 } as const;
+
 /** Minutes a branch waits in total, over all its "wait" steps. */
 export function branchWaitMinutes(actions: ActionDraft[]): number {
   return actions.reduce((total, action) => {
     if (action.type !== "wait") return total;
-    const amount = action.params.amount ?? 0;
-    return total + (action.params.unit === "minutes" ? amount : action.params.unit === "hours" ? amount * 60 : amount * 1440);
+    const unit = action.params.unit === "seconds" || action.params.unit === "minutes" || action.params.unit === "hours" ? action.params.unit : "days";
+    return total + (action.params.amount ?? 0) * WAIT_UNIT_MINUTES[unit];
   }, 0);
 }
 
