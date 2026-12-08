@@ -258,3 +258,8 @@ export const MAX_COLUMN_WIDTH = 600;
 
 /** Longest item or subitem name the API accepts (`board_items.name` is a `varchar(255)` column). */
 export const ITEM_NAME_MAX_LENGTH = 255;
+
+/** Space above a collapsed group card, like the roomy gaps between sections on monday.com boards. */
+export const COLLAPSED_GROUP_GAP = 40;
+/** Space above an open group (its title row and table). */
+export const EXPANDED_GROUP_GAP = 48;

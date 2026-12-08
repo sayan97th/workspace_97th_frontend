@@ -20,6 +20,7 @@ import GroupSkeletonRows from "../rows/GroupSkeletonRows";
 import TreeBar from "../rows/TreeBar";
 import GroupHeaderBar from "./GroupHeaderBar";
 import GroupColumnHeaderRow from "./GroupColumnHeaderRow";
+import { COLLAPSED_GROUP_GAP, EXPANDED_GROUP_GAP } from "../constants";
 
 /**
  * Whether a sticky header strip is pinned (its table scrolled up under it)
@@ -187,7 +188,7 @@ export default function GroupSection({
       : !drag.target_group_key && drag.origin_group_key !== group.key && itemGroupKey(state.groups, drag.node_id) === group.key
         ? "live"
         : undefined;
-  const section_gap = group_index === 0 || is_reordering ? 0 : is_collapsed ? 10 : 30;
+  const section_gap = group_index === 0 || is_reordering ? 0 : is_collapsed ? COLLAPSED_GROUP_GAP : EXPANDED_GROUP_GAP;
 
   return (
     // `paddingTop`, not `marginTop`. A sticky child (`GroupHeaderBar`) can only stay pinned
