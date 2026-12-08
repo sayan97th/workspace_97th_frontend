@@ -21,6 +21,8 @@ interface GroupColumnHeaderRowProps {
   /** "Automate" in each column's header menu. */
   column_automation?: ColumnAutomationShortcut;
   onRequestGroupByColumn?: (column_id: string) => void;
+  /** Column menu's "Hide column": adds the column to the view's hidden columns, the same list the toolbar's Hide panel edits. */
+  onHideColumn?: (column_id: string) => void;
   /** See `BoardTable`'s own doc comment — when provided, the header sort arrow reads/writes through this instead of `state.sort`/`actions.setSort`. */
   onRequestColumnSort?: (column_id: string, direction: "asc" | "desc" | null) => void;
   active_sort_column_id?: string | null;
@@ -35,6 +37,7 @@ export default function GroupColumnHeaderRow({
   actions,
   onRequestColumnFilter,
   onRequestGroupByColumn,
+  onHideColumn,
   onRequestColumnPermissions,
   column_automation,
   onRequestColumnSort,
@@ -195,6 +198,7 @@ export default function GroupColumnHeaderRow({
             onAddColumnRight={(kind, label, width) => actions.addColumn(group.key, "main", kind, label, width, col.id)}
             onChangeType={(kind, width) => actions.changeColumnKind(group.key, "main", col.id, kind, width)}
             onFillEmptyCells={col.kind === "date" || col.kind === "people" ? () => actions.fillEmptyCells(group.key, "main", col.id) : undefined}
+            onHide={onHideColumn && col.hideable !== false ? () => onHideColumn(col.id) : undefined}
             onDelete={() => actions.deleteColumn(group.key, "main", col.id)}
             is_draggable
             move_key={columnMoveKey("main", col.id)}

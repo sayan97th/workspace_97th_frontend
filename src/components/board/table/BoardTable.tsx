@@ -158,6 +158,8 @@ export interface BoardTableProps {
   /** "Automate" in each column's header menu, omitted where automations are not offered. */
   column_automation?: ColumnAutomationShortcut;
   onRequestGroupByColumn?: (column_id: string) => void;
+  /** Column menu's "Hide column": adds the column to the view's hidden columns, the same list the toolbar's Hide panel edits. */
+  onHideColumn?: (column_id: string) => void;
   /**
    * Right-click a root item's cell > "Filter by this value"/"Exclude this value",
    * bridged to the board's toolbar like `onRequestColumnFilter`. `column_id` is
@@ -232,6 +234,7 @@ export default function BoardTable({
   onRequestColumnPermissions,
   column_automation,
   onRequestGroupByColumn,
+  onHideColumn,
   onFilterByCellValue,
   onRequestColumnSort,
   active_sort_column_id = null,
@@ -647,6 +650,7 @@ export default function BoardTable({
             onRequestColumnPermissions={onRequestColumnPermissions}
             column_automation={column_automation}
             onRequestGroupByColumn={onRequestGroupByColumn}
+            onHideColumn={onHideColumn}
             onRequestColumnSort={onRequestColumnSort}
             active_sort_column_id={active_sort_column_id}
             active_sort_direction={active_sort_direction}

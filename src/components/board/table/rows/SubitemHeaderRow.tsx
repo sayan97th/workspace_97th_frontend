@@ -23,9 +23,11 @@ interface SubitemHeaderRowProps {
   /** "Automate" in each column's header menu. */
   column_automation?: ColumnAutomationShortcut;
   onRequestGroupByColumn?: (column_id: string) => void;
+  /** Column menu's "Hide column": adds the column to the view's hidden columns, the same list the toolbar's Hide panel edits. */
+  onHideColumn?: (column_id: string) => void;
 }
 
-export default function SubitemHeaderRow({ item, group, name_col_width, min_width, state, actions, onRequestColumnFilter, onRequestGroupByColumn, onRequestColumnPermissions, column_automation }: SubitemHeaderRowProps) {
+export default function SubitemHeaderRow({ item, group, name_col_width, min_width, state, actions, onRequestColumnFilter, onRequestGroupByColumn, onHideColumn, onRequestColumnPermissions, column_automation }: SubitemHeaderRowProps) {
   const is_sticky_columns = useStickyColumns();
   const scope_key_of = (column_id: string) => `sub|${item.id}|${column_id}`;
   const sub_title_key = `sub-title:${item.id}`;
@@ -151,6 +153,7 @@ export default function SubitemHeaderRow({ item, group, name_col_width, min_widt
             onAddColumnRight={(kind, label, width) => actions.addColumn(group.key, "sub", kind, label, width, col.id)}
             onChangeType={(kind, width) => actions.changeColumnKind(group.key, "sub", col.id, kind, width)}
             onFillEmptyCells={col.kind === "date" || col.kind === "people" ? () => actions.fillEmptyCells(group.key, "sub", col.id) : undefined}
+            onHide={onHideColumn && col.hideable !== false ? () => onHideColumn(col.id) : undefined}
             onDelete={() => actions.deleteColumn(group.key, "sub", col.id)}
             is_draggable
             move_key={columnMoveKey("sub", col.id)}

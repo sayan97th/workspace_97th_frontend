@@ -66,7 +66,7 @@ export type ColumnMenuColumn = Pick<ColumnDef, "id" | "kind" | "width"> &
   Partial<
     Pick<
       ColumnDef,
-      "options" | "validation" | "aggregation" | "reminder" | "date_auto_fill" | "deadline" | "auto_assign_creator" | "date_display" | "button" | "dependency" | "dependency_date_columns" | "description" | "linkage" | "hide_summary" | "rating_max" | "rating_icon" | "progress_columns"
+      "hideable" | "pinnable" | "options" | "validation" | "aggregation" | "reminder" | "date_auto_fill" | "deadline" | "auto_assign_creator" | "date_display" | "button" | "dependency" | "dependency_date_columns" | "description" | "linkage" | "hide_summary" | "rating_max" | "rating_icon" | "progress_columns"
     >
   > & {
     /** Date and Timeline columns only: the Status columns of the same table its "Set as deadline" settings can follow. */
@@ -109,6 +109,8 @@ interface ColumnMenuProps {
   onChangeType: (kind: ColumnKind, default_width: number) => void;
   /** Date and People columns only: "Fill empty cells now" with each item's creation date (Date) or creator (People). */
   onFillEmptyCells?: () => void;
+  /** "Hide column": hides it from the current view. Omitted for the virtual title columns and for columns marked not hideable. */
+  onHide?: () => void;
   onDelete: () => void;
   onClose: () => void;
   /** Opens the column permissions dialog. Only passed for board owners on a real column. */
@@ -450,13 +452,13 @@ type NestedSub = "board" | "more";
  * The column header's "..." menu, styled after monday.com's own column menu:
  * Settings (with the column's own settings forms nested inside), Filter, Sort,
  * Collapse, Group by, Duplicate, Add column to the right, Change column type,
- * Rename and Delete, grouped by dividers. Rows open their flyouts on hover,
+ * Rename, Hide column and Delete, grouped by dividers. Rows open their flyouts on hover,
  * click or ArrowRight, and every flyout flips to the left near the window edge.
  */
 export default function ColumnMenu({
   title, column, can_delete, sort_dir, is_group_by_eligible,
   onStartRename, onSort, onUpdateSettings, onEditLabels, onEditFormula, onEditMirror, onEditConnectBoard, onEditDependency, onEditDescription, has_description, onRequestFilter, onRequestGroupBy, onCollapseAll,
-  onDuplicate, onDuplicateToBoard, onAddColumnRight, onChangeType, onFillEmptyCells, onDelete, onClose, onRequestPermissions, automation,
+  onDuplicate, onDuplicateToBoard, onAddColumnRight, onChangeType, onFillEmptyCells, onHide, onDelete, onClose, onRequestPermissions, automation,
 }: ColumnMenuProps) {
   const main_sub = useSubmenu<MainSub>();
   const settings_sub = useSubmenu<SettingsSub>();
@@ -685,8 +687,8 @@ export default function ColumnMenu({
             renderFlyout={() => (
               <ColumnSettingsPanel
                 width={column.width}
-                hideable
-                pinnable
+                hideable={column.hideable !== false}
+                pinnable={column.pinnable !== false}
                 kind={column.kind}
                 aggregation={column.aggregation}
                 onWidthChange={(width) => onUpdateSettings({ width })}
@@ -895,6 +897,9 @@ export default function ColumnMenu({
 
             <Divider />
             <MenuRow icon={<PencilIcon size={16} />} label="Rename" onMouseEnter={() => main_sub.requestOpen(null)} onClick={run(onStartRename)} />
+            {column && onHide && (
+              <MenuRow icon={<EyeOffIcon size={16} />} label="Hide column" onMouseEnter={() => main_sub.requestOpen(null)} onClick={run(onHide)} />
+            )}
             {column && can_delete && (
               <MenuRow icon={<DeleteIcon size={16} />} label="Delete" onMouseEnter={() => main_sub.requestOpen(null)} onClick={run(onDelete)} />
             )}

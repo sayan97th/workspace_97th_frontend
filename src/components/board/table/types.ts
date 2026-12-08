@@ -330,6 +330,10 @@ export interface ColumnDef {
   title: string;
   kind: ColumnKind;
   width: number;
+  /** False when the column's "Hideable" option is off: the column menu then has no "Hide column" row. Undefined counts as hideable. */
+  hideable?: boolean;
+  /** False when the column's "Pinnable" option is off. Undefined counts as pinnable. */
+  pinnable?: boolean;
   /** Column permissions: true when viewing or editing this column is limited to some people, shows a lock next to its title. */
   is_restricted?: boolean;
   align_left?: boolean;

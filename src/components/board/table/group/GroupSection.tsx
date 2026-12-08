@@ -55,6 +55,8 @@ interface GroupSectionProps {
   /** "Automate" in each column's header menu. */
   column_automation?: ColumnAutomationShortcut;
   onRequestGroupByColumn?: (column_id: string) => void;
+  /** Column menu's "Hide column": adds the column to the view's hidden columns, the same list the toolbar's Hide panel edits. */
+  onHideColumn?: (column_id: string) => void;
   onRequestColumnSort?: (column_id: string, direction: "asc" | "desc" | null) => void;
   active_sort_column_id?: string | null;
   active_sort_direction?: "asc" | "desc" | null;
@@ -72,6 +74,7 @@ export default function GroupSection({
   onRequestColumnPermissions,
   column_automation,
   onRequestGroupByColumn,
+  onHideColumn,
   onRequestColumnSort,
   active_sort_column_id = null,
   active_sort_direction = null,
@@ -221,6 +224,7 @@ export default function GroupSection({
             onRequestColumnPermissions={onRequestColumnPermissions}
             column_automation={column_automation}
             onRequestGroupByColumn={onRequestGroupByColumn}
+            onHideColumn={onHideColumn}
             onRequestColumnSort={onRequestColumnSort}
             active_sort_column_id={active_sort_column_id}
             active_sort_direction={active_sort_direction}
@@ -274,6 +278,7 @@ export default function GroupSection({
                           onRequestColumnPermissions={onRequestColumnPermissions}
             column_automation={column_automation}
                           onRequestGroupByColumn={onRequestGroupByColumn}
+                          onHideColumn={onHideColumn}
                         />
                         {sorted_subs.map((sub) => (
                           <SubitemRow key={sub.id} sub={sub} item={item} group={group} name_col_width={sub_name_col_width} min_width={sub_min_width} state={state} actions={actions} />

@@ -369,6 +369,8 @@ const toTableColumnDef = (column: BoardColumnDto): TableColumnDef | null => {
     title: column.label,
     kind,
     width: column.width,
+    hideable: column.hideable,
+    pinnable: column.pinnable,
     is_restricted: column.view_restriction != null || column.edit_restriction != null,
     options: toTableOptions(column),
     // Only a people column's picker ever reads this, but setting it
@@ -2545,6 +2547,22 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
 
   const handleRequestGroupByColumn = (column_id: string) => {
     toolbar.setGroupByOptionId(column_id);
+  };
+
+  // Column menu's "Hide column": the column joins the view's hidden columns
+  // (the Hide panel's list), so the toolbar badge counts it and the Hide
+  // panel brings it back. The toast offers an instant Undo, like monday.
+  const handleHideColumn = (column_id: string) => {
+    const column = columns.find((candidate) => String(candidate.id) === column_id);
+    toolbar.setColumnsHidden([column_id], true);
+    toast.showToast({
+      variant: "info",
+      dedupe_key: `hide-column-${column_id}`,
+      title: column ? `"${column.label}" column hidden` : "Column hidden",
+      description: "Show it again from Hide in the toolbar.",
+      action_text: "Undo",
+      onAction: () => toolbar.setColumnsHidden([column_id], false),
+    });
   };
 
   // ── Grid column-header sort arrow — bridges into the toolbar's own
@@ -5543,6 +5561,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
           onRequestColumnPermissions={node.is_owner ? (column_id) => setPermissionsColumnId(Number(column_id)) : undefined}
           column_automation={node.can_edit ? column_automation : undefined}
           onRequestGroupByColumn={handleRequestGroupByColumn}
+          onHideColumn={handleHideColumn}
           onRequestColumnSort={handleRequestColumnSort}
           active_sort_column_id={active_sort_column_id}
           active_sort_direction={active_sort_direction}

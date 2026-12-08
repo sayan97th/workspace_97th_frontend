@@ -86,6 +86,8 @@ interface ColumnHeaderCellProps {
   onChangeType?: (kind: ColumnKind, default_width: number) => void;
   /** Date columns only: the menu's "Fill empty cells with creation date". */
   onFillEmptyCells?: () => void;
+  /** See `ColumnMenu`'s `onHide`. */
+  onHide?: () => void;
   onDelete: () => void;
   className?: string;
   /** Whether this cell can be picked up and dragged to reorder columns — omitted for the item-title/sub-title virtual columns, which stay pinned first. */
@@ -104,7 +106,7 @@ export default function ColumnHeaderCell({
   title, height, title_lines = 1, column, can_delete, sort_dir, is_group_by_eligible, is_menu_open, is_hovered, is_editing, draft,
   onEnter, onLeave, onOpenMenu, onCloseMenu, onStartRename, onDraftChange, onCommitRename, onCancelRename,
   onSort, onUpdateSettings, onResizePreview, resizable_width, onResizeEnd, onEditLabels, onEditFormula, onEditMirror, onEditConnectBoard, onEditDependency,
-  onRequestFilter, onRequestGroupBy, onRequestPermissions, automation, is_restricted, onCollapseAll, onDuplicate, onDuplicateToBoard, onAddColumnRight, onChangeType, onFillEmptyCells, onDelete, className,
+  onRequestFilter, onRequestGroupBy, onRequestPermissions, automation, is_restricted, onCollapseAll, onDuplicate, onDuplicateToBoard, onAddColumnRight, onChangeType, onFillEmptyCells, onHide, onDelete, className,
   is_draggable, move_key, onColumnDragStart, onColumnDragOver, onColumnDragEnd, sticky,
 }: ColumnHeaderCellProps) {
   const is_sticky_columns = useStickyColumns();
@@ -233,6 +235,7 @@ export default function ColumnHeaderCell({
           onAddColumnRight={onAddColumnRight ?? (() => {})}
           onChangeType={onChangeType ?? (() => {})}
           onFillEmptyCells={onFillEmptyCells}
+          onHide={onHide}
           onDelete={onDelete}
           onClose={onCloseMenu}
           onRequestPermissions={onRequestPermissions}
