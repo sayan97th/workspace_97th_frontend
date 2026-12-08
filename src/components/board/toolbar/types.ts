@@ -373,6 +373,11 @@ export type BoardToolbarConfig<TRow> = {
   getDisplayText?: (row: TRow, column_id: string) => string;
   /** Rows on hold (see {@link BoardRowHold}), keyed by row id. Omit when the view never holds rows. */
   row_holds?: ReadonlyMap<string, BoardRowHold>;
+  /**
+   * Subitem columns the Hide panel lists in their own "Subitem columns" section. Their ids share
+   * `hidden_column_ids` with item columns (column ids are unique across scopes), so each view keeps one list.
+   */
+  subitem_columns?: BoardColumn[];
 };
 
 /** Full live state + actions + derived render output returned by {@link useBoardToolbar}. */
@@ -492,10 +497,16 @@ export type BoardToolbarApi<TRow> = BoardToolbarConfig<TRow> & {
   /** Replaces `sort_rules` with a single rule for `column_id`/`direction`, or clears it when either is null — see the grid's column-header sort arrow bridge in `TableBoardView.tsx`. */
   setSingleSort: (column_id: string | null, direction: BoardSortDirection | null) => void;
 
+  /** Hidden item and subitem column ids. Columns not listed (including new ones) are visible. */
   hidden_column_ids: string[];
   toggleColumnHidden: (id: string) => void;
+  /** Hides or shows every id in `ids` at once (a Hide panel section toggle). */
+  setColumnsHidden: (ids: string[], is_hidden: boolean) => void;
   showAllColumns: () => void;
+  /** Hides every hideable item and subitem column. */
   hideAllColumns: () => void;
+  /** The hideable subitem columns from the config, empty on boards without subitem columns. */
+  subitem_columns: BoardColumn[];
 
   pinned_column_ids: string[];
   togglePinnedColumn: (id: string) => void;

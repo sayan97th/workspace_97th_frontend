@@ -324,6 +324,38 @@ html.dark .toolbar-panel-tooltip {
   padding-bottom: 4px;
 }
 
+/* Hide panel sections ("Item columns", "Subitem columns"): the title row sticks while its columns scroll by. */
+.toolbar-panel--hide .toolbar-panel__hide-section + .toolbar-panel__hide-section {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--filter-panel-divider);
+}
+
+.toolbar-panel--hide .toolbar-panel__hide-section-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--filter-panel-surface);
+}
+
+.toolbar-panel--hide .toolbar-panel__hide-section-title:hover {
+  background: linear-gradient(var(--filter-panel-hover), var(--filter-panel-hover)), var(--filter-panel-surface);
+}
+
+.toolbar-panel--hide .toolbar-panel__hide-section-title .toolbar-panel__check-meta {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A hidden column reads a step quieter, so the visible set stands out at a glance. */
+.toolbar-panel--hide .toolbar-panel__check-row[data-column-hidden="true"] .toolbar-panel__check-label {
+  color: var(--filter-panel-text-secondary);
+}
+
+.toolbar-panel--hide .toolbar-panel__check-row[data-column-hidden="true"] > :not(.filter-panel__checkbox) {
+  opacity: 0.85;
+}
+
 /* Group by panel: the column and order pickers side by side, "Show empty groups" and a "Give feedback" footer. */
 .toolbar-panel__group-fields {
   display: flex;

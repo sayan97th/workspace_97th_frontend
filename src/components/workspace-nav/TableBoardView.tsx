@@ -1218,6 +1218,20 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     ];
   }, [item_columns, item_column_label, board_priority_column]);
 
+  // Listed in the Hide panel's "Subitem columns" section, hidden per view like item columns.
+  const toolbar_subitem_columns: BoardColumn[] = useMemo(
+    () =>
+      subitem_columns.map((c) => ({
+        id: String(c.id),
+        label: c.label,
+        width: c.width,
+        hideable: c.hideable,
+        swatch: COLUMN_KIND_SWATCH[c.type],
+        full_label: c.label,
+      })),
+    [subitem_columns]
+  );
+
   const default_groups: BoardGroupRow<BoardItemDto>[] = useMemo(
     () =>
       groups.map((g) => ({
@@ -1449,6 +1463,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       getExportText,
       getDisplayText,
       row_holds: row_holds.row_holds,
+      subitem_columns: toolbar_subitem_columns,
     }),
     [
       board_columns,
@@ -1468,6 +1483,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       getExportText,
       getDisplayText,
       row_holds.row_holds,
+      toolbar_subitem_columns,
     ]
   );
 
@@ -3718,13 +3734,14 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     // just slices the leading `pinned_column_count` columns off this array.
     return { table_base_columns: [...pinned, ...rest], table_pinned_count: pinned.length };
   }, [item_columns, item_column_label, toolbar.hidden_column_ids, toolbar.pinned_column_ids, set_up_button_key]);
+  // Subitem columns hidden from the Hide panel's "Subitem columns" section, independent of the item columns.
   const table_sub_base_columns = useMemo(
     () =>
       attachButtonSetUp(
         attachDependencyDateColumns(attachFormulaSources(subitem_columns.map(toTableColumnDef).filter((c): c is TableColumnDef => c !== null), "Subitem")),
         set_up_button_key === null ? null : new Set(set_up_button_key.split(","))
-      ),
-    [subitem_columns, set_up_button_key]
+      ).filter((c) => !toolbar.hidden_column_ids.includes(c.id)),
+    [subitem_columns, set_up_button_key, toolbar.hidden_column_ids]
   );
 
   const adaptTableNode = (item: BoardItemDto): BoardTableNode => ({

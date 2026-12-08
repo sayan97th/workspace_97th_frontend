@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import type { BoardHeaderHeight, BoardRowHeight } from "../types";
+import type { BoardColumn, BoardHeaderHeight, BoardRowHeight } from "../types";
 import {
   buildPersonIdsReader,
   buildRowMatcher,
@@ -72,6 +72,8 @@ const moveById = <T extends { id: string }>(list: T[], active_id: string, over_i
   return next;
 };
 
+const EMPTY_COLUMNS: BoardColumn[] = [];
+
 export function useBoardToolbar<TRow>(config: BoardToolbarConfig<TRow>): BoardToolbarApi<TRow> {
   const [active_panel, setActivePanel] = useState<BoardToolbarPanelId | null>(null);
 
@@ -112,6 +114,7 @@ export function useBoardToolbar<TRow>(config: BoardToolbarConfig<TRow>): BoardTo
   const [sort_rules, setSortRules] = useState<BoardSortRule[]>([]);
 
   const [hidden_column_ids, setHiddenColumnIds] = useState<string[]>([]);
+  const subitem_columns = config.subitem_columns ?? EMPTY_COLUMNS;
 
   const [pinned_column_ids, setPinnedColumnIds] = useState<string[]>([]);
 
@@ -350,10 +353,15 @@ export function useBoardToolbar<TRow>(config: BoardToolbarConfig<TRow>): BoardTo
     setHiddenColumnIds((current) =>
       current.includes(id) ? current.filter((existing) => existing !== id) : [...current, id]
     );
+  const setColumnsHidden = (ids: string[], is_hidden: boolean) =>
+    setHiddenColumnIds((current) => {
+      const rest = current.filter((existing) => !ids.includes(existing));
+      return is_hidden ? [...rest, ...ids] : rest;
+    });
   const showAllColumns = () => setHiddenColumnIds([]);
   const hideAllColumns = () =>
     setHiddenColumnIds(
-      config.columns.filter((column) => column.hideable !== false).map((column) => column.id)
+      [...config.columns, ...subitem_columns].filter((column) => column.hideable !== false).map((column) => column.id)
     );
 
   const addConditionalColorRule = (initial: Partial<Omit<BoardConditionalColorRule, "id">> = {}) =>
@@ -656,8 +664,10 @@ export function useBoardToolbar<TRow>(config: BoardToolbarConfig<TRow>): BoardTo
 
     hidden_column_ids,
     toggleColumnHidden,
+    setColumnsHidden,
     showAllColumns,
     hideAllColumns,
+    subitem_columns,
 
     pinned_column_ids,
     togglePinnedColumn,
