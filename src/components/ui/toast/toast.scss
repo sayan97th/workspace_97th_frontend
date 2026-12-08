@@ -1,0 +1,307 @@
+@use "sass:list";
+@use "./toast-kit" as *;
+@use "../../../styles/responsive/breakpoints" as *;
+
+// App wide toast stack (`ToastProvider` + `Toast`). Same card language as the
+// "Automation ran" cards: gradient icon badge in a halo, a short eyebrow, the
+// title, real action buttons and a countdown along the bottom edge.
+//
+// Desktop: bottom right corner, the automation cards keep the bottom left.
+// Phones: full width at the top, like a system notification, so it never
+// covers the bottom tab bar or the automation cards above it.
+
+.app-toast-stack {
+  @include toast-tokens;
+  @include toast-stack(right, bottom);
+
+  z-index: 1100;
+  align-items: stretch;
+
+  @include phone {
+    top: max(#{$phone-gutter}, calc(env(safe-area-inset-top) + 8px));
+    right: $phone-gutter;
+    bottom: auto;
+    left: $phone-gutter;
+    width: auto;
+    max-width: none;
+    gap: 8px;
+  }
+}
+
+.app-toast {
+  @include toast-card;
+
+  touch-action: pan-y;
+  transform: translateX(var(--toast-swipe-x, 0px));
+  transition: box-shadow 160ms ease;
+
+  @each $variant, $colors in $toast-variants {
+    &--#{$variant} {
+      @include toast-accent(list.nth($colors, 1), list.nth($colors, 2));
+    }
+  }
+
+  &:hover {
+    box-shadow: var(--toast-edge), var(--toast-shadow), 0 0 0 1px color-mix(in srgb, var(--toast-accent) 18%, transparent);
+  }
+
+  &.is-swiping {
+    opacity: calc(1 - var(--toast-swipe-progress, 0) * 0.7);
+    transition: none;
+    user-select: none;
+  }
+
+  &.is-settling {
+    transition: transform 200ms $toast-ease-out, opacity 200ms ease;
+  }
+
+  @include phone {
+    gap: 10px;
+    padding: 12px 10px 14px 12px;
+    border-radius: 12px;
+
+    // A phone only keeps the two newest toasts on screen.
+    &:nth-last-child(n + 3) {
+      display: none;
+    }
+  }
+}
+
+.app-toast__badge {
+  @include toast-badge;
+  @include toast-badge-pulse(app-toast-pulse);
+
+  @include phone {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+// Notification toasts show the actor's photo with a small bell badge in the corner.
+.app-toast__avatar {
+  position: relative;
+  flex: none;
+  width: $toast-badge-size;
+  height: $toast-badge-size;
+}
+
+.app-toast__avatar-image {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 4px var(--toast-halo);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.app-toast__avatar-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--toast-surface);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--toast-accent), var(--toast-accent-to));
+  color: #fff;
+}
+
+.app-toast__body {
+  flex: 1;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.app-toast__eyebrow {
+  @include toast-eyebrow;
+
+  min-width: 0;
+}
+
+.app-toast__eyebrow-label {
+  flex: none;
+  color: var(--toast-accent-text);
+}
+
+.app-toast__eyebrow-meta {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-toast__dot {
+  @include toast-dot;
+}
+
+.app-toast__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.app-toast__sentence {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--toast-text-secondary);
+  overflow-wrap: anywhere;
+
+  strong {
+    font-weight: 700;
+    color: var(--toast-text);
+  }
+}
+
+.app-toast__sentence-action {
+  color: var(--toast-accent-text);
+  font-weight: 600;
+}
+
+.app-toast__description {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--toast-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.app-toast__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 0 0 -2px;
+}
+
+.app-toast__action {
+  @include toast-action;
+
+  &--primary {
+    @include toast-action-primary;
+  }
+
+  @include touch {
+    height: 34px;
+  }
+}
+
+.app-toast__close {
+  @include toast-close;
+
+  @include touch {
+    width: 32px;
+    height: 32px;
+    margin: -8px -6px 0 0;
+  }
+}
+
+.app-toast__progress {
+  @include toast-progress(app-toast-countdown);
+
+  .app-toast.is-paused & {
+    animation-play-state: paused;
+  }
+}
+
+// ── Motion ──
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-toast {
+    animation: app-toast-enter 280ms $toast-ease-spring;
+
+    &.is-leaving {
+      animation: app-toast-leave 160ms ease-in forwards;
+    }
+
+    @include phone {
+      animation-name: app-toast-drop;
+
+      &.is-leaving {
+        animation-name: app-toast-lift;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-toast.is-leaving {
+    opacity: 0;
+  }
+}
+
+@keyframes app-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateX(24px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes app-toast-leave {
+  from {
+    opacity: 1;
+    transform: translateX(var(--toast-swipe-x, 0px));
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(var(--toast-leave-x, calc(var(--toast-swipe-x, 0px) + 24px))) scale(0.97);
+  }
+}
+
+@keyframes app-toast-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes app-toast-lift {
+  from {
+    opacity: 1;
+    transform: translateX(var(--toast-swipe-x, 0px));
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(var(--toast-leave-x, var(--toast-swipe-x, 0px)), -16px) scale(0.97);
+  }
+}
+
+@keyframes app-toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes app-toast-pulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.9);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}

@@ -1,110 +1,93 @@
+@use "sass:list";
+@use "sass:map";
+@use "../../../ui/toast/toast-kit" as *;
+@use "../../../../styles/responsive/breakpoints" as *;
+
 /*
  * "Automation ran" cards, the instant feedback a board shows once an automation acted on the
  * viewer's change (see AutomationActivityToasts.tsx), and the row flash that points at the rows
- * it changed. Every color is an `--aa-*` token read from the boardtree palette, so light and dark
- * mode only swap tokens.
+ * it changed. The card shell, badge, actions, close button and countdown come from the shared
+ * toast kit (`ui/toast/_toast-kit.scss`), so these cards and the app toasts read as one family.
+ * Only the automation specific parts (run lines, item chip) are styled here.
  */
 
-$card-width: 372px;
-$radius: 12px;
-$phone: 767px;
-
 .automation-activity {
-  --aa-surface: var(--color-boardtree-surface);
-  --aa-border: var(--color-boardtree-border);
-  --aa-text: var(--color-boardtree-text);
-  --aa-text-secondary: var(--color-boardtree-text-secondary);
-  --aa-text-faint: var(--color-boardtree-text-faint);
-  --aa-hover: var(--color-boardtree-hover);
-  --aa-accent: var(--color-boardtree-accent);
-  --aa-accent-surface: var(--color-boardtree-accent-surface);
+  @include toast-tokens;
+  @include toast-stack(left, bottom);
+
   --aa-success: #00c875;
   --aa-failed: #e2445c;
-  --aa-failed-surface: #fde8eb;
-  --aa-bolt-from: #6c6cff;
-  --aa-bolt-to: #a25ddc;
-  --aa-shadow: 0 12px 32px rgba(30, 34, 55, 0.18), 0 2px 6px rgba(30, 34, 55, 0.08);
+  --aa-accent: var(--color-boardtree-accent);
+  --aa-accent-surface: var(--color-boardtree-accent-surface);
 
-  position: fixed;
-  left: max(16px, env(safe-area-inset-left));
-  bottom: max(16px, env(safe-area-inset-bottom));
   z-index: 1090;
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 10px;
-  width: $card-width;
-  max-width: calc(100vw - 32px);
-  pointer-events: none;
 
-  @media (max-width: $phone) {
-    left: 16px;
-    right: 16px;
+  // Phones: full width, above the bottom tab bar when the page has one. App toasts
+  // move to the top on phones, so the two stacks never overlap.
+  @include phone {
+    right: $phone-gutter;
+    left: $phone-gutter;
+    bottom: max(#{$phone-gutter}, calc(env(safe-area-inset-bottom) + 8px));
     width: auto;
-  }
-}
+    max-width: none;
+    gap: 8px;
 
-html.dark .automation-activity {
-  --aa-failed-surface: rgba(226, 68, 92, 0.16);
-  --aa-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+    body:has(.mobile-bottom-nav) & {
+      bottom: calc(#{$mobile-nav-height} + env(safe-area-inset-bottom, 0px) + #{$phone-gutter});
+    }
+  }
 }
 
 .automation-activity__card {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  gap: 12px;
-  padding: 14px 14px 16px;
-  border: 1px solid var(--aa-border);
-  border-radius: $radius;
-  background: var(--aa-surface);
-  box-shadow: var(--aa-shadow);
-  color: var(--aa-text);
-  pointer-events: auto;
+  @include toast-card;
+  @include toast-accent(list.nth(map.get($toast-variants, "notification"), 1), list.nth(map.get($toast-variants, "notification"), 2));
 
-  &--failed .automation-activity__bolt {
-    background: var(--aa-failed);
-    box-shadow: 0 0 0 4px var(--aa-failed-surface);
+  &--failed {
+    @include toast-accent(list.nth(map.get($toast-variants, "error"), 1), list.nth(map.get($toast-variants, "error"), 2));
   }
 
-  &--failed .automation-activity__progress {
-    background: var(--aa-failed);
+  @include phone {
+    gap: 10px;
+    padding: 12px 10px 14px 12px;
+    border-radius: 12px;
+
+    // A phone only keeps the two newest cards on screen.
+    &:nth-last-child(n + 3) {
+      display: none;
+    }
   }
 }
 
 .automation-activity__bolt {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--aa-bolt-from), var(--aa-bolt-to));
-  box-shadow: 0 0 0 4px var(--aa-accent-surface);
-  color: #fff;
+  @include toast-badge;
+  @include toast-badge-pulse(automation-activity-pulse);
+
+  @include phone {
+    width: 30px;
+    height: 30px;
+  }
 }
 
 .automation-activity__body {
   flex: 1;
   min-width: 0;
+  padding-top: 1px;
 }
 
 .automation-activity__eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 2px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--aa-text-secondary);
+  @include toast-eyebrow;
+
+  > span:first-child {
+    color: var(--toast-accent-text);
+  }
+
+  > span:last-child {
+    font-weight: 500;
+  }
 }
 
 .automation-activity__dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--aa-text-faint);
+  @include toast-dot;
 }
 
 .automation-activity__title {
@@ -131,7 +114,8 @@ html.dark .automation-activity {
   gap: 6px;
   font-size: 13px;
   line-height: 18px;
-  color: var(--aa-text-secondary);
+  color: var(--toast-text-secondary);
+  overflow-wrap: anywhere;
 
   svg {
     flex: none;
@@ -154,12 +138,12 @@ html.dark .automation-activity {
   margin-top: 8px;
   padding: 2px 8px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--aa-accent-surface);
   color: var(--aa-accent);
   font: inherit;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 18px;
   cursor: pointer;
 
@@ -169,74 +153,46 @@ html.dark .automation-activity {
     white-space: nowrap;
   }
 
-  &:hover {
+  &:hover:not(:disabled) {
     text-decoration: underline;
   }
+
+  @include toast-focus-ring;
 }
 
 .automation-activity__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  margin-top: 10px;
+  margin: 10px 0 0 -2px;
 }
 
 .automation-activity__action {
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--aa-accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--aa-hover);
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
+  @include toast-action;
 
   &--primary {
-    border: 1px solid var(--aa-border);
-    color: var(--aa-text);
+    @include toast-action-primary;
+  }
+
+  @include touch {
+    height: 34px;
   }
 }
 
 .automation-activity__close {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin: -4px -4px 0 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--aa-text-faint);
-  cursor: pointer;
+  @include toast-close;
 
-  &:hover {
-    background: var(--aa-hover);
-    color: var(--aa-text);
+  @include touch {
+    width: 32px;
+    height: 32px;
+    margin: -8px -6px 0 0;
   }
 }
 
 // Time left before the card closes, paused while hovered.
 .automation-activity__progress {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  width: 100%;
-  transform-origin: left center;
-  background: linear-gradient(90deg, var(--aa-bolt-from), var(--aa-bolt-to));
-  animation: automation-activity-countdown var(--aa-duration, 6000ms) linear forwards;
+  @include toast-progress(automation-activity-countdown);
 }
 
 .automation-activity__card:hover .automation-activity__progress,
@@ -256,28 +212,7 @@ html.dark .automation-activity {
 
 @media (prefers-reduced-motion: no-preference) {
   .automation-activity__card {
-    animation: automation-activity-enter 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
-  }
-
-  .automation-activity__bolt::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
-    border-radius: 50%;
-    border: 2px solid var(--aa-bolt-from);
-    opacity: 0;
-    animation: automation-activity-pulse 1.4s ease-out 2;
-  }
-
-  .automation-activity__card--failed .automation-activity__bolt::after {
-    border-color: var(--aa-failed);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .automation-activity__progress {
-    animation: none;
-    display: none;
+    animation: automation-activity-enter 280ms $toast-ease-spring;
   }
 }
 

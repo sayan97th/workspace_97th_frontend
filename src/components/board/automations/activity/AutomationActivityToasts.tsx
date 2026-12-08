@@ -146,7 +146,7 @@ function AutomationActivityCard({ entry, onDismiss, onUndo, onOpenItem, onOpenAu
       className={`automation-activity__card${has_failed ? " automation-activity__card--failed" : ""}`}
       role={has_failed ? "alert" : "status"}
       aria-live={has_failed ? "assertive" : "polite"}
-      style={{ ["--aa-duration" as string]: `${duration}ms` }}
+      style={{ ["--toast-duration" as string]: `${duration}ms` }}
     >
       <span className="automation-activity__bolt" aria-hidden="true">
         <Zap size={16} strokeWidth={2.4} fill="currentColor" />

@@ -1,0 +1,224 @@
+// Shared look of every floating feedback card in the app: the app toast stack
+// (`Toast.tsx`) and the "Automation ran" cards (`AutomationActivityToasts.tsx`).
+// Only variables and mixins live here, so `@use` emits no CSS by itself and each
+// stylesheet stays in charge of its own selectors.
+//
+// A card reads its colors from `--toast-*` custom properties. `toast-tokens`
+// declares the neutral ones on the stack, `toast-accent` paints one card with
+// its variant colors, and dark mode only swaps tokens.
+
+$toast-card-width: 372px;
+$toast-radius: 14px;
+$toast-badge-size: 34px;
+$toast-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+$toast-ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.2);
+
+// Variant palette: [accent, gradient end]. The accent is also the halo and the countdown color.
+$toast-variants: (
+  "notification": (#6c6cff, #a25ddc),
+  "info": (#4f6bed, #3ba8ff),
+  "success": (#00b46a, #00c8a0),
+  "warning": (#f59a23, #ff7a45),
+  "error": (#e2445c, #ff6b81),
+);
+
+@mixin toast-tokens {
+  --toast-surface: var(--color-boardtree-surface);
+  --toast-text: var(--color-boardtree-text);
+  --toast-text-secondary: var(--color-boardtree-text-secondary);
+  --toast-text-faint: var(--color-boardtree-text-faint);
+  --toast-hover: var(--color-boardtree-hover);
+  --toast-hover-strong: var(--color-boardtree-hover-strong);
+  --toast-divider: var(--color-boardtree-border-soft);
+  --toast-ring: var(--color-boardtree-accent);
+  --toast-edge: 0 0 0 1px rgba(30, 34, 55, 0.04);
+  --toast-shadow: 0 2px 6px rgba(30, 34, 55, 0.08), 0 16px 40px -8px rgba(30, 34, 55, 0.24);
+
+  html.dark & {
+    --toast-edge: 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --toast-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 40px -8px rgba(0, 0, 0, 0.7);
+  }
+}
+
+@mixin toast-accent($from, $to) {
+  --toast-accent: #{$from};
+  --toast-accent-to: #{$to};
+  --toast-halo: color-mix(in srgb, #{$from} 16%, transparent);
+  --toast-wash: color-mix(in srgb, #{$from} 7%, transparent);
+  // Accent used for text (eyebrow, actions), lifted toward white in dark mode for contrast.
+  --toast-accent-text: #{$from};
+
+  html.dark & {
+    --toast-accent-text: color-mix(in srgb, #{$from} 62%, #ffffff);
+  }
+}
+
+// Placement of a stack of cards. `$edge` is `bottom` or `top`, `$side` is `left` or `right`.
+@mixin toast-stack($side, $edge: bottom) {
+  position: fixed;
+  #{$side}: max(16px, env(safe-area-inset-#{$side}));
+  #{$edge}: max(16px, env(safe-area-inset-#{$edge}));
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  width: $toast-card-width;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+// The card itself: borderless (only a shadow and a hairline edge), with a faint
+// wash of the variant color in its top left corner.
+@mixin toast-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  gap: 12px;
+  padding: 14px 12px 16px 14px;
+  border-radius: $toast-radius;
+  background:
+    radial-gradient(140% 90% at 0% 0%, var(--toast-wash, transparent), transparent 60%),
+    var(--toast-surface);
+  box-shadow: var(--toast-edge), var(--toast-shadow);
+  color: var(--toast-text);
+  pointer-events: auto;
+}
+
+// Round icon badge filled with the variant gradient, inside a soft halo.
+@mixin toast-badge {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: $toast-badge-size;
+  height: $toast-badge-size;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--toast-accent), var(--toast-accent-to));
+  box-shadow: 0 0 0 4px var(--toast-halo), 0 4px 10px -2px color-mix(in srgb, var(--toast-accent) 45%, transparent);
+  color: #fff;
+}
+
+// One pulse ring around the badge when the card arrives, motion only.
+@mixin toast-badge-pulse($keyframes) {
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border: 2px solid var(--toast-accent);
+      border-radius: 50%;
+      opacity: 0;
+      animation: $keyframes 1.4s ease-out 2;
+    }
+  }
+}
+
+@mixin toast-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--toast-text-secondary);
+}
+
+@mixin toast-dot {
+  flex: none;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--toast-text-faint);
+}
+
+@mixin toast-focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--toast-ring);
+    outline-offset: 2px;
+  }
+}
+
+@mixin toast-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -5px -3px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--toast-text-faint);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+
+  &:hover {
+    background: var(--toast-hover);
+    color: var(--toast-text);
+  }
+
+  @include toast-focus-ring;
+}
+
+// Action buttons. The primary one is a filled pill in the variant color, the others are text buttons.
+@mixin toast-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--toast-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+
+  &:hover:not(:disabled) {
+    background: var(--toast-hover);
+    color: var(--toast-text);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  @include toast-focus-ring;
+}
+
+@mixin toast-action-primary {
+  background: color-mix(in srgb, var(--toast-accent) 12%, transparent);
+  color: var(--toast-accent-text);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--toast-accent) 20%, transparent);
+    color: var(--toast-accent-text);
+  }
+}
+
+// Time left before the card closes, drawn along its bottom edge.
+@mixin toast-progress($keyframes) {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--toast-accent), var(--toast-accent-to));
+  opacity: 0.85;
+  animation: $keyframes var(--toast-duration, 6000ms) linear forwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+    animation: none;
+  }
+}

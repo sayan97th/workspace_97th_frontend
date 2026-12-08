@@ -221,7 +221,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             aria-label="Notifications"
             aria-live="polite"
             aria-relevant="additions text"
-            className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[1100] flex flex-col-reverse items-end gap-2 sm:left-auto sm:right-4"
+            className="app-toast-stack"
           >
             {toasts.map((toast) => (
               <Toast key={toast.id} toast={toast} is_page_hidden={is_page_hidden} onDismiss={dismissToast} />

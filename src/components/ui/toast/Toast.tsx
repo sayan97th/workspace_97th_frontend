@@ -1,8 +1,10 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
+import { ArrowUpRight, Bell, Check, Info, TriangleAlert, Undo2, X, type LucideIcon } from "lucide-react";
 import { CloseIcon } from "@/icons/workspace-icons";
-import type { ToastItem } from "./ToastProvider";
+import type { ToastItem, ToastVariant } from "./ToastProvider";
+import { useSwipeToDismiss } from "./useSwipeToDismiss";
+import "./toast.scss";
 
 type ToastProps = {
   toast: ToastItem;
@@ -10,12 +12,15 @@ type ToastProps = {
   onDismiss: (id: string) => void;
 };
 
-const VARIANT_STYLES = {
-  info: { Icon: Info, color: "text-blue-light-500" },
-  success: { Icon: CheckCircle2, color: "text-success-500" },
-  warning: { Icon: AlertTriangle, color: "text-warning-500" },
-  error: { Icon: XCircle, color: "text-error-500" },
-} as const;
+type MessageVariant = Exclude<ToastVariant, "notification">;
+
+/** Badge icon and eyebrow label of each feedback variant. */
+const VARIANT_META: Record<MessageVariant, { Icon: LucideIcon; label: string }> = {
+  info: { Icon: Info, label: "Heads up" },
+  success: { Icon: Check, label: "Done" },
+  warning: { Icon: TriangleAlert, label: "Warning" },
+  error: { Icon: X, label: "Error" },
+};
 
 /**
  * Closes the toast after `duration_ms`, unless it is paused. Pausing keeps the
@@ -46,6 +51,11 @@ function useAutoDismiss(duration_ms: number, is_paused: boolean, restart_key: nu
   }, [is_paused, restart_key, duration_ms]);
 }
 
+/** "Undo" actions get the undo arrow, every other action is plain text. */
+function isUndoAction(action_text: string): boolean {
+  return /^undo\b/i.test(action_text.trim());
+}
+
 /**
  * The person's avatar, falling back to their initials when the image is
  * missing or fails to load (a blocked third-party request, an expired URL).
@@ -58,28 +68,26 @@ const ToastAvatar: React.FC<{ name: string; initials: string; gradient: string; 
 }) => {
   const [has_failed, setHasFailed] = useState(false);
 
-  if (url && !has_failed) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={url}
-        alt=""
-        decoding="async"
-        referrerPolicy="no-referrer"
-        onError={() => setHasFailed(true)}
-        className="h-[30px] w-[30px] flex-none rounded-full object-cover"
-      />
-    );
-  }
-
   return (
-    <span
-      className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full text-xs font-bold text-white"
-      style={{ background: gradient }}
-      role="img"
-      aria-label={name}
-    >
-      {initials}
+    <span className="app-toast__avatar">
+      {url && !has_failed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={url}
+          alt=""
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setHasFailed(true)}
+          className="app-toast__avatar-image"
+        />
+      ) : (
+        <span className="app-toast__avatar-image" style={{ background: gradient }} role="img" aria-label={name}>
+          {initials}
+        </span>
+      )}
+      <span className="app-toast__avatar-badge" aria-hidden="true">
+        <Bell size={10} strokeWidth={2.6} />
+      </span>
     </span>
   );
 };
@@ -87,17 +95,22 @@ const ToastAvatar: React.FC<{ name: string; initials: string; gradient: string; 
 /**
  * A single toast card. A notification toast is Slack-style: actor avatar, an
  * actor + action sentence, the board it happened on and a "View" button that
- * navigates to where it was generated. The other variants are plain feedback
- * messages with an icon, a title, an optional description and an optional
- * action. Every card can be closed with its button or the Escape key.
+ * navigates to where it was generated. The other variants are feedback
+ * messages with a gradient badge, a title, an optional description and an
+ * optional action. Every card closes with its button, the Escape key or a
+ * sideways swipe on touch screens, and shows the time it has left along its
+ * bottom edge.
  */
 const Toast: React.FC<ToastProps> = ({ toast, is_page_hidden, onDismiss }) => {
   const [is_hovered, setIsHovered] = useState(false);
   const [is_focused, setIsFocused] = useState(false);
+  const card_ref = useRef<HTMLDivElement>(null);
 
   const { id, revision, duration_ms = 0, is_leaving } = toast;
+  const is_paused = is_hovered || is_focused || is_page_hidden || is_leaving;
 
-  useAutoDismiss(duration_ms, is_hovered || is_focused || is_page_hidden || is_leaving, revision, () => onDismiss(id));
+  useAutoDismiss(duration_ms, is_paused, revision, () => onDismiss(id));
+  const swipe_handlers = useSwipeToDismiss(card_ref, () => onDismiss(id));
 
   const handleAction = () => {
     toast.onAction?.();
@@ -112,22 +125,26 @@ const Toast: React.FC<ToastProps> = ({ toast, is_page_hidden, onDismiss }) => {
     if (event.key === "Escape") onDismiss(id);
   };
 
-  const variant_style = toast.variant === "notification" ? null : VARIANT_STYLES[toast.variant];
-  const action_button_class = "mt-2 rounded text-xs font-semibold text-[#7fb2ff] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7fb2ff]";
+  const class_name = [
+    "app-toast",
+    `app-toast--${toast.variant}`,
+    is_paused ? "is-paused" : "",
+    is_leaving ? "is-leaving" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div
+      ref={card_ref}
       role={toast.variant === "error" ? "alert" : undefined}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onFocus={() => setIsFocused(true)}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
-      className={`pointer-events-auto flex w-[360px] max-w-full gap-3 rounded-[11px] border border-shell-border bg-shell-panel-alt p-[13px] shadow-lg motion-reduce:animate-none ${
-        is_leaving
-          ? "animate-[toast-out_160ms_ease-in_forwards] motion-reduce:opacity-0"
-          : "animate-[toast-in_200ms_cubic-bezier(0.16,1,0.3,1)]"
-      }`}
+      className={class_name}
+      {...swipe_handlers}
     >
       {toast.variant === "notification" ? (
         <>
@@ -139,56 +156,80 @@ const Toast: React.FC<ToastProps> = ({ toast, is_page_hidden, onDismiss }) => {
             url={toast.avatar_url}
           />
 
-          <span className="min-w-0 flex-1">
-            <span className="block break-words text-[13px] leading-[1.5] text-shell-text-secondary">
-              <strong className="font-bold text-shell-text">{toast.actor_name}</strong>{" "}
-              <span className="text-[#7fb2ff]">{toast.action_label}</span> {toast.action_target}
-            </span>
-            {toast.board_name && (
-              <span className="mt-1 block truncate text-xs text-shell-text-muted">{toast.board_name}</span>
-            )}
+          <div className="app-toast__body">
+            <div className="app-toast__eyebrow">
+              <span className="app-toast__eyebrow-label">{toast.board_name ? "Update" : "Notification"}</span>
+              <span className="app-toast__dot" aria-hidden="true" />
+              <span className="app-toast__eyebrow-meta" title={toast.board_name}>
+                {toast.board_name ?? "just now"}
+              </span>
+            </div>
+            <div className="app-toast__sentence">
+              <strong>{toast.actor_name}</strong>{" "}
+              <span className="app-toast__sentence-action">{toast.action_label}</span> {toast.action_target}
+            </div>
 
             {toast.link && (
-              <button type="button" onClick={handleAction} className={action_button_class}>
-                View
-              </button>
+              <div className="app-toast__actions">
+                <button type="button" onClick={handleAction} className="app-toast__action app-toast__action--primary">
+                  View
+                  <ArrowUpRight size={14} strokeWidth={2.4} aria-hidden="true" />
+                </button>
+              </div>
             )}
-          </span>
+          </div>
         </>
       ) : (
-        <>
-          {variant_style && (
-            <variant_style.Icon size={20} className={`mt-px flex-none ${variant_style.color}`} aria-hidden="true" />
-          )}
-
-          <span className="min-w-0 flex-1">
-            <span className="block break-words text-[13px] font-semibold leading-[1.5] text-shell-text">
-              {toast.title}
-            </span>
-            {toast.description && (
-              <span className="mt-0.5 block break-words text-xs leading-[1.5] text-shell-text-secondary">
-                {toast.description}
-              </span>
-            )}
-
-            {toast.onAction && toast.action_text && (
-              <button type="button" onClick={handleAction} className={action_button_class}>
-                {toast.action_text}
-              </button>
-            )}
-          </span>
-        </>
+        <MessageContent toast={toast} onAction={handleAction} />
       )}
 
-      <button
-        type="button"
-        onClick={() => onDismiss(id)}
-        className="-m-1 flex h-6 w-6 flex-none items-center justify-center rounded text-shell-text-faint hover:text-shell-text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7fb2ff]"
-        aria-label="Dismiss"
-      >
+      <button type="button" onClick={() => onDismiss(id)} className="app-toast__close" aria-label="Dismiss">
         <CloseIcon size={14} />
       </button>
+
+      {duration_ms > 0 && !is_leaving && (
+        <span
+          key={revision}
+          className="app-toast__progress"
+          style={{ ["--toast-duration" as string]: `${duration_ms}ms` }}
+          aria-hidden="true"
+        />
+      )}
     </div>
+  );
+};
+
+type MessageToast = Extract<ToastItem, { variant: MessageVariant }>;
+
+const MessageContent: React.FC<{ toast: MessageToast; onAction: () => void }> = ({ toast, onAction }) => {
+  const { Icon, label } = VARIANT_META[toast.variant];
+  const is_undo = !!toast.action_text && isUndoAction(toast.action_text);
+
+  return (
+    <>
+      <span className="app-toast__badge" aria-hidden="true">
+        <Icon size={17} strokeWidth={2.6} />
+      </span>
+
+      <div className="app-toast__body">
+        <div className="app-toast__eyebrow">
+          <span className="app-toast__eyebrow-label">{label}</span>
+          <span className="app-toast__dot" aria-hidden="true" />
+          <span className="app-toast__eyebrow-meta">just now</span>
+        </div>
+        <div className="app-toast__title">{toast.title}</div>
+        {toast.description && <div className="app-toast__description">{toast.description}</div>}
+
+        {toast.onAction && toast.action_text && (
+          <div className="app-toast__actions">
+            <button type="button" onClick={onAction} className="app-toast__action app-toast__action--primary">
+              {is_undo && <Undo2 size={14} strokeWidth={2.4} aria-hidden="true" />}
+              {toast.action_text}
+            </button>
+          </div>
+        )}
+      </div>
+    </>
   );
 };
 
