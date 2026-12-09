@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BoardRowHold } from "../toolbar/types";
 
 /** A new row stays visible this long before the filters can hide it, so the creator has time to fill it in. */
-export const ROW_HOLD_CREATED_MS = 8000;
+export const ROW_HOLD_CREATED_MS = 15000;
 /** An edited row waits this long before the filters hide it or the sort moves it. */
 export const ROW_HOLD_EDITED_MS = 2000;
 /** The least time left once a paused hold resumes, so a row never vanishes the moment the pointer leaves it. */
@@ -19,6 +19,8 @@ export type RowHoldEntry = BoardRowHold & {
   expires_at: number;
   /** Time left while the hold is paused (the row is being worked on), null while it runs. */
   paused_remaining_ms: number | null;
+  /** Kept on purpose ("Keep" on the row's pill): the hold stays paused until it is released or unpinned. */
+  is_pinned: boolean;
 };
 
 export type UseRowHoldsOptions = {
@@ -34,6 +36,10 @@ export type RowHoldsApi = {
   releaseRow: (row_id: string) => void;
   pauseRow: (row_id: string) => void;
   resumeRow: (row_id: string) => void;
+  /** Keeps a held row visible until it is unpinned, however long that takes. */
+  pinRow: (row_id: string) => void;
+  /** Lets a kept row's countdown run again, from a fresh full length. */
+  unpinRow: (row_id: string) => void;
 };
 
 const remainingOf = (entry: RowHoldEntry, now: number) => entry.paused_remaining_ms ?? Math.max(0, entry.expires_at - now);
@@ -56,7 +62,10 @@ export function useRowHolds({ onExpire }: UseRowHoldsOptions = {}): RowHoldsApi 
       const now = Date.now();
       const existing = current[row_id];
       if (!existing) {
-        return { ...current, [row_id]: { ...slot, reason, duration_ms, expires_at: now + duration_ms, paused_remaining_ms: null } };
+        return {
+          ...current,
+          [row_id]: { ...slot, reason, duration_ms, expires_at: now + duration_ms, paused_remaining_ms: null, is_pinned: false },
+        };
       }
       // Another edit on a held row restarts its countdown but keeps its first slot, so it never jumps mid hold.
       const next_ms = Math.max(remainingOf(existing, now), duration_ms);
@@ -92,7 +101,7 @@ export function useRowHolds({ onExpire }: UseRowHoldsOptions = {}): RowHoldsApi 
   const resumeRow = useCallback((row_id: string) => {
     setEntries((current) => {
       const entry = current[row_id];
-      if (!entry || entry.paused_remaining_ms === null) return current;
+      if (!entry || entry.paused_remaining_ms === null || entry.is_pinned) return current;
       const remaining_ms = Math.max(entry.paused_remaining_ms, ROW_HOLD_RESUME_MIN_MS);
       return {
         ...current,
@@ -102,6 +111,26 @@ export function useRowHolds({ onExpire }: UseRowHoldsOptions = {}): RowHoldsApi 
           expires_at: Date.now() + remaining_ms,
           paused_remaining_ms: null,
         },
+      };
+    });
+  }, []);
+
+  const pinRow = useCallback((row_id: string) => {
+    setEntries((current) => {
+      const entry = current[row_id];
+      if (!entry || entry.is_pinned) return current;
+      return { ...current, [row_id]: { ...entry, is_pinned: true, paused_remaining_ms: remainingOf(entry, Date.now()) } };
+    });
+  }, []);
+
+  const unpinRow = useCallback((row_id: string) => {
+    setEntries((current) => {
+      const entry = current[row_id];
+      if (!entry || !entry.is_pinned) return current;
+      const duration_ms = entry.reason === "created" ? ROW_HOLD_CREATED_MS : ROW_HOLD_EDITED_MS;
+      return {
+        ...current,
+        [row_id]: { ...entry, is_pinned: false, duration_ms, expires_at: Date.now() + duration_ms, paused_remaining_ms: null },
       };
     });
   }, []);
@@ -138,5 +167,5 @@ export function useRowHolds({ onExpire }: UseRowHoldsOptions = {}): RowHoldsApi 
     [slots_key]
   );
 
-  return { entries, row_holds, holdRow, releaseRow, pauseRow, resumeRow };
+  return { entries, row_holds, holdRow, releaseRow, pauseRow, resumeRow, pinRow, unpinRow };
 }

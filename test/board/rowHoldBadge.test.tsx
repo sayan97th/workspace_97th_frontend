@@ -17,6 +17,7 @@ const holdOf = (
     duration_ms,
     expires_at: NOW + remaining_ms,
     paused_remaining_ms: is_paused ? remaining_ms : null,
+    is_pinned: false,
   },
 });
 
@@ -35,7 +36,7 @@ describe("RowHoldBadge", () => {
     expect(badge.textContent).toBe("Filtered out");
     expect(badge.dataset.kind).toBe("filter");
     expect(badge.getAttribute("role")).toBe("status");
-    expect(badge.title).toContain("hover to keep it");
+    expect(badge.title).toContain("hover or Keep to hold it");
 
     rerender(<RowHoldBadge hold={holdOf("move")} />);
     expect(container.querySelector(".row-hold-badge")!.textContent).toBe("Moving");

@@ -39,9 +39,11 @@ const renderTable = (moves: Record<string, PendingAutomationMove> | null, hold_r
   if (hold_rows.length > 0) {
     const value: RowHoldContextValue = {
       badges: Object.fromEntries(
-        hold_rows.map((row_id) => [row_id, { kind: "move", entry: { reason: "edited", group_key: null, index: null, duration_ms: 2000, expires_at: Date.now() + 2000, paused_remaining_ms: null } }])
+        hold_rows.map((row_id) => [row_id, { kind: "move", entry: { reason: "edited", group_key: null, index: null, duration_ms: 2000, expires_at: Date.now() + 2000, paused_remaining_ms: null, is_pinned: false } }])
       ),
       pauseRow: vi.fn(),
+      pinRow: vi.fn(),
+      unpinRow: vi.fn(),
       resumeRow: vi.fn(),
     };
     ui = <RowHoldProvider value={value}>{ui}</RowHoldProvider>;

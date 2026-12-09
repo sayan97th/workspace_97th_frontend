@@ -1,6 +1,6 @@
 "use client";
-import { useMemo, useRef, type MutableRefObject } from "react";
-import type { BoardColumnDto, BoardItemValue } from "@/types/board-content";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import type { BoardColumnDto, BoardItemValue, BoardTagDto } from "@/types/board-content";
 import { BOARD_DEFAULT_GROUP_BY_ID, type BoardRowHold, type BoardToolbarApi } from "../board/toolbar/types";
 import type { RowHoldEntry, RowHoldsApi } from "../board/row-hold/useRowHolds";
 import type { RowHoldBadgeState, RowHoldContextValue } from "../board/row-hold/RowHoldContext";
@@ -22,6 +22,8 @@ export type UseTableRowHoldsConfig<TItem extends HoldableItem> = {
   /** The board's root items. */
   items: TItem[];
   item_columns: BoardColumnDto[];
+  /** The board's tags, so a filter saved with a tag's name still fills a Tags column. */
+  tags?: BoardTagDto[];
   current_person_id: string | null;
   /** A new item the filters still hide once its hold ends. */
   onNewItemHidden?: (item: TItem) => void;
@@ -52,6 +54,7 @@ export function useTableRowHolds<TItem extends HoldableItem>({
   toolbar,
   items,
   item_columns,
+  tags,
   current_person_id,
   onNewItemHidden,
 }: UseTableRowHoldsConfig<TItem>): TableRowHolds {
@@ -63,8 +66,8 @@ export function useTableRowHolds<TItem extends HoldableItem>({
     toolbar.sort_rules.some((rule) => rule.sort_option_id) ||
     toolbar.group_by_option_id !== BOARD_DEFAULT_GROUP_BY_ID;
 
-  const latest_ref = useRef({ is_view_reshaped, toolbar, items, item_columns, current_person_id, onNewItemHidden });
-  latest_ref.current = { is_view_reshaped, toolbar, items, item_columns, current_person_id, onNewItemHidden };
+  const latest_ref = useRef({ is_view_reshaped, toolbar, items, item_columns, tags, current_person_id, onNewItemHidden });
+  latest_ref.current = { is_view_reshaped, toolbar, items, item_columns, tags, current_person_id, onNewItemHidden };
 
   /** Where a row sits right now (its table or bucket and its index there), the slot a hold keeps it in. */
   const captureRowSlot = (row_id: string): BoardRowHold => {
@@ -88,8 +91,8 @@ export function useTableRowHolds<TItem extends HoldableItem>({
   };
 
   const getFilterPrefillValues = () => {
-    const { toolbar: latest_toolbar, item_columns: columns, current_person_id: person_id } = latest_ref.current;
-    const values = buildFilterPrefillValues(latest_toolbar, columns, person_id);
+    const { toolbar: latest_toolbar, item_columns: columns, tags: board_tags, current_person_id: person_id } = latest_ref.current;
+    const values = buildFilterPrefillValues(latest_toolbar, columns, person_id, board_tags);
     return Object.keys(values).length ? values : undefined;
   };
 
@@ -99,6 +102,14 @@ export function useTableRowHolds<TItem extends HoldableItem>({
     const item = latest.items.find((candidate) => String(candidate.id) === row_id);
     if (item) latest.onNewItemHidden?.(item);
   };
+
+  // A kept row only stays kept while the filters would hide it: once it matches (it was assigned), its countdown runs again.
+  const { entries: hold_entries, unpinRow } = row_holds;
+  useEffect(() => {
+    for (const [row_id, entry] of Object.entries(hold_entries)) {
+      if (entry.is_pinned && toolbar.held_rows[row_id] !== "filter") unpinRow(row_id);
+    }
+  }, [hold_entries, toolbar.held_rows, unpinRow]);
 
   const badges = useMemo(() => {
     const next: Record<string, RowHoldBadgeState> = {};
@@ -110,8 +121,14 @@ export function useTableRowHolds<TItem extends HoldableItem>({
   }, [toolbar.held_rows, row_holds.entries]);
 
   const context: RowHoldContextValue = useMemo(
-    () => ({ badges, pauseRow: row_holds.pauseRow, resumeRow: row_holds.resumeRow }),
-    [badges, row_holds.pauseRow, row_holds.resumeRow]
+    () => ({
+      badges,
+      pauseRow: row_holds.pauseRow,
+      resumeRow: row_holds.resumeRow,
+      pinRow: row_holds.pinRow,
+      unpinRow: row_holds.unpinRow,
+    }),
+    [badges, row_holds.pauseRow, row_holds.resumeRow, row_holds.pinRow, row_holds.unpinRow]
   );
 
   return { is_view_reshaped, holdCreatedRow, holdEditedRows, getFilterPrefillValues, context };

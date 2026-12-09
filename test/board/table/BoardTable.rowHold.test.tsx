@@ -17,10 +17,12 @@ const columns: ColumnDef[] = [
 
 const pause_row = vi.fn();
 const resume_row = vi.fn();
+const pin_row = vi.fn();
+const unpin_row = vi.fn();
 
 const holdOf = (kind: RowHoldBadgeState["kind"], paused_remaining_ms: number | null = null): RowHoldBadgeState => ({
   kind,
-  entry: { reason: "created", group_key: null, index: null, duration_ms: 8000, expires_at: Date.now() + 6000, paused_remaining_ms },
+  entry: { reason: "created", group_key: null, index: null, duration_ms: 8000, expires_at: Date.now() + 6000, paused_remaining_ms, is_pinned: false },
 });
 
 const renderTable = (badges: Record<string, RowHoldBadgeState> | null) => {
@@ -34,7 +36,13 @@ const renderTable = (badges: Record<string, RowHoldBadgeState> | null) => {
   );
   const ui = (next_badges: Record<string, RowHoldBadgeState> | null) => {
     if (!next_badges) return table;
-    const value: RowHoldContextValue = { badges: next_badges, pauseRow: pause_row, resumeRow: resume_row };
+    const value: RowHoldContextValue = {
+      badges: next_badges,
+      pauseRow: pause_row,
+      resumeRow: resume_row,
+      pinRow: pin_row,
+      unpinRow: unpin_row,
+    };
     return <RowHoldProvider value={value}>{table}</RowHoldProvider>;
   };
   const view = render(ui(badges));
@@ -50,12 +58,14 @@ vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
 beforeEach(() => {
   pause_row.mockClear();
   resume_row.mockClear();
+  pin_row.mockClear();
+  unpin_row.mockClear();
 });
 
 describe("row holds in the table", () => {
   test("a row the filters are about to hide shows the Filtered out pill and its timer line", () => {
     renderTable({ a: holdOf("filter") });
-    expect(rowOf("a").querySelector(".row-hold-badge")?.textContent).toBe("Filtered out");
+    expect(rowOf("a").querySelector(".row-hold-badge__label")?.textContent).toBe("Filtered out");
     expect(rowOf("a").querySelector(".row-hold-timer__line")).not.toBeNull();
     expect(rowOf("a").querySelector(".row-hold-timer__veil")).not.toBeNull();
     expect(rowOf("b").querySelector(".row-hold-badge")).toBeNull();
@@ -106,6 +116,35 @@ describe("row holds in the table", () => {
     expect(pause_row).toHaveBeenCalledWith("a");
     act(() => input.blur());
     expect(resume_row).toHaveBeenCalledWith("a");
+  });
+
+  test("Keep on a row about to be hidden pins it without opening the item", () => {
+    renderTable({ a: holdOf("filter") });
+    const pin = rowOf("a").querySelector<HTMLButtonElement>(".row-hold-badge__pin")!;
+    expect(pin.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(pin);
+    expect(pin_row).toHaveBeenCalledWith("a");
+    expect(unpin_row).not.toHaveBeenCalled();
+  });
+
+  test("a kept row reads Kept, drops its countdown and releases on a second click", () => {
+    const kept = holdOf("filter", 6000);
+    renderTable({ a: { ...kept, entry: { ...kept.entry, is_pinned: true } } });
+    expect(rowOf("a").querySelector(".row-hold-badge__label")?.textContent).toBe("Kept");
+    expect(rowOf("a").querySelector(".row-hold-badge")?.hasAttribute("data-paused")).toBe(false);
+    expect(rowOf("a").querySelector(".row-hold-timer")?.hasAttribute("data-pinned")).toBe(true);
+    // A kept row is already paused, hovering never pauses or resumes it.
+    fireEvent.mouseEnter(rowOf("a"));
+    fireEvent.mouseLeave(rowOf("a"));
+    expect(pause_row).not.toHaveBeenCalled();
+    expect(resume_row).not.toHaveBeenCalled();
+    fireEvent.click(rowOf("a").querySelector(".row-hold-badge__pin")!);
+    expect(unpin_row).toHaveBeenCalledWith("a");
+  });
+
+  test("a row about to move has no Keep pin", () => {
+    renderTable({ b: holdOf("move") });
+    expect(rowOf("b").querySelector(".row-hold-badge__pin")).toBeNull();
   });
 
   test("a paused hold marks its pill and timer as paused", () => {

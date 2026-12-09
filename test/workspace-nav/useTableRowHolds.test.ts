@@ -179,4 +179,35 @@ describe("useTableRowHolds", () => {
     act(() => vi.advanceTimersByTime(ROW_HOLD_EDITED_MS + 100));
     expect(onNewItemHidden).not.toHaveBeenCalled();
   });
+
+  test("a kept new item stays while filtered out and its countdown runs again once it matches", () => {
+    const onNewItemHidden = vi.fn();
+    const new_item = { id: 9, name: "PCL test" };
+    const filtered = toolbarOf({ active_filter_count: 1, held_rows: { 9: "filter" } });
+    const { result, rerender } = renderWiring(toolbarOf({ active_filter_count: 1 }), onNewItemHidden, [...ITEMS, new_item]);
+    act(() => result.current.wiring.holdCreatedRow(9));
+    rerender({ toolbar: filtered });
+    act(() => result.current.wiring.context.pinRow("9"));
+    act(() => vi.advanceTimersByTime(ROW_HOLD_CREATED_MS * 4));
+    expect(result.current.row_holds.entries["9"].is_pinned).toBe(true);
+    expect(onNewItemHidden).not.toHaveBeenCalled();
+
+    // Assigned to the client: it matches, so it is no longer kept and simply runs out.
+    rerender({ toolbar: toolbarOf({ active_filter_count: 1 }) });
+    expect(result.current.row_holds.entries["9"].is_pinned).toBe(false);
+    act(() => vi.advanceTimersByTime(ROW_HOLD_CREATED_MS + 100));
+    expect(result.current.row_holds.row_holds.has("9")).toBe(false);
+    expect(onNewItemHidden).not.toHaveBeenCalled();
+  });
+
+  test("new items start with the tag a Tags filter names", () => {
+    const client = { id: 20, type: "tags", label: "Client", scope: "item", config: null, can_edit_values: true } as BoardColumnDto;
+    const toolbar = toolbarOf({ active_filter_count: 1, advanced_filter_rows: [{ id: "r", column_id: "20", condition: "is", value: "", values: ["301"] }] });
+    const { result } = renderHook(() => {
+      const expire_ref = useRef<(row_id: string, entry: RowHoldEntry) => void>(() => {});
+      const row_holds = useRowHolds({ onExpire: (row_id, entry) => expire_ref.current(row_id, entry) });
+      return useTableRowHolds({ row_holds, expire_ref, toolbar, items: ITEMS, item_columns: [OWNER, client], current_person_id: "7" });
+    });
+    expect(result.current.getFilterPrefillValues()).toEqual({ "20": ["301"] });
+  });
 });

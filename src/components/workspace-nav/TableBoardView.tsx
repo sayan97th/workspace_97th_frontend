@@ -1525,6 +1525,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     toolbar,
     items,
     item_columns,
+    tags,
     current_person_id,
     onNewItemHidden: (row) =>
       toast.showToast({

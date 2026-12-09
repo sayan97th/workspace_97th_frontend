@@ -169,6 +169,27 @@ describe("useRowHolds", () => {
     act(() => vi.advanceTimersByTime(ROW_HOLD_EDITED_MS));
     expect(result.current.row_holds.has("1")).toBe(false);
   });
+
+  test("a kept row never ends, resume does not restart it, unpin starts a full countdown", () => {
+    const onExpire = vi.fn();
+    const { result } = renderHook(() => useRowHolds({ onExpire }));
+    act(() => result.current.holdRow("1", "created", NEW_ROW_SLOT));
+    act(() => result.current.pinRow("1"));
+    expect(result.current.entries["1"].is_pinned).toBe(true);
+
+    act(() => result.current.resumeRow("1"));
+    act(() => vi.advanceTimersByTime(ROW_HOLD_CREATED_MS * 10));
+    expect(result.current.row_holds.has("1")).toBe(true);
+    expect(onExpire).not.toHaveBeenCalled();
+
+    act(() => result.current.unpinRow("1"));
+    expect(result.current.entries["1"].is_pinned).toBe(false);
+    act(() => vi.advanceTimersByTime(ROW_HOLD_CREATED_MS - 100));
+    expect(result.current.row_holds.has("1")).toBe(true);
+    act(() => vi.advanceTimersByTime(200));
+    expect(result.current.row_holds.has("1")).toBe(false);
+    expect(onExpire).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("buildFilterPrefillValues", () => {
@@ -503,8 +524,93 @@ describe("buildFilterPrefillValues, more cases", () => {
     ).toEqual({ "12": "done" });
   });
 
-  test("a rule saved before typed conditions (free text, no ids) fills nothing", () => {
+  test("a rule saved before typed conditions (free text, no ids) fills only when the text names an option", () => {
     const legacy = { id: "r", column_id: "12", condition: "is" as const, value: "Done", values: [] };
     expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [legacy] }, COLUMNS, "7")).toEqual({});
+
+    const status_with_options = column(12, "status", { config: { options: [{ id: "done", label: "Done", color: "#00c875" }] } });
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [legacy] }, [status_with_options], "7")).toEqual({ "12": "done" });
+  });
+});
+
+describe("buildFilterPrefillValues, client filter views", () => {
+  const column = (id: number, type: BoardColumnDto["type"], extra: Partial<BoardColumnDto> = {}): BoardColumnDto =>
+    ({ id, type, label: `Column ${id}`, scope: "item", config: null, can_edit_values: true, ...extra }) as BoardColumnDto;
+  const COLUMNS = [
+    column(20, "tags"),
+    column(21, "text"),
+    column(22, "number"),
+    column(23, "checkbox"),
+    column(24, "date"),
+    column(25, "location"),
+    column(26, "tags", { can_edit_values: false }),
+  ];
+  const TAGS = [
+    { id: 301, board_id: 1, label: "Princess Cruises", color: "#c4c4c4", position: 0 },
+    { id: 302, board_id: 1, label: "Autumn", color: "#579bfc", position: 1 },
+  ];
+  const STATE: FilterPrefillState = {
+    selected_person_ids: [],
+    person_column_ids: null,
+    quick_filter_selections: {},
+    advanced_filter_rows: [],
+    advanced_filter_groups: [],
+    advanced_filter_operator: "and",
+  };
+  const rule = (column_id: string, patch: { condition?: "is" | "equals" | "is_checked" | "contains"; value?: string; values?: string[] }) => ({
+    id: `r-${column_id}`,
+    column_id,
+    condition: patch.condition ?? "is",
+    value: patch.value ?? "",
+    values: patch.values ?? [],
+  });
+
+  test("\"Client is Princess Cruises\" on a Tags column tags the new item", () => {
+    const state = { ...STATE, advanced_filter_rows: [rule("20", { values: ["301"] })] };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7", TAGS)).toEqual({ "20": ["301"] });
+  });
+
+  test("a single Tags Quick pick tags the new item, several picks do not", () => {
+    expect(buildFilterPrefillValues({ ...STATE, quick_filter_selections: { "20": ["301"] } }, COLUMNS, "7", TAGS)).toEqual({ "20": ["301"] });
+    expect(buildFilterPrefillValues({ ...STATE, quick_filter_selections: { "20": ["301", "302"] } }, COLUMNS, "7", TAGS)).toEqual({});
+  });
+
+  test("a legacy Tags rule with the tag's name resolves to its id, ignoring case", () => {
+    const state = { ...STATE, advanced_filter_rows: [rule("20", { value: " princess cruises " })] };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7", TAGS)).toEqual({ "20": ["301"] });
+    expect(buildFilterPrefillValues(state, COLUMNS, "7", [])).toEqual({});
+  });
+
+  test("text Is, number equals, checked and an exact date fill their columns", () => {
+    const state = {
+      ...STATE,
+      advanced_filter_rows: [
+        rule("21", { value: "Princess Cruises" }),
+        rule("22", { condition: "equals", value: "3" }),
+        rule("23", { condition: "is_checked" }),
+        rule("24", { value: "2026-12-09" }),
+      ],
+    };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7", TAGS)).toEqual({ "21": "Princess Cruises", "22": 3, "23": true, "24": "2026-12-09" });
+  });
+
+  test("relative dates, Contains, structured columns and locked columns fill nothing", () => {
+    const state = {
+      ...STATE,
+      advanced_filter_rows: [
+        rule("21", { condition: "contains", value: "Princess" }),
+        rule("22", { condition: "equals", value: "abc" }),
+        rule("24", { value: "this_week" }),
+        rule("25", { value: "Miami" }),
+        rule("26", { values: ["301"] }),
+      ],
+    };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7", TAGS)).toEqual({});
+  });
+
+  test("Quick picks fill checkbox, number and exact date columns", () => {
+    const state = { ...STATE, quick_filter_selections: { "23": ["checked"], "22": ["5"], "24": ["2026-12-01"] } };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7", TAGS)).toEqual({ "23": true, "22": 5, "24": "2026-12-01" });
+    expect(buildFilterPrefillValues({ ...STATE, quick_filter_selections: { "23": ["unchecked"] } }, COLUMNS, "7", TAGS)).toEqual({});
   });
 });

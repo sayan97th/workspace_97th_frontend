@@ -122,14 +122,17 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
   const row_ref = useRef<HTMLDivElement>(null);
   const { is_text_entry_focused, shouldCancelDrag, lock_handlers } = useTextEntryDragLock(row_ref);
   const is_cell_menu_open = !!state.open_cell_menu_key?.startsWith(`${item.id}:`);
-  // The countdown pauses while the row is being worked on (renaming, typing in a cell, a picker or the row menu open), and while the pointer rests on a row about to be hidden.
-  const should_pause_hold = !!hold && (is_editing || is_text_entry_focused || is_cell_menu_open || is_row_menu_open || (hold.kind === "filter" && is_hovered));
+  // The countdown pauses while the row is being worked on (renaming, typing in a cell, a picker or the row menu open,
+  // the item open in the drawer), and while the pointer rests on a row about to be hidden.
+  const should_pause_hold =
+    !!hold && (is_editing || is_text_entry_focused || is_cell_menu_open || is_row_menu_open || is_active || (hold.kind === "filter" && is_hovered));
   const has_hold = !!hold;
+  const is_hold_pinned = !!hold?.entry.is_pinned;
   useEffect(() => {
-    if (!hold_controls || !has_hold) return;
+    if (!hold_controls || !has_hold || is_hold_pinned) return;
     if (should_pause_hold) hold_controls.pauseRow(item.id);
     else hold_controls.resumeRow(item.id);
-  }, [hold_controls, has_hold, should_pause_hold, item.id]);
+  }, [hold_controls, has_hold, is_hold_pinned, should_pause_hold, item.id]);
   // A freshly created row opens with its placeholder name selected (`select_all` on the editor), so typing replaces it.
   // Ctrl/Cmd+F "N of M" jump navigation — scrolls the newly active match's
   // row into view, mirroring a browser's own in-page find.
@@ -364,7 +367,7 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
                   <svg viewBox="0 0 16 16" width="13" height="13"><path d="M3 8 a5 5 0 0 1 8.5 -3.5 M13 4.6 V7.4 H10.2 M13 8 a5 5 0 0 1 -8.5 3.5 M3 11.4 V8.6 H5.8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </span>
               )}
-              {hold && <RowHoldBadge hold={hold} />}
+              {hold && <RowHoldBadge row_id={item.id} hold={hold} />}
               {pending_move && <PendingMoveBadge move={pending_move} />}
               {has_subs && (
                 <button type="button" onClick={() => actions.toggleItemOpen(item.id)} className="flex-none rounded-[4px] bg-boardtree-border-soft px-1.5 text-board-caption text-boardtree-text">

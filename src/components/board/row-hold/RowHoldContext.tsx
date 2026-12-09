@@ -13,6 +13,8 @@ export type RowHoldContextValue = {
   badges: Record<string, RowHoldBadgeState>;
   pauseRow: (row_id: string) => void;
   resumeRow: (row_id: string) => void;
+  pinRow: (row_id: string) => void;
+  unpinRow: (row_id: string) => void;
 };
 
 const RowHoldContext = createContext<RowHoldContextValue | null>(null);
@@ -24,7 +26,7 @@ export function useRowHoldBadge(row_id: string): RowHoldBadgeState | null {
   return useContext(RowHoldContext)?.badges[row_id] ?? null;
 }
 
-/** Pause and resume for the rows' own holds. Null outside a board that holds rows. */
-export function useRowHoldControls(): Pick<RowHoldContextValue, "pauseRow" | "resumeRow"> | null {
+/** Pause, resume, keep and release for the rows' own holds. Null outside a board that holds rows. */
+export function useRowHoldControls(): Omit<RowHoldContextValue, "badges"> | null {
   return useContext(RowHoldContext);
 }
