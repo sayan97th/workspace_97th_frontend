@@ -5,6 +5,7 @@ import type { BoardColumnKind } from "../columnTypes";
 import { COLUMN_CENTER_KINDS, formatColumnCenterValue } from "../table/columnValueFormats";
 import type { BoardCellFile } from "@/types/board-content";
 import StatusPill from "../StatusPill";
+import { OPTION_LABEL_INK } from "../table/colorUtils";
 import ProductTag, { OverflowBadge } from "../ProductTag";
 import PersonAvatarStack from "../PersonAvatarStack";
 import PersonAvatar from "../PersonAvatar";
@@ -565,7 +566,7 @@ const StatusCell: React.FC<{
     <>
       <div className="h-full w-full cursor-pointer" onClick={popover.open}>
         {option ? (
-          <StatusPill label={option.label} bg={option.color} color="#ffffff" variant={pill_style} />
+          <StatusPill label={option.label} bg={option.color} color={OPTION_LABEL_INK} variant={pill_style} />
         ) : (
           <div
             className={`flex h-full w-full cursor-pointer items-center justify-center text-[12.5px] text-transparent hover:bg-boardtree-hover ${

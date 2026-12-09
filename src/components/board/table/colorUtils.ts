@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
-import { pillInkOn } from "@/lib/color-palette";
 import type { StatusDef } from "./types";
+
+/** Text on a Status cell and on every Label, Dropdown and Tags pill: white, like monday.com labels. */
+export const OPTION_LABEL_INK = "#ffffff";
 
 /** Fill for an option that has no color of its own, Tonk's slate gray. */
 export const DEFAULT_OPTION_COLOR = "#7e8889";
@@ -16,11 +18,11 @@ function normalizeOptionColor(color: string | null | undefined): string {
 /**
  * CSS variables for a Label or Dropdown pill painted in the option's exact color, like monday.com labels.
  * `--option-pill-color` is the fill as chosen (a brand color stays that color) and `--option-pill-ink` is
- * white on mid and dark fills, a deep shade of the same hue on light ones (`pillInkOn`).
+ * {@link OPTION_LABEL_INK}, the same white the Status column uses, so pills and Status cells read alike.
  */
 export function optionPillVars(color: string | null | undefined): CSSProperties {
   const fill = normalizeOptionColor(color);
-  return { "--option-pill-color": fill, "--option-pill-ink": pillInkOn(fill) } as CSSProperties;
+  return { "--option-pill-color": fill, "--option-pill-ink": OPTION_LABEL_INK } as CSSProperties;
 }
 
 /**

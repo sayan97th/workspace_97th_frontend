@@ -17,7 +17,7 @@
  * The pill, shared by the table cell and the picker rows. It is filled with the
  * label's exact color, like monday.com, so a brand color reads as that brand
  * color. `optionPillVars` (colorUtils.ts) sets `--option-pill-color` and picks a
- * white or near black `--option-pill-ink` with the better contrast.
+ * white `--option-pill-ink`, the same text color as a Status cell.
  */
 .label-pill {
   display: inline-flex;

@@ -13,7 +13,7 @@
  * palette, which is why it carries its own tokens. A chip is filled with its
  * label's exact color, so a brand color stays that brand color:
  * `optionPillVars` (colorUtils.ts) sets `--option-pill-color` and a readable
- * white or near black `--option-pill-ink`.
+ * white `--option-pill-ink`, the same text color as a Status cell.
  */
 
 .dropdown-picker {
