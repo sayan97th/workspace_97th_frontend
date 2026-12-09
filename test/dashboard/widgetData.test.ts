@@ -471,3 +471,61 @@ describe("chart widget: Subitems of X-axis", () => {
     expect(level.boards[0].columns.map((column) => column.label)).toEqual(["Stage", "Hours"]);
   });
 });
+
+describe("chart widget: big boards", () => {
+  const STATUS_KEYS = ["a", "b", ""];
+
+  /** A board of `count` items, a status and a price each, some without a status. */
+  const bigData = (count: number): DashboardWidgetData => ({
+    boards: [
+      board(
+        9,
+        "Big board",
+        Array.from({ length: count }, (_, index) =>
+          item(index + 1, `Item ${index}`, { ...(STATUS_KEYS[index % 3] ? { "10": STATUS_KEYS[index % 3] } : {}), "20": index % 10, "30": [String(index % 4)] })
+        )
+      ),
+    ],
+    people: [],
+    is_truncated: false,
+    max_items: 50000,
+  });
+
+  test("30,000 items add up to the right numbers, quickly", () => {
+    const big = bigData(30000);
+    const started = performance.now();
+    const chart = buildChart(big, { y_columns: [{ column: "__count__", aggregate: "count" }, { column: "number:price", aggregate: "sum" }] }, no_filter);
+    const elapsed = performance.now() - started;
+
+    expect(chart.categories.map((category) => category.label)).toEqual(["Done", "Working on it"]);
+    expect(chart.series[0].data).toEqual([10000, 10000]);
+    // Prices 0..9 repeat every 10 items, status every 3: each status holds every price 1,000 times.
+    expect(chart.series[1].data).toEqual([45000, 45000]);
+    expect(chart.item_count).toBe(20000);
+    // Generous bound, a slow CI machine included. The engine used to scan options per item.
+    expect(elapsed).toBeLessThan(1500);
+  });
+
+  test("equal payload, settings and filter give the same result object, a change recomputes", () => {
+    const big = bigData(3000);
+    const first = buildChart(big, { x_axis: "people:owner" }, no_filter);
+    // Identity checks as booleans: `toBe` deep compares on a mismatch, slow on results this big.
+    expect(buildChart(big, { x_axis: "people:owner" }, { ...no_filter }) === first).toBe(true);
+    expect(buildFunnel(big, {}, no_filter) === buildFunnel(big, {}, no_filter)).toBe(true);
+
+    const searched = buildChart(big, { x_axis: "people:owner" }, { ...no_filter, search_query: "item 1" });
+    expect(searched === first).toBe(false);
+    expect(searched.item_count).toBeLessThan(first.item_count);
+
+    // A refreshed payload is new data: nothing is reused from the old one.
+    expect(buildChart(bigData(3000), { x_axis: "people:owner" }, no_filter) === first).toBe(false);
+  });
+
+  test("filtering reuses the board's items, it never copies them", () => {
+    const big = bigData(100);
+    const all = filteredItems(big.boards, no_filter);
+    const searched = filteredItems(big.boards, { ...no_filter, search_query: "item 9" });
+    expect(searched.every((entry) => all.includes(entry))).toBe(true);
+    expect(searched[0].board === big.boards[0]).toBe(true);
+  });
+});

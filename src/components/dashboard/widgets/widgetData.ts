@@ -11,6 +11,7 @@ import type {
   DashboardDataColumn,
   DashboardDataFile,
   DashboardDataItem,
+  DashboardDataOption,
   DashboardDataPerson,
   DashboardDateBucket,
   DashboardFunnelColorMode,
@@ -23,6 +24,11 @@ import { boardFilterModel, boardFilterMatcher } from "../filter/dashboardFilter"
  * Turns the connected boards' data (`GET /api/dashboards/{id}/widget-data`) into what each
  * widget draws. Everything runs on the device, so a widget redraws at once when its settings
  * or the dashboard filter change.
+ *
+ * Built for big boards (30,000+ items): every lookup an item makes is a map read (options,
+ * wrapped items are indexed once per payload), and `buildChart`/`buildFunnel` results are
+ * memoized per payload, settings and filter, so the widget card, its full screen view and the
+ * settings panel share one computation instead of each running their own.
  *
  * Columns are merged across boards by type and name, like monday.com does on a multi board
  * widget: a "Status" status column on two boards is one "Status" dimension, and their labels
@@ -57,12 +63,43 @@ export const SUBITEM_PREFIX = "subitem:";
 /** True when the chart's X-axis is a subitem column: the chart then counts subitems. */
 export const isSubitemAxis = (x_axis: string | null | undefined): boolean => typeof x_axis === "string" && x_axis.startsWith(SUBITEM_PREFIX);
 
-/** A board as its subitems see it: the subitem columns and the subitems in place of the items. */
-export const subitemBoard = (board: DashboardDataBoard): DashboardDataBoard => ({
-  ...board,
-  columns: board.subitem_columns ?? [],
-  items: board.subitems ?? [],
-});
+const subitem_board_cache = new WeakMap<DashboardDataBoard, DashboardDataBoard>();
+
+/**
+ * A board as its subitems see it: the subitem columns and the subitems in place of the items.
+ * The same object every time for one board, so the caches below keep working on it.
+ */
+export const subitemBoard = (board: DashboardDataBoard): DashboardDataBoard => {
+  const cached = subitem_board_cache.get(board);
+  if (cached) return cached;
+  const level: DashboardDataBoard = { ...board, columns: board.subitem_columns ?? [], items: board.subitems ?? [] };
+  subitem_board_cache.set(board, level);
+  return level;
+};
+
+// ── Indexes (built once per payload) ─────────────────────────────────────────
+
+const widget_items_cache = new WeakMap<DashboardDataBoard, WidgetItem[]>();
+
+/** A board's items, each tied to its board. Built once per board: filtering never copies 30,000 items again. */
+export const widgetItemsOf = (board: DashboardDataBoard): WidgetItem[] => {
+  const cached = widget_items_cache.get(board);
+  if (cached) return cached;
+  const items = board.items.map((item) => ({ ...item, board }));
+  widget_items_cache.set(board, items);
+  return items;
+};
+
+const option_index_cache = new WeakMap<DashboardDataBoard, Map<string, Map<string, DashboardDataOption>>>();
+
+/** Column id to option id to option, for one board. */
+const optionIndex = (board: DashboardDataBoard): Map<string, Map<string, DashboardDataOption>> => {
+  const cached = option_index_cache.get(board);
+  if (cached) return cached;
+  const index = new Map(board.columns.map((column) => [column.id, new Map(column.options.map((option) => [option.id, option]))]));
+  option_index_cache.set(board, index);
+  return index;
+};
 
 /**
  * The level a chart reads. Filters and "Groups" always run on the items; with a subitem X-axis
@@ -80,7 +117,7 @@ export const chartLevel = (
 const subitemsOf = (items: WidgetItem[], level_boards: DashboardDataBoard[]): WidgetItem[] => {
   const parent_ids = new Set(items.map((item) => `${item.board.id}:${item.id}`));
   return level_boards.flatMap((board) =>
-    (board.subitems ?? []).filter((subitem) => parent_ids.has(`${board.id}:${subitem.parent_id}`)).map((subitem) => ({ ...subitem, board }))
+    widgetItemsOf(board).filter((subitem) => "parent_id" in subitem && parent_ids.has(`${board.id}:${subitem.parent_id}`))
   );
 };
 
@@ -154,14 +191,16 @@ export const itemValue = (item: WidgetItem, column: MergedColumn | null): unknow
 };
 
 /** Items of `board` that pass the "Type to filter" text and the People filter, the rest of the dashboard filter aside. */
-export const searchedItems = (board: DashboardDataBoard, filter: Pick<WidgetFilter, "search_query" | "person_ids">): DashboardDataItem[] => {
+export const searchedItems = (board: DashboardDataBoard, filter: Pick<WidgetFilter, "search_query" | "person_ids">): WidgetItem[] => {
   const query = filter.search_query.trim().toLowerCase();
   const person_ids = filter.person_ids;
-  if (!query && person_ids.length === 0) return board.items;
+  const items = widgetItemsOf(board);
+  if (!query && person_ids.length === 0) return items;
   const people_column_ids = board.columns.filter((column) => column.type === "people").map((column) => column.id);
   const text_column_ids = board.columns.filter((column) => column.type === "text").map((column) => column.id);
 
-  return board.items.filter((item) => {
+  const picked_people = new Set(person_ids.map(String));
+  return items.filter((item) => {
     if (query) {
       const in_name = item.name.toLowerCase().includes(query);
       const in_text = text_column_ids.some((id) => String(item.values[id] ?? "").toLowerCase().includes(query));
@@ -169,7 +208,7 @@ export const searchedItems = (board: DashboardDataBoard, filter: Pick<WidgetFilt
     }
     if (person_ids.length > 0) {
       const assigned = people_column_ids.flatMap((id) => (Array.isArray(item.values[id]) ? (item.values[id] as string[]) : []));
-      if (!assigned.some((id) => person_ids.includes(String(id)))) return false;
+      if (!assigned.some((id) => picked_people.has(String(id)))) return false;
     }
     return true;
   });
@@ -185,7 +224,7 @@ export const filteredItems = (boards: DashboardDataBoard[], filter: WidgetFilter
   return boards.flatMap((board) => {
     const matcher = boardFilterMatcher(boardFilterModel(board, people), filter.board_filters[String(board.id)], context);
     const items = searchedItems(board, filter);
-    return (matcher ? items.filter(matcher) : items).map((item) => ({ ...item, board }));
+    return matcher ? items.filter(matcher) : items;
   });
 };
 
@@ -277,10 +316,10 @@ const dimensionKeys = (item: WidgetItem, dimension: string, column: MergedColumn
   }
 };
 
-const optionOf = (item: WidgetItem, column: MergedColumn, option_id: string) => {
+const optionOf = (item: WidgetItem, column: MergedColumn, option_id: string): DashboardDataOption | null => {
   const column_id = column.ids_by_board.get(item.board.id);
-  const board_column = item.board.columns.find((entry) => entry.id === column_id);
-  return board_column?.options.find((option) => option.id === option_id) ?? null;
+  if (column_id === undefined) return null;
+  return optionIndex(item.board).get(column_id)?.get(option_id) ?? null;
 };
 
 /** Label and color of a bucket key, with options merged by label across boards. */
@@ -616,7 +655,7 @@ type ChartCell = { count: number; values: Map<string, number[]> };
  * each series adds up its own column. An empty number never counts as a value: it neither
  * adds a zero to an average nor drops the item from the other series.
  */
-export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): ChartResult => {
+const computeChart = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): ChartResult => {
   const item_boards = widgetBoards(data, settings);
   const level = chartLevel(item_boards, settings);
   const boards = level.boards;
@@ -640,6 +679,7 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
   const cells = new Map<string, Map<string, ChartCell>>();
   const x_keys: string[] = [];
   const split_keys: string[] = [];
+  const split_key_set = new Set<string>();
   const charted: WidgetItem[] = [];
   const placements: ChartPlacement[] = [];
 
@@ -661,7 +701,10 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
       }
       const row = cells.get(key)!;
       if (!row.has(split_key)) row.set(split_key, { count: 0, values: new Map() });
-      if (!split_keys.includes(split_key)) split_keys.push(split_key);
+      if (!split_key_set.has(split_key)) {
+        split_key_set.add(split_key);
+        split_keys.push(split_key);
+      }
       const cell = row.get(split_key)!;
       cell.count += 1;
       measures.forEach((measure, index) => {
@@ -842,7 +885,7 @@ const funnelColor = (mode: DashboardFunnelColorMode, status_color: string, is_la
  * out of the stages included), so the bars only go down and each step shows how many made it
  * through. The Y axis counts items or adds up a numbers column with Sum, Average or Median.
  */
-export const buildFunnel = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): FunnelResult => {
+const computeFunnel = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): FunnelResult => {
   const boards = widgetBoards(data, settings);
   const context: DimensionContext = { boards, people_by_id: new Map(), date_bucket: "month" };
   const column = funnelColumn(boards, settings);
@@ -890,6 +933,48 @@ export const buildFunnel = (data: DashboardWidgetData, settings: DashboardWidget
   const last = stages[stages.length - 1]?.value ?? 0;
   return { ...empty, stages, labels, conversion: first > 0 ? round((last / first) * 100) : 0, item_count: placed.length, items: placed.map((entry) => entry.item), stage_items };
 };
+
+// ── Memoized results ─────────────────────────────────────────────────────────
+
+/** Results kept per payload. A new payload (a refresh with changes) starts empty, the old one is garbage collected. */
+const MAX_CACHED_RESULTS = 32;
+const result_cache = new WeakMap<DashboardWidgetData, Map<string, unknown>>();
+
+/**
+ * One computation per payload, settings and filter: the same chart drawn on the card, in full
+ * screen and in the settings preview is added up once. Today's date is part of the key, as
+ * date filters ("This week") and "Me" depend on it. Results are shared, callers never mutate them.
+ */
+const memoized = <T>(kind: string, data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter, compute: () => T): T => {
+  let results = result_cache.get(data);
+  if (!results) {
+    results = new Map();
+    result_cache.set(data, results);
+  }
+  const key = `${kind}|${getTodayIso()}|${JSON.stringify(settings)}|${JSON.stringify(filter)}`;
+  if (results.has(key)) {
+    // Most recently used last, so the oldest one is the first to go.
+    const hit = results.get(key) as T;
+    results.delete(key);
+    results.set(key, hit);
+    return hit;
+  }
+  const value = compute();
+  results.set(key, value);
+  if (results.size > MAX_CACHED_RESULTS) {
+    const oldest = results.keys().next().value;
+    if (oldest !== undefined) results.delete(oldest);
+  }
+  return value;
+};
+
+/** See {@link computeChart}. Memoized: equal payload, settings and filter give the same result object. */
+export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): ChartResult =>
+  memoized("chart", data, settings, filter, () => computeChart(data, settings, filter));
+
+/** See {@link computeFunnel}. Memoized like {@link buildChart}. */
+export const buildFunnel = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): FunnelResult =>
+  memoized("funnel", data, settings, filter, () => computeFunnel(data, settings, filter));
 
 // ── Numbers ──────────────────────────────────────────────────────────────────
 

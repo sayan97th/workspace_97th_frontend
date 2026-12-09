@@ -168,7 +168,8 @@ describe("DashboardPageView: loading", () => {
     expect(screen.getByRole("button", { name: /3 connected boards/ })).toBeEnabled();
     expect(dashboard_service.getBoards).toHaveBeenCalledWith(7);
     expect(dashboard_service.getWidgets).toHaveBeenCalledWith({ kind: "dashboard", dashboard_id: 7 });
-    await waitFor(() => expect(dashboard_service.getWidgetData).toHaveBeenCalledWith({ kind: "dashboard", dashboard_id: 7 }));
+    // A first load sends no version: the whole payload comes back.
+    await waitFor(() => expect(dashboard_service.getWidgetData).toHaveBeenCalledWith({ kind: "dashboard", dashboard_id: 7 }, null, expect.any(AbortSignal)));
   });
 
   test("the Table widget stacks every connected board, a private one stays locked", async () => {

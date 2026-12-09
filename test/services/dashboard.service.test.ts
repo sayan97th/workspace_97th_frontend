@@ -110,10 +110,15 @@ describe("widget requests", () => {
     expect(last()).toMatchObject({ method: "PUT", body: { layouts: [{ id: 5, x: 6, y: 0, w: 6, h: 4 }] } });
     expect(last().url).toMatch(new RegExp(`${escaped_root}/widgets/layout$`));
 
-    response_body = { boards: [], people: [], is_truncated: false, max_items: 5000 };
+    response_body = { boards: [], people: [], is_truncated: false, max_items: 50000, version: "v1" };
     await dashboardService.getWidgetData(scope);
     expect(last()).toMatchObject({ method: "GET" });
     expect(last().url).toMatch(new RegExp(`${escaped_root}/widget-data$`));
+
+    // A refresh sends the version it holds, the API may answer "not modified".
+    response_body = { not_modified: true, version: "v1" };
+    await expect(dashboardService.getWidgetData(scope, "v1")).resolves.toEqual({ not_modified: true, version: "v1" });
+    expect(last().url).toMatch(new RegExp(`${escaped_root}/widget-data\\?version=v1$`));
   });
 
   test("a dashboard lists its widgets at /widgets, a board tab at the tab root", async () => {

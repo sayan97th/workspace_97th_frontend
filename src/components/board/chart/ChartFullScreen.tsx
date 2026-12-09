@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileImage, FileSpreadsheet, FileType2, MoreHorizontal, PanelBottom, Printer, RotateCw, Settings, X } from "lucide-react";
 import ActionMenu from "@/components/ui/dropdown/ActionMenu";
@@ -129,14 +129,18 @@ const ChartFullScreen: React.FC<ChartFullScreenProps> = ({ widget, is_settings_o
 
   const boards = useMemo(() => (data ? widgetBoards(data, settings) : []), [data, settings]);
 
+  // Added up after the keystroke renders, like the chart itself: the results are memoized per
+  // filter, so this and the chart above share one computation.
+  const summary_filter = useDeferredValue(screen_filter);
+
   // The same numbers the chart draws, for the board table under it and the exports.
   const summary = useMemo<{ table: ChartTable; legend: ChartLegendEntry[]; chart: ChartResult | null; funnel: FunnelResult | null } | null>(() => {
     if (!data) return null;
     if (is_funnel) {
-      const funnel = buildFunnel(data, settings, screen_filter);
+      const funnel = buildFunnel(data, settings, summary_filter);
       return { table: funnelTable(funnel), legend: [], chart: null, funnel };
     }
-    const result = buildChart(data, settings, screen_filter);
+    const result = buildChart(data, settings, summary_filter);
     const is_pie = chartShape(settings.chart_type).family === "pie";
     const legend = is_pie
       ? result.categories.map((category) => ({ label: category.label, color: category.color }))
@@ -144,7 +148,7 @@ const ChartFullScreen: React.FC<ChartFullScreenProps> = ({ widget, is_settings_o
         ? result.series.map((entry) => ({ label: entry.name, color: entry.color }))
         : [];
     return { table: chartTable(result), legend, chart: result, funnel: null };
-  }, [data, settings, screen_filter, is_funnel]);
+  }, [data, settings, summary_filter, is_funnel]);
 
   // A picked segment that a filter or a settings change took off the chart lets go by itself.
   const active_selection = useMemo(() => {

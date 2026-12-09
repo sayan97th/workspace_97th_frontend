@@ -286,7 +286,17 @@ export type DashboardWidgetData = {
   people: DashboardDataPerson[];
   is_truncated: boolean;
   max_items: number;
+  /** Fingerprint of the payload. Sent back on a refresh, the API answers "not modified" while it still matches. */
+  version?: string;
 };
+
+/** What a refresh that sent the current `version` gets back when nothing changed. */
+export type DashboardWidgetDataNotModified = { not_modified: true; version: string };
+
+export type DashboardWidgetDataResponse = DashboardWidgetData | DashboardWidgetDataNotModified;
+
+export const isWidgetDataNotModified = (response: DashboardWidgetDataResponse): response is DashboardWidgetDataNotModified =>
+  "not_modified" in response && response.not_modified === true;
 
 // ── Permissions ("Invite team members & guests") ─────────────────────────────
 

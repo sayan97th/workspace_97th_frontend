@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useRef } from "react";
 import type { ApexOptions } from "apexcharts";
 import BoardChart from "@/components/board/chart/BoardChart";
 import FunnelChart from "@/components/board/chart/FunnelChart";
@@ -12,10 +12,22 @@ import { buildChart, buildFunnel, chartBenchmarks, chartShape, formatCompact, sa
 import { WidgetEmpty, useDataWidgetGate } from "./WidgetState";
 import type { WidgetBodyProps } from "./types";
 
+/** A chart redraws from scratch at a new size: while a widget is being resized it waits for the drag to settle. */
+const CHART_RESIZE_DELAY_MS = 120;
+
 /** Default color of a benchmark line, monday's red. */
 const BENCHMARK_COLOR = "#e2445c";
 
 type ApexType = "bar" | "line" | "area" | "pie" | "donut" | "bubble";
+
+/**
+ * Past this many drawn points (categories times series) a chart skips its entry animation and
+ * per point labels: on a big board they cost more than they show, and the chart appears at once.
+ */
+const LARGE_CHART_POINTS = 150;
+
+/** Past this many categories the bars get no rounded corners and markers shrink, cheaper SVG paths. */
+const DENSE_CATEGORIES = 120;
 
 /** What a click hit, as ApexCharts reports it. */
 type ApexPoint = { seriesIndex: number; dataPointIndex: number };
@@ -44,10 +56,13 @@ const pointSelection = (result: ChartResult, point: ApexPoint, family: string, b
  */
 const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget, chart_selection = null, onChartSelect }) => {
   const gate = useDataWidgetGate("chart");
-  const { data, filter } = useDashboardWidgetContext();
+  const { data: live_data, filter: live_filter } = useDashboardWidgetContext();
+  // A big board takes a moment to add up: typing in a filter stays instant, the chart follows.
+  const data = useDeferredValue(live_data);
+  const filter = useDeferredValue(live_filter);
   const { resolved_theme } = useTheme();
   const is_dark = resolved_theme === "dark";
-  const { attach, ...size } = useElementSize<HTMLDivElement>();
+  const { attach, ...size } = useElementSize<HTMLDivElement>(CHART_RESIZE_DELAY_MS);
   const settings = widget.settings;
   const chart_type = settings.chart_type ?? "bar";
   const shape = chartShape(chart_type);
@@ -73,6 +88,9 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget, chart_selection = 
     if (!result) return null;
     const labels = result.categories.map((category) => category.label);
     const is_single = result.series.length <= 1;
+    const point_count = labels.length * Math.max(result.series.length, 1);
+    const is_large = point_count > LARGE_CHART_POINTS;
+    const is_dense = labels.length > DENSE_CATEGORIES;
     const is_bar = shape.family === "bar";
     const is_stacked = shape.stack !== "none";
     const is_percent = shape.stack === "percent";
@@ -191,7 +209,7 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget, chart_selection = 
         fontFamily: "inherit",
         foreColor: CHART_COLORS.axis_text,
         background: "transparent",
-        animations: { speed: 250 },
+        animations: is_large ? { enabled: false } : { speed: 250 },
         parentHeightOffset: 0,
         events,
       },
@@ -219,7 +237,8 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget, chart_selection = 
         itemMargin: { horizontal: 8, vertical: 2 },
       },
       dataLabels: {
-        enabled: show_labels && !is_bubble,
+        // Pie slices keep their labels: a pie never has more slices than it can name.
+        enabled: show_labels && !is_bubble && (is_pie || !is_large),
         formatter: (value: string | number | number[]) => (typeof value !== "number" ? "" : is_pie || is_percent ? `${Math.round(value)}%` : formatCompact(value)),
         offsetY: is_bar && !is_stacked && !shape.is_horizontal ? -18 : 0,
         offsetX: is_bar && !is_stacked && shape.is_horizontal ? 22 : 0,
@@ -248,7 +267,7 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget, chart_selection = 
           horizontal: shape.is_horizontal,
           columnWidth: result.is_multi_measure && !is_stacked ? (labels.length > 6 ? "80%" : "62%") : labels.length > 8 ? "70%" : "48%",
           barHeight: labels.length > 8 ? "70%" : "52%",
-          borderRadius: CHART_BAR_RADIUS,
+          borderRadius: is_dense ? 0 : CHART_BAR_RADIUS,
           borderRadiusApplication: "end",
           borderRadiusWhenStacked: "last",
           distributed: by_category && is_bar,
@@ -260,7 +279,7 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget, chart_selection = 
       markers:
         shape.family === "line" || shape.family === "area"
           ? {
-              size: shape.family === "line" ? 4 : 3,
+              size: is_dense ? 0 : shape.family === "line" ? 4 : 3,
               strokeWidth: 2,
               hover: { size: shape.family === "line" ? 6 : 5 },
               // The picked point grows on every series it covers.
@@ -331,8 +350,10 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget, chart_selection = 
 /** Funnel chart: status labels as stages, each counting the items that reached it, see `buildFunnel`. */
 const FunnelWidget: React.FC<WidgetBodyProps> = ({ widget, chart_selection = null, onChartSelect }) => {
   const gate = useDataWidgetGate("chart");
-  const { data, filter } = useDashboardWidgetContext();
-  const { attach, ...size } = useElementSize<HTMLDivElement>();
+  const { data: live_data, filter: live_filter } = useDashboardWidgetContext();
+  const data = useDeferredValue(live_data);
+  const filter = useDeferredValue(live_filter);
+  const { attach, ...size } = useElementSize<HTMLDivElement>(CHART_RESIZE_DELAY_MS);
   const result = useMemo(() => (data ? buildFunnel(data, widget.settings, filter) : null), [data, widget.settings, filter]);
 
   if (gate) return gate;

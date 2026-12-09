@@ -3707,7 +3707,9 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // A chart segment narrows the embedded tables to its items: the tables holding them load at
   // once (no scrolling needed), every other row and table hides.
   const embed_scope = embed?.scope ?? null;
-  const scope_item_key = embed_scope?.item_ids ? embed_scope.item_ids.join(",") : null;
+  // A chart on a big board can scope 30,000 ids: joined once per scope, not on every render.
+  const scope_item_list = embed_scope?.item_ids ?? null;
+  const scope_item_key = useMemo(() => (scope_item_list ? scope_item_list.join(",") : null), [scope_item_list]);
   const scope_group_key = embed_scope ? embed_scope.group_ids.join(",") : "";
   const scope_item_ids = useMemo(() => (scope_item_key === null ? null : new Set(scope_item_key.split(",").filter(Boolean).map(Number))), [scope_item_key]);
   const scope_group_ids = useMemo(() => new Set(scope_group_key.split(",").filter(Boolean).map(Number)), [scope_group_key]);

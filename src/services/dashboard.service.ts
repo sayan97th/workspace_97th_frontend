@@ -8,7 +8,7 @@ import type {
   DashboardScope,
   DashboardSettings,
   DashboardWidget,
-  DashboardWidgetData,
+  DashboardWidgetDataResponse,
   DashboardWidgetKind,
   DashboardWidgetLayout,
   DashboardWidgetSettings,
@@ -106,8 +106,14 @@ export const dashboardService = {
   },
 
   /** GET {scope}/widget-data, the boards' data every widget reads. */
-  async getWidgetData(scope: DashboardScope): Promise<DashboardWidgetData> {
-    return apiClient.get<DashboardWidgetData>(`${scopeBase(scope)}/widget-data`);
+  /**
+   * The boards' data every widget reads. With `known_version` (the `version` of the data the
+   * page already holds) the API answers `{not_modified: true}` while nothing changed. `signal`
+   * cancels a request a newer one replaced.
+   */
+  async getWidgetData(scope: DashboardScope, known_version: string | null = null, signal?: AbortSignal): Promise<DashboardWidgetDataResponse> {
+    const query = known_version ? `?version=${encodeURIComponent(known_version)}` : "";
+    return apiClient.get<DashboardWidgetDataResponse>(`${scopeBase(scope)}/widget-data${query}`, { signal });
   },
 
   /** PUT /api/boards/{id}/views/{view_id}/dashboard/settings, a board Dashboard tab's filter for everyone. */
