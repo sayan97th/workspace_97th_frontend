@@ -246,6 +246,20 @@ export type DashboardBoardEmbed = {
   header: React.ReactNode;
   /** How many items match the dashboard filter once it is applied, null while no filter is active. */
   onMatchCountChange?: (board_id: number, count: number | null) => void;
+  /** Narrows the tables to some items, e.g. the chart segment clicked in a Chart full screen. */
+  scope?: DashboardBoardScope | null;
+};
+
+/**
+ * The items a chart points at on one board: only those rows show, in the tables that hold
+ * them, with only `visible_column_ids` (the item column always stays) when given.
+ */
+export type DashboardBoardScope = {
+  /** Null keeps every row (only the columns are narrowed). */
+  item_ids: number[] | null;
+  /** The tables holding `item_ids`, loaded right away so their rows show without scrolling. */
+  group_ids: number[];
+  visible_column_ids: string[] | null;
 };
 
 export type TableBoardViewProps = WorkspaceViewProps & {
@@ -3690,6 +3704,33 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   const [is_doc_header_collapsed, setIsDocHeaderCollapsed] = useState(false);
   const filtered_rows = useMemo(() => toolbar.groups.flatMap((g) => g.rows), [toolbar.groups]);
 
+  // A chart segment narrows the embedded tables to its items: the tables holding them load at
+  // once (no scrolling needed), every other row and table hides.
+  const embed_scope = embed?.scope ?? null;
+  const scope_item_key = embed_scope?.item_ids ? embed_scope.item_ids.join(",") : null;
+  const scope_group_key = embed_scope ? embed_scope.group_ids.join(",") : "";
+  const scope_item_ids = useMemo(() => (scope_item_key === null ? null : new Set(scope_item_key.split(",").filter(Boolean).map(Number))), [scope_item_key]);
+  const scope_group_ids = useMemo(() => new Set(scope_group_key.split(",").filter(Boolean).map(Number)), [scope_group_key]);
+  const scope_visible_column_ids = embed_scope?.visible_column_ids ?? null;
+  const scope_visible_column_key = scope_visible_column_ids ? scope_visible_column_ids.join(",") : null;
+  useEffect(() => {
+    if (!scope_group_key) return;
+    const missing_ids = scope_group_key
+      .split(",")
+      .map(Number)
+      .filter((id) => groups.some((group) => group.id === id) && !loaded_group_ids.has(id) && !loading_group_ids_ref.current.has(id));
+    if (missing_ids.length === 0) return;
+    missing_ids.forEach((id) => loading_group_ids_ref.current.add(id));
+    boardContentService
+      .getItems(board_id, view_tabs.active_view_id, undefined, missing_ids)
+      .then((fetched) => {
+        mergeFetchedItems(fetched);
+        markGroupsComplete(missing_ids);
+      })
+      .catch(() => {})
+      .finally(() => missing_ids.forEach((id) => loading_group_ids_ref.current.delete(id)));
+  }, [scope_group_key, groups, loaded_group_ids, board_id, view_tabs.active_view_id, mergeFetchedItems, markGroupsComplete]);
+
   // On a dashboard, tells it how many of this board's items match its filter, once every
   // matching row has arrived (tables load lazily, so an early count would read as "no matches").
   const onEmbedMatchCountChange = embed?.onMatchCountChange;
@@ -3814,7 +3855,8 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       attachDependencyDateColumns(attachFormulaSources(item_columns.map(toTableColumnDef).filter((c): c is TableColumnDef => c !== null), item_column_label)),
       set_up_button_ids
     );
-    const visible = all.filter((c) => !toolbar.hidden_column_ids.includes(c.id));
+    const scope_visible = scope_visible_column_key === null ? null : new Set(scope_visible_column_key.split(","));
+    const visible = all.filter((c) => !toolbar.hidden_column_ids.includes(c.id) && (!scope_visible || scope_visible.has(c.id)));
     const pinned = visible.filter((c) => toolbar.pinned_column_ids.includes(c.id));
     const rest = visible.filter((c) => !toolbar.pinned_column_ids.includes(c.id));
     // `pinned.length` (not `toolbar.pinned_column_ids.length`) is the real
@@ -3824,7 +3866,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     // set — the first column of `rest` — since every row/header downstream
     // just slices the leading `pinned_column_count` columns off this array.
     return { table_base_columns: [...pinned, ...rest], table_pinned_count: pinned.length };
-  }, [item_columns, item_column_label, toolbar.hidden_column_ids, toolbar.pinned_column_ids, set_up_button_key]);
+  }, [item_columns, item_column_label, toolbar.hidden_column_ids, toolbar.pinned_column_ids, set_up_button_key, scope_visible_column_key]);
   // Subitem columns hidden from the Hide panel's "Subitem columns" section, independent of the item columns.
   const table_sub_base_columns = useMemo(
     () =>
@@ -3863,9 +3905,16 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
 
   // On a dashboard with its filter applied, only the tables that hold a match stay, like monday.com.
   const hide_empty_embed_groups = is_embed_filter_active && is_embed_filter_settled;
+  /** A chart segment's scope: its rows only, in the tables that hold them (still loading ones wait with a skeleton). */
+  const scopedGroups = <TGroup extends { id: string; rows: BoardItemDto[] }>(source: TGroup[]): TGroup[] => {
+    if (scope_item_ids === null) return source;
+    return source
+      .map((g) => ({ ...g, rows: g.rows.filter((row) => scope_item_ids.has(row.id)) }))
+      .filter((g) => g.rows.length > 0 || (scope_group_ids.has(Number(g.id)) && !loaded_group_ids.has(Number(g.id)) && !is_all_items_loaded));
+  };
   const table_groups: BoardTableGroup[] = useMemo(
     () =>
-      (hide_empty_embed_groups ? toolbar.groups.filter((g) => g.rows.length > 0) : toolbar.groups).map((g) => {
+      scopedGroups(hide_empty_embed_groups ? toolbar.groups.filter((g) => g.rows.length > 0) : toolbar.groups).map((g) => {
         const group_id = Number(g.id);
         // `is_all_items_loaded` covers both the eager (non-`"table"` view,
         // or a filter/sort/group-by fallback) case and a "group by column"
@@ -3877,7 +3926,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         // should render as empty, not sit behind a perpetual skeleton
         // waiting for a real lazy-load that a search never triggers.
         const is_narrowed = toolbar.search_query.trim() !== "" || is_server_filter_loaded;
-        const is_complete = is_all_items_loaded || loaded_group_ids.has(group_id);
+        const is_complete = is_all_items_loaded || loaded_group_ids.has(group_id) || (scope_item_ids !== null && !scope_group_ids.has(group_id));
         const is_items_loaded = is_complete || is_narrowed || paged_group_offsets.has(group_id);
         // A partly loaded table, its next page comes in as the viewer reaches its last row.
         // A search or a server filter already brought every matching row, nothing is pending then.
@@ -3897,11 +3946,11 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
           items: g.rows.map(adaptTableItem),
           is_items_loaded,
           has_more_items,
-          item_count: groups_by_id.get(group_id)?.item_count ?? g.rows.length,
+          item_count: scope_item_ids !== null ? g.rows.length : (groups_by_id.get(group_id)?.item_count ?? g.rows.length),
         };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [toolbar.groups, toolbar.visible_subitem_ids, table_base_columns, table_sub_base_columns, item_column_label, is_all_items_loaded, loaded_group_ids, paged_group_offsets, toolbar.search_query, is_server_filter_loaded, groups_by_id, hide_empty_embed_groups]
+    [toolbar.groups, toolbar.visible_subitem_ids, table_base_columns, table_sub_base_columns, item_column_label, is_all_items_loaded, loaded_group_ids, paged_group_offsets, toolbar.search_query, is_server_filter_loaded, groups_by_id, hide_empty_embed_groups, scope_item_ids, scope_group_ids]
   );
 
   // ── Drag-and-drop row reordering — persists the Table view's own row/subitem
@@ -5396,7 +5445,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   return (
     <Shell
       embed_header={embed?.header}
-      embed_is_empty={embed_match_count === 0}
+      embed_is_empty={embed_match_count === 0 || (scope_item_ids !== null && table_groups.length === 0)}
       // A Doc tab lays out its own toolbar and scroll area edge to edge, and can fold the title row away.
       fill_body={(active_view_type === "doc" && !!active_doc_view) || active_view_type === "dashboard" || active_view_type === "chart"}
       is_header_collapsed={active_view_type === "doc" && is_doc_header_collapsed}

@@ -39,3 +39,18 @@ export const getSeriesColor = (index: number, is_dark: boolean): string => {
 /** Bar/column cap width, in px — thin marks, never filling the slot (see `marks-and-anatomy.md`). */
 export const CHART_BAR_MAX_WIDTH = 24;
 export const CHART_BAR_RADIUS = 4;
+
+/** How strong the segments left out of a click selection stay, monday's washed out bars. */
+export const CHART_FADED_OPACITY = 0.28;
+
+/**
+ * A color washed out for the segments a click selection leaves out. Hex colors turn into
+ * `rgba`, anything else (a CSS variable, a named color) is returned as is.
+ */
+export const fadeChartColor = (color: string, opacity: number = CHART_FADED_OPACITY): string => {
+  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
+  if (!match) return color;
+  const hex = match[1].length === 3 ? match[1].replace(/./g, (char) => char + char) : match[1];
+  const value = parseInt(hex, 16);
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${opacity})`;
+};

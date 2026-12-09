@@ -483,7 +483,33 @@ export type ChartResult = {
   item_count: number;
   /** Those items, for the table under the chart. */
   items: WidgetItem[];
+  /** Series come from a "Split by" column: a segment is one category of one series. */
+  has_split: boolean;
+  /** Where each charted item sits: its X axis keys and its split key, see {@link chartSegmentItems}. */
+  placements: ChartPlacement[];
 };
+
+type ChartPlacement = { item: WidgetItem; x_keys: string[]; split_key: string };
+
+/**
+ * A chart segment picked by a click, like monday's: one bar, slice, point or funnel stage.
+ * `series_key` is set only on split charts, where a bar of one category holds several series.
+ */
+export type ChartSelection = {
+  category_key: string;
+  series_key: string | null;
+  label: string;
+  color: string;
+};
+
+export const sameChartSelection = (a: ChartSelection | null, b: ChartSelection | null): boolean =>
+  !!a && !!b && a.category_key === b.category_key && a.series_key === b.series_key;
+
+/** The items behind one segment of a chart. Cumulative charts still list only that category's own items. */
+export const chartSegmentItems = (result: ChartResult, selection: ChartSelection): WidgetItem[] =>
+  result.placements
+    .filter((entry) => entry.x_keys.includes(selection.category_key) && (selection.series_key === null || entry.split_key === selection.series_key))
+    .map((entry) => entry.item);
 
 type ResolvedSeries = { key: string; column: MergedColumn | null; aggregate: DashboardAggregate; label: string; color: string };
 
@@ -615,6 +641,7 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
   const x_keys: string[] = [];
   const split_keys: string[] = [];
   const charted: WidgetItem[] = [];
+  const placements: ChartPlacement[] = [];
 
   items.forEach((item) => {
     const keys = dimensionKeys(item, x_dimension.key, x_column, context).filter((key) => show_empty || key !== NONE_KEY);
@@ -622,6 +649,7 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
     const split_key = has_split ? dimensionKeys(item, split_dimension!.key, split_dimension!.column, context)[0] : "__all__";
     if (!show_empty && split_key === NONE_KEY) return;
     charted.push(item);
+    placements.push({ item, x_keys: keys, split_key });
 
     // Each series reads its own column: an empty Actual leaves the Estimate of the same item counted.
     const item_values = measures.map((measure) => measureValue(item, measure.column));
@@ -694,6 +722,8 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
     is_multi_measure,
     item_count: charted.length,
     items: charted,
+    has_split,
+    placements,
   };
 };
 
@@ -779,6 +809,8 @@ export type FunnelResult = {
   item_count: number;
   /** Items placed on a stage, for the table under the chart. */
   items: WidgetItem[];
+  /** Per stage key, the items that reached it (the ones it counts). */
+  stage_items: Record<string, WidgetItem[]>;
 };
 
 /** The status column a funnel reads: the X axis when it is a status column, else the first one. */
@@ -818,7 +850,7 @@ export const buildFunnel = (data: DashboardWidgetData, settings: DashboardWidget
   const value_column = measure.column === COUNT_SERIES ? null : (mergedColumns(boards, NUMBER_TYPES).find((entry) => entry.key === measure.column) ?? null);
   const aggregate: DashboardAggregate = value_column ? (FUNNEL_AGGREGATES.includes(measure.aggregate) ? measure.aggregate : "sum") : "count";
   const y_label = value_column ? `${AGGREGATE_LABELS[aggregate]} of ${value_column.label}` : "Items";
-  const empty: FunnelResult = { stages: [], labels: [], conversion: 0, column_label: column?.label ?? null, y_label, aggregate, item_count: 0, items: [] };
+  const empty: FunnelResult = { stages: [], labels: [], conversion: 0, column_label: column?.label ?? null, y_label, aggregate, item_count: 0, items: [], stage_items: {} };
   if (!column) return empty;
 
   const order = funnelLabelOrder(column, context, settings.funnel_order);
@@ -840,8 +872,10 @@ export const buildFunnel = (data: DashboardWidgetData, settings: DashboardWidget
   const visible = labels.filter((label) => !label.is_hidden);
   const mode = settings.funnel_color_mode ?? "blue_green";
 
+  const stage_items: Record<string, WidgetItem[]> = {};
   const stages = visible.map((label, stage_index): FunnelStage => {
     const reached = placed.filter((entry) => entry.index >= (rank.get(label.key) ?? 0));
+    stage_items[label.key] = reached.map((entry) => entry.item);
     const values = reached.map((entry) => entry.value).filter((value): value is number => value !== null);
     const value = round(aggregateValues(values, aggregate, reached.length));
     return { key: label.key, label: label.label, color: funnelColor(mode, label.color, stage_index === visible.length - 1), value, item_count: reached.length, percent_of_previous: null };
@@ -854,7 +888,7 @@ export const buildFunnel = (data: DashboardWidgetData, settings: DashboardWidget
 
   const first = stages[0]?.value ?? 0;
   const last = stages[stages.length - 1]?.value ?? 0;
-  return { ...empty, stages, labels, conversion: first > 0 ? round((last / first) * 100) : 0, item_count: placed.length, items: placed.map((entry) => entry.item) };
+  return { ...empty, stages, labels, conversion: first > 0 ? round((last / first) * 100) : 0, item_count: placed.length, items: placed.map((entry) => entry.item), stage_items };
 };
 
 // ── Numbers ──────────────────────────────────────────────────────────────────

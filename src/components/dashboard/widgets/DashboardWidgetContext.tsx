@@ -1,5 +1,6 @@
 "use client";
 import React, { createContext, useContext } from "react";
+import type { DashboardBoardScope } from "@/components/workspace-nav/TableBoardView";
 import type { DashboardWidgetData } from "@/types/dashboard";
 import type { WidgetFilter } from "./widgetData";
 
@@ -21,8 +22,11 @@ export type DashboardWidgetContextValue = {
   /** Opens the dashboard "Filter" panel, on `board_id` when given. */
   openFilter: (board_id?: number | null) => void;
   refreshData: () => void;
-  /** The Table widget: the connected boards' Main tables, only `board_ids` when given. */
-  renderBoardsStack: (board_ids: number[]) => React.ReactNode;
+  /**
+   * The Table widget: the connected boards' Main tables, only `board_ids` when given. With
+   * `scopes` (a chart's items, keyed by board id) only those boards show, narrowed to those items.
+   */
+  renderBoardsStack: (board_ids: number[], scopes?: Record<number, DashboardBoardScope> | null) => React.ReactNode;
 };
 
 const DashboardWidgetContext = createContext<DashboardWidgetContextValue | null>(null);

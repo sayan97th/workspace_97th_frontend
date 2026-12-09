@@ -14,9 +14,10 @@ import {
   buildFiles,
   buildNumbers,
   chartLevel,
+  chartSegmentItems,
   filteredItems,
 } from "@/components/dashboard/widgets/widgetData";
-import { buildItemsTable } from "@/components/board/chart/chartItemsTable";
+import { buildBoardScopes, buildColumnScopes } from "@/components/board/chart/chartItemsTable";
 
 const status_options = [
   { id: "a", label: "Done", color: "#00c875" },
@@ -365,12 +366,61 @@ describe("chart widget: gallery types, top/bottom, benchmarks, vote and the item
     expect(buildChart(voted, { y_columns: [{ column: "vote:votes", aggregate: "sum" }] }, no_filter).series[0].data).toEqual([3]);
   });
 
-  test("the items table shows the picked columns as the board does", () => {
+  test("the board tables under the chart keep the picked columns of each board", () => {
     const chart = buildChart(data, {}, no_filter);
-    const table = buildItemsTable(chart.items, data.boards, data.people, ["__name__", "status:status", "people:owner"]);
-    expect(table.columns.map((column) => column.label)).toEqual(["Name", "Status", "Owner"]);
-    expect(table.rows[0].cells).toEqual([{ text: "The Book Thief" }, { text: "Done", color: "#00c875" }, { text: "Alex Kim" }]);
-    expect(buildItemsTable(chart.items, data.boards, data.people, undefined).columns).toHaveLength(6);
+    const scopes = buildBoardScopes(chart.items, data.boards, ["__name__", "status:status", "number:price"]);
+    expect(scopes[1]).toEqual({ item_ids: [1, 2], group_ids: [100], visible_column_ids: ["10", "20"] });
+    // Same "Status" column, its own id on the other board.
+    expect(scopes[2]).toEqual({ item_ids: [3], group_ids: [200], visible_column_ids: ["11", "20"] });
+    expect(buildBoardScopes(chart.items, data.boards, undefined)[1].visible_column_ids).toBeNull();
+    expect(buildBoardScopes(chart.items, data.boards, ["__name__"])[1].visible_column_ids).toEqual([]);
+    expect(buildColumnScopes(data.boards, [])).toBeNull();
+    expect(buildColumnScopes(data.boards, ["status:status"])?.[2]).toEqual({ item_ids: null, group_ids: [], visible_column_ids: ["11"] });
+  });
+});
+
+describe("chart widget: clicked segments", () => {
+  test("a category lists the items behind its bar", () => {
+    const chart = buildChart(data, {}, no_filter);
+    const done = chart.categories.find((category) => category.label === "Done")!;
+    const items = chartSegmentItems(chart, { category_key: done.key, series_key: null, label: "Done", color: done.color });
+    expect(items.map((entry) => entry.name)).toEqual(["The Book Thief", "Songbirds"]);
+  });
+
+  test("a split segment lists only the items of its series", () => {
+    const chart = buildChart(data, { split_by: BOARD_DIMENSION }, no_filter);
+    expect(chart.has_split).toBe(true);
+    const done = chart.categories.find((category) => category.label === "Done")!;
+    const orders = chart.series.find((entry) => entry.name === "Orders")!;
+    const items = chartSegmentItems(chart, { category_key: done.key, series_key: orders.key, label: "", color: "" });
+    expect(items.map((entry) => entry.name)).toEqual(["Songbirds"]);
+  });
+
+  test("a funnel stage lists the items that reached it", () => {
+    const funnel = buildFunnel(data, { x_axis: "status:status", funnel_order: ["working on it", "done"] }, no_filter);
+    expect(funnel.stage_items["working on it"].map((entry) => entry.name).sort()).toEqual(["Songbirds", "The Book Thief", "War and Peace"]);
+    expect(funnel.stage_items["done"].map((entry) => entry.name).sort()).toEqual(["Songbirds", "The Book Thief"]);
+  });
+
+  test("subitem segments point the board table at their parent rows", () => {
+    const with_subitems: DashboardWidgetData = {
+      ...data,
+      boards: [
+        {
+          ...data.boards[0],
+          subitem_columns: [{ id: "90", label: "Stage", type: "status", options: status_options }],
+          subitems: [
+            { ...item(11, "Edit", { "90": "a" }), parent_id: 1 },
+            { ...item(12, "Print", { "90": "a" }), parent_id: 1 },
+            { ...item(13, "Ship", { "90": "b" }), parent_id: 2 },
+          ],
+        },
+      ],
+    };
+    const chart = buildChart(with_subitems, { x_axis: "subitem:status:stage" }, no_filter);
+    const done = chart.categories.find((category) => category.label === "Done")!;
+    const items = chartSegmentItems(chart, { category_key: done.key, series_key: null, label: "Done", color: done.color });
+    expect(buildBoardScopes(items, with_subitems.boards, undefined)[1].item_ids).toEqual([1]);
   });
 });
 

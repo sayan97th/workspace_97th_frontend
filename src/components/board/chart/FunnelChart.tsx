@@ -1,6 +1,6 @@
 "use client";
 import React, { useId } from "react";
-import type { FunnelResult } from "@/components/dashboard/widgets/widgetData";
+import type { FunnelResult, FunnelStage } from "@/components/dashboard/widgets/widgetData";
 import { formatCompact } from "@/components/dashboard/widgets/widgetData";
 import "./funnel-chart.scss";
 
@@ -9,6 +9,10 @@ export type FunnelChartProps = {
   width: number;
   height: number;
   show_values?: boolean;
+  /** The stage picked by a click, the others fade. */
+  selected_key?: string | null;
+  /** A click on a stage. Stages are not clickable without it. */
+  onSelectStage?: (stage: FunnelStage) => void;
 };
 
 const AXIS_GUTTER = 44;
@@ -30,8 +34,9 @@ const formatPercent = (value: number) => `${Number.isInteger(value) ? value : va
  * through, and the conversion from the first stage to the last on the right.
  * Plain SVG, so exports (PNG, SVG, print) carry exactly what is on screen.
  */
-const FunnelChart: React.FC<FunnelChartProps> = ({ result, width, height, show_values = true }) => {
+const FunnelChart: React.FC<FunnelChartProps> = ({ result, width, height, show_values = true, selected_key = null, onSelectStage }) => {
   const stages = result.stages;
+  const has_selection = selected_key !== null && stages.some((stage) => stage.key === selected_key);
   const arrow_id = `funnel-arrow-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const has_conversion = stages.length > 1 && width > 420;
   const plot_left = AXIS_GUTTER;
@@ -52,7 +57,7 @@ const FunnelChart: React.FC<FunnelChartProps> = ({ result, width, height, show_v
   const last_label = stages[count - 1]?.label ?? "";
 
   return (
-    <svg className="funnel-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Funnel by ${result.column_label ?? "status"}`}>
+    <svg className="funnel-chart" data-selectable={onSelectStage ? "" : undefined} data-has-selection={has_selection || undefined} width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Funnel by ${result.column_label ?? "status"}`}>
       <defs>
         <marker id={arrow_id} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M1 1 L5 5 L1 9" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -94,7 +99,26 @@ const FunnelChart: React.FC<FunnelChartProps> = ({ result, width, height, show_v
         const y = barY(stage.value);
         const bar_height = Math.max(plot_bottom - y, stage.value > 0 ? 2 : 0);
         return (
-          <g key={stage.key} className="funnel-chart__stage" style={{ animationDelay: `${index * 50}ms` }}>
+          <g
+            key={stage.key}
+            className="funnel-chart__stage"
+            style={{ animationDelay: `${index * 50}ms` }}
+            data-selected={stage.key === selected_key || undefined}
+            {...(onSelectStage
+              ? {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-pressed": stage.key === selected_key,
+                  "aria-label": `Show the items of ${stage.label}`,
+                  onClick: () => onSelectStage(stage),
+                  onKeyDown: (event: React.KeyboardEvent) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    onSelectStage(stage);
+                  },
+                }
+              : {})}
+          >
             <title>{`${stage.label}: ${stage.value.toLocaleString()} (${stage.item_count} ${stage.item_count === 1 ? "item" : "items"})`}</title>
             <rect className="funnel-chart__bar" x={x} y={plot_bottom - bar_height} width={bar_width} height={bar_height} rx={3} fill={stage.color} />
             {show_values && (

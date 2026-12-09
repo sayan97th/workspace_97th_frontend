@@ -112,6 +112,8 @@ body:has(.widget-expanded-overlay) {
   min-height: 0;
   flex: 1;
   flex-direction: column;
+  // Short windows scroll the chart and the board table together instead of squeezing them.
+  overflow-y: auto;
   padding: 16px;
   background: var(--color-boardtree-surface, #fff);
 }
@@ -154,15 +156,21 @@ html:not(.dark) .board-chart-view__settings {
   width: 360px;
 }
 
-// Split mode: the numbers behind the chart under it, monday's table under the chart.
+// Split mode: the board itself under the chart, like monday's chart view. Its real tables
+// (groups, cells, summaries) narrowed to the clicked segment, or to every item.
+.board-chart-view__stage:has(.board-chart-view__table) .board-chart-view__card {
+  min-height: 260px;
+  flex: 1 1 52%;
+}
+
 .board-chart-view__table {
   display: flex;
-  max-height: 38%;
-  min-height: 120px;
-  flex: none;
+  min-height: 220px;
+  flex: 1 1 48%;
   flex-direction: column;
+  overflow: hidden;
   margin-top: 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--color-boardtree-surface, #fff);
   box-shadow: var(--shadow-box, 0 1px 3px rgba(0, 0, 0, 0.08));
   animation: board-chart-rise 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -170,91 +178,135 @@ html:not(.dark) .board-chart-view__settings {
 
 .board-chart-view__table-empty {
   margin: auto;
+  padding: 32px 0;
   color: var(--color-boardtree-text-faint);
   font-size: 13px;
+  text-align: center;
 }
 
-.chart-data-table {
+// The row on top of the tables: the picked segment as a chip, or how many items show.
+.chart-items-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-boardtree-border-soft);
+}
+
+.chart-items-bar__title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--color-boardtree-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chart-items-bar__chip {
+  --chip-color: var(--color-boardtree-accent);
+  display: inline-flex;
+  min-width: 0;
+  max-width: min(520px, 70%);
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  border-radius: 999px;
+  padding: 0 6px 0 12px;
+  background: color-mix(in srgb, var(--chip-color) 12%, var(--color-boardtree-surface, #fff));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chip-color) 38%, transparent);
+  color: var(--color-boardtree-text);
+  font-size: 13px;
+  animation: chart-items-chip-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.chart-items-bar__dot {
+  height: 10px;
+  width: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--chip-color);
+}
+
+.chart-items-bar__label {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-items-bar__count {
+  flex: none;
+  color: var(--color-boardtree-text-secondary);
+  font-size: 12.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-items-bar__clear {
+  display: flex;
+  height: 22px;
+  width: 22px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--color-boardtree-text-secondary);
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--chip-color) 22%, transparent);
+    color: var(--color-boardtree-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-boardtree-accent);
+    outline-offset: 1px;
+  }
+}
+
+.chart-items-bar__hint {
+  margin-left: auto;
+  color: var(--color-boardtree-text-faint);
+  font-size: 12.5px;
+}
+
+.chart-items-bar__boards {
   min-height: 0;
   flex: 1;
   overflow: auto;
+  padding: 0 16px 16px;
 
-  table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: 13px;
-  }
-
-  th,
-  td {
-    height: 36px;
-    border-bottom: 1px solid var(--color-boardtree-border-soft);
-    padding: 0 16px;
-    white-space: nowrap;
-  }
-
-  thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--color-boardtree-surface, #fff);
-    color: var(--color-boardtree-text-secondary);
-    font-weight: 500;
-    text-align: left;
-
-    &[data-type="number"],
-    &[data-type="rating"] {
-      text-align: right;
-    }
-  }
-
-  tbody th {
-    color: var(--color-boardtree-text);
-    font-weight: 400;
-    text-align: left;
-  }
-
-  td,
-  tbody th {
-    max-width: 280px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  td {
-    color: var(--color-boardtree-text);
-    font-variant-numeric: tabular-nums;
-    text-align: left;
-
-    &[data-type="number"],
-    &[data-type="rating"] {
-      text-align: right;
-    }
-
-    &[data-pill] {
-      padding: 0 8px;
-      text-align: center;
-    }
-
-    &[data-empty] {
-      color: var(--color-boardtree-text-faint);
-    }
-  }
-
-  tbody tr {
-    transition: background-color 0.12s ease;
-
-    &:hover {
-      background: var(--color-boardtree-hover);
-    }
-
-    &:last-child > * {
-      border-bottom: 0;
-    }
+  > .dashboard-board:first-child,
+  > .dashboard-no-results:first-child + .dashboard-board {
+    margin-top: 12px;
   }
 }
 
+@keyframes chart-items-chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+// Clickable chart marks, a click picks that segment.
+.chart-widget__canvas[data-selectable] {
+  .apexcharts-bar-area,
+  .apexcharts-pie-area,
+  .apexcharts-bubble-area,
+  .apexcharts-marker,
+  .apexcharts-series path {
+    cursor: pointer;
+  }
+
+  .apexcharts-bar-area,
+  .apexcharts-pie-area {
+    transition: fill 0.2s ease;
+  }
+}
 
 html:not(.dark) .board-chart-view__table {
   box-shadow: inset 0 0 0 1px var(--color-boardtree-border-soft);
@@ -296,5 +348,21 @@ html:not(.dark) .board-chart-view__table {
   .board-chart-view__card {
     min-height: 340px;
     padding: 12px;
+  }
+
+  .chart-items-bar {
+    padding: 8px 12px;
+  }
+
+  .chart-items-bar__chip {
+    max-width: 100%;
+  }
+
+  .chart-items-bar__hint {
+    display: none;
+  }
+
+  .chart-items-bar__boards {
+    padding: 0 8px 8px;
   }
 }

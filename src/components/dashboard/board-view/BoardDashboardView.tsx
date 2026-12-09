@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import type { DashboardBoardEmbed } from "@/components/workspace-nav/TableBoardView";
+import type { DashboardBoardEmbed, DashboardBoardScope } from "@/components/workspace-nav/TableBoardView";
 import NavItemIcon from "@/components/workspace-nav/NavItemIcon";
 import Tooltip from "@/components/ui/tooltip/Tooltip";
 import { useToast } from "@/components/ui/toast/ToastProvider";
@@ -166,7 +166,11 @@ const BoardDashboardView: React.FC<BoardDashboardViewProps> = ({ board_id, view_
   const handleMatchCountChange = useCallback((_board_id: number, count: number | null) => setMatchCount(count), []);
 
   /** The Table widget's content: this board's Main table, under a slim row with its name. */
-  const renderBoardsStack = () => {
+  // Board ids are ignored (this board is the only one), a chart's scopes still narrow it.
+  const renderBoardsStack = (...args: Parameters<DashboardWidgetContextValue["renderBoardsStack"]>) => {
+    const scopes: Record<number, DashboardBoardScope> | null = args[1] ?? null;
+    // A chart's scope that holds nothing on this board still narrows it, to no rows.
+    const scope = scopes ? (scopes[board_id] ?? { item_ids: [], group_ids: [], visible_column_ids: null }) : null;
     const header = (
       <div className="dashboard-board__head board-dashboard-view__table-head">
         <span className="dashboard-board__name">
@@ -186,11 +190,12 @@ const BoardDashboardView: React.FC<BoardDashboardViewProps> = ({ board_id, view_
       board_filter: board_filters[String(board_id)] ?? null,
       header,
       onMatchCountChange: handleMatchCountChange,
+      scope,
     };
 
     return (
       <>
-        {is_filter_active && match_count === 0 && (
+        {is_filter_active && match_count === 0 && !scope && (
           <div className="dashboard-no-results" role="status">
             <span>No items match this filter</span>
             <button type="button" onClick={clearFilter}>

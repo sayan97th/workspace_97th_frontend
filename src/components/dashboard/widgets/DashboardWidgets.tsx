@@ -12,6 +12,7 @@ import WidgetSettingsPanel from "./WidgetSettingsPanel";
 import { WIDGET_CATALOG, WidgetThumbnail, getCatalogEntry } from "./widgetCatalog";
 import type { GridEntry } from "./gridLayout";
 import { countBoardFilterPicks } from "../filter/dashboardFilter";
+import type { ChartSelection } from "./widgetData";
 
 /** How long a widget that was just added keeps its glow. */
 const HIGHLIGHT_MS = 1600;
@@ -19,7 +20,8 @@ const HIGHLIGHT_MS = 1600;
 /** Widgets suggested on an empty dashboard, like monday.com's first-run picks. */
 const SUGGESTED: DashboardWidgetKind[] = ["chart", "numbers", "battery", "calendar"];
 
-type Expanded = { widget_id: number; with_settings: boolean };
+/** `selection`: the chart segment clicked on the card, its items open under the chart. */
+type Expanded = { widget_id: number; with_settings: boolean; selection?: ChartSelection | null };
 
 export type DashboardWidgetsProps = {
   widgets: DashboardWidget[];
@@ -135,6 +137,12 @@ const DashboardWidgets: React.FC<DashboardWidgetsProps> = ({
               header_slot={header_slot}
               is_expanded={is_expanded}
               onUpdateSettings={(changes) => onUpdateSettings(widget.id, changes)}
+              // Like monday's, a click on a chart segment opens the chart with that segment's items under it.
+              onChartSelect={
+                widget.kind === "chart" && !is_expanded
+                  ? (selection) => selection && setExpanded({ widget_id: widget.id, with_settings: false, selection })
+                  : undefined
+              }
             />
           )
         }
@@ -179,6 +187,7 @@ const DashboardWidgets: React.FC<DashboardWidgetsProps> = ({
           key={expanded_widget.id}
           widget={expanded_widget}
           is_settings_open_initially={expanded.with_settings}
+          initial_selection={expanded.selection ?? null}
           onUpdateSettings={(changes) => onUpdateSettings(expanded_widget.id, changes)}
           onClose={() => setExpanded(null)}
         />

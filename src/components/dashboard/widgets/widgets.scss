@@ -3135,20 +3135,3 @@ body.dashboard-grid--resizing * {
   gap: 10px;
   padding: 14px;
 }
-
-.chart-data-table__pill {
-  display: inline-block;
-  min-width: 96px;
-  border-radius: 999px;
-  padding: 3px 12px;
-  color: #fff;
-  font-size: 12.5px;
-  text-align: center;
-}
-
-.chart-data-table__more {
-  margin: 0;
-  padding: 10px 16px;
-  color: $w-muted;
-  font-size: 12.5px;
-}

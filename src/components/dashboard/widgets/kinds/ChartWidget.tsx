@@ -1,14 +1,14 @@
 "use client";
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import type { ApexOptions } from "apexcharts";
 import BoardChart from "@/components/board/chart/BoardChart";
 import FunnelChart from "@/components/board/chart/FunnelChart";
-import { CHART_BAR_RADIUS, CHART_COLORS } from "@/components/board/chart/chartDesign";
+import { CHART_BAR_RADIUS, CHART_COLORS, fadeChartColor } from "@/components/board/chart/chartDesign";
 import { useTheme } from "@/context/ThemeContext";
 import { useDashboardWidgetContext } from "../DashboardWidgetContext";
 import useElementSize from "../useElementSize";
 import type { DashboardBenchmarkLine } from "@/types/dashboard";
-import { buildChart, buildFunnel, chartBenchmarks, chartShape, formatCompact } from "../widgetData";
+import { buildChart, buildFunnel, chartBenchmarks, chartShape, formatCompact, sameChartSelection, type ChartResult, type ChartSelection } from "../widgetData";
 import { WidgetEmpty, useDataWidgetGate } from "./WidgetState";
 import type { WidgetBodyProps } from "./types";
 
@@ -17,13 +17,32 @@ const BENCHMARK_COLOR = "#e2445c";
 
 type ApexType = "bar" | "line" | "area" | "pie" | "donut" | "bubble";
 
+/** What a click hit, as ApexCharts reports it. */
+type ApexPoint = { seriesIndex: number; dataPointIndex: number };
+
+/**
+ * The segment under a click: a category, and on split charts the series too. Pie slices and
+ * bubbles colored per category carry the category in another index than bars do.
+ */
+const pointSelection = (result: ChartResult, point: ApexPoint, family: string, by_category: boolean): ChartSelection | null => {
+  const is_category_series = family === "bubble" && by_category;
+  const category = result.categories[is_category_series ? point.seriesIndex : point.dataPointIndex];
+  if (!category) return null;
+  const series = family === "pie" || is_category_series ? null : (result.series[point.seriesIndex] ?? null);
+  if (result.has_split && series) {
+    return { category_key: category.key, series_key: series.key, label: `${category.label} / ${series.name}`, color: series.color };
+  }
+  const color = family === "pie" || by_category || !series ? category.color : series.color;
+  return { category_key: category.key, series_key: null, label: category.label, color };
+};
+
 /**
  * Chart widget, like monday.com's: every type of the chart gallery (bar, column, line, area,
  * pie, donut, bubble, stacked and 100% stacked) on an X axis (a status, people, date...
  * column, the groups or the boards). The Y axis counts items or adds up one or more numbers
  * columns: several columns draw one bar each per category, e.g. Estimate next to Actual.
  */
-const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
+const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget, chart_selection = null, onChartSelect }) => {
   const gate = useDataWidgetGate("chart");
   const { data, filter } = useDashboardWidgetContext();
   const { resolved_theme } = useTheme();
@@ -43,6 +62,12 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
   );
 
   const result = useMemo(() => (data ? buildChart(data, settings, filter) : null), [data, settings, filter]);
+  const is_selectable = !!onChartSelect;
+  // ApexCharts keeps the handlers of its first render: they read the latest values from here.
+  const select_ref = useRef({ result, onChartSelect, chart_selection });
+  useEffect(() => {
+    select_ref.current = { result, onChartSelect, chart_selection };
+  }, [result, onChartSelect, chart_selection]);
 
   const options = useMemo<ApexOptions | null>(() => {
     if (!result) return null;
@@ -53,7 +78,43 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
     const is_percent = shape.stack === "percent";
     // A lone series colors each bar (or bubble) by its category, several series keep one color each.
     const by_category = (is_bar || is_bubble) && is_single && !result.is_multi_measure && labels.length > 1;
-    const colors = is_pie || by_category ? result.categories.map((category) => category.color) : result.series.map((series) => series.color);
+    const selection = chart_selection;
+    const selected_index = selection ? result.categories.findIndex((category) => category.key === selection.category_key) : -1;
+    const selected_series = selection?.series_key ? result.series.findIndex((entry) => entry.key === selection.series_key) : -1;
+    const has_selection = selected_index >= 0;
+    // A picked segment keeps its color, every other one washes out, like monday's.
+    const isPicked = (series_index: number, data_index: number) => data_index === selected_index && (selected_series < 0 || series_index === selected_series);
+    const base_colors = is_pie || by_category ? result.categories.map((category) => category.color) : result.series.map((series) => series.color);
+    const colors =
+      !has_selection || shape.family === "line" || shape.family === "area"
+        ? base_colors
+        : is_pie || by_category
+          ? base_colors.map((color, index) => (index === selected_index ? color : fadeChartColor(color)))
+          : is_bubble
+            ? base_colors.map((color, index) => (selected_series < 0 || index === selected_series ? color : fadeChartColor(color)))
+            : base_colors.map(
+                (color, series_index) =>
+                  ({ dataPointIndex }: { dataPointIndex: number }) =>
+                    isPicked(series_index, dataPointIndex) ? color : fadeChartColor(color)
+              );
+
+    const pick = (point: ApexPoint) => {
+      const current = select_ref.current;
+      if (!current.result || !current.onChartSelect || point.dataPointIndex < 0 || point.seriesIndex < 0) return;
+      const next = pointSelection(current.result, point, shape.family, by_category);
+      if (!next) return;
+      current.onChartSelect(sameChartSelection(next, current.chart_selection) ? null : next);
+    };
+    // Bars, slices and bubbles report the clicked mark, lines and areas the hovered point.
+    const is_point_family = shape.family === "line" || shape.family === "area";
+    const events = !is_selectable
+      ? {}
+      : is_point_family
+        ? {
+            click: (_event: unknown, _chart: unknown, config: { seriesIndex?: number; dataPointIndex?: number }) =>
+              pick({ seriesIndex: Math.max(config.seriesIndex ?? 0, 0), dataPointIndex: config.dataPointIndex ?? -1 }),
+          }
+        : { dataPointSelection: (_event: unknown, _chart: unknown, config: ApexPoint) => pick(config) };
     const show_labels = settings.show_labels ?? true;
     const highest = is_stacked
       ? Math.max(0, ...labels.map((_, index) => result.series.reduce((sum, entry) => sum + (entry.data[index] ?? 0), 0)))
@@ -132,7 +193,10 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
         background: "transparent",
         animations: { speed: 250 },
         parentHeightOffset: 0,
+        events,
       },
+      // The picked segment is drawn by `colors`, never by ApexCharts' own darker "active" state.
+      states: { active: { allowMultipleDataPointsSelection: false, filter: { type: "none" } } },
       ...(annotations.length > 0 ? { annotations: shape.is_horizontal ? { xaxis: annotations } : { yaxis: annotations } } : {}),
       theme: { mode: is_dark ? "dark" : "light" },
       colors,
@@ -193,7 +257,22 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
         bubble: { minBubbleRadius: 6, maxBubbleRadius: Math.max(14, Math.min(48, (size.width || 600) / Math.max(labels.length, 1) / 2.4)) },
         pie: { donut: { size: shape.is_donut ? "62%" : "0%", labels: { show: shape.is_donut, total: { show: true, label: "Total" } } } },
       },
-      markers: shape.family === "line" ? { size: 4, strokeWidth: 2, hover: { size: 6 } } : shape.family === "area" ? { size: 3, strokeWidth: 2, hover: { size: 5 } } : { size: 0 },
+      markers:
+        shape.family === "line" || shape.family === "area"
+          ? {
+              size: shape.family === "line" ? 4 : 3,
+              strokeWidth: 2,
+              hover: { size: shape.family === "line" ? 6 : 5 },
+              // The picked point grows on every series it covers.
+              discrete: has_selection
+                ? result.series.flatMap((entry, series_index) =>
+                    isPicked(series_index, selected_index)
+                      ? [{ seriesIndex: series_index, dataPointIndex: selected_index, size: 7, fillColor: entry.color, strokeColor: is_dark ? "#1f2a2a" : "#fff" }]
+                      : []
+                  )
+                : [],
+            }
+          : { size: 0 },
       tooltip: {
         theme: is_dark ? "dark" : "light",
         shared: result.series.length > 1 && !is_pie && !is_bubble,
@@ -204,7 +283,7 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
         ...(is_bubble ? { z: { title: "" } } : {}),
       },
     } as ApexOptions;
-  }, [result, shape, apex_type, is_pie, is_bubble, is_stacked_line, is_dark, settings.show_labels, benchmarks, size.width]);
+  }, [result, shape, apex_type, is_pie, is_bubble, is_stacked_line, is_dark, settings.show_labels, benchmarks, size.width, chart_selection, is_selectable]);
 
   if (gate) return gate;
   if (!result || !options) return null;
@@ -242,7 +321,7 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
           <span>{result.y_label === "Items" ? "items" : result.y_label.toLowerCase()}</span>
         </div>
       )}
-      <div ref={attach} className="chart-widget__canvas" data-chart-canvas="">
+      <div ref={attach} className="chart-widget__canvas" data-chart-canvas="" data-selectable={is_selectable || undefined}>
         {size.height > 40 && <BoardChart key={`${chart_type}-${size.width}`} type={apex_type} options={options} series={series} height={size.height} />}
       </div>
     </div>
@@ -250,7 +329,7 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
 };
 
 /** Funnel chart: status labels as stages, each counting the items that reached it, see `buildFunnel`. */
-const FunnelWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
+const FunnelWidget: React.FC<WidgetBodyProps> = ({ widget, chart_selection = null, onChartSelect }) => {
   const gate = useDataWidgetGate("chart");
   const { data, filter } = useDashboardWidgetContext();
   const { attach, ...size } = useElementSize<HTMLDivElement>();
@@ -269,7 +348,21 @@ const FunnelWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
       </div>
       <div ref={attach} className="chart-widget__canvas" data-chart-canvas="">
         {size.height > 40 && size.width > 80 && (
-          <FunnelChart result={result} width={size.width} height={size.height} show_values={widget.settings.show_labels ?? true} />
+          <FunnelChart
+            result={result}
+            width={size.width}
+            height={size.height}
+            show_values={widget.settings.show_labels ?? true}
+            selected_key={chart_selection?.category_key ?? null}
+            onSelectStage={
+              onChartSelect
+                ? (stage) => {
+                    const next: ChartSelection = { category_key: stage.key, series_key: null, label: stage.label, color: stage.color };
+                    onChartSelect(sameChartSelection(next, chart_selection) ? null : next);
+                  }
+                : undefined
+            }
+          />
         )}
       </div>
     </div>

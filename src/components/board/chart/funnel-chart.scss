@@ -40,6 +40,34 @@
   }
 }
 
+// Clickable stages: a click shows that stage's items under the chart, the other stages fade.
+.funnel-chart[data-selectable] .funnel-chart__stage {
+  cursor: pointer;
+  outline: none;
+
+  &:focus-visible .funnel-chart__bar {
+    stroke: var(--color-boardtree-accent);
+    stroke-width: 2;
+  }
+}
+
+.funnel-chart[data-has-selection] {
+  .funnel-chart__stage:not([data-selected]) .funnel-chart__bar,
+  .funnel-chart__band {
+    opacity: 0.28;
+  }
+
+  .funnel-chart__stage[data-selected] .funnel-chart__label {
+    color: var(--color-boardtree-text);
+    font-weight: 600;
+  }
+}
+
+.funnel-chart__bar,
+.funnel-chart__band {
+  transition: opacity 0.2s ease, filter 0.15s ease;
+}
+
 .funnel-chart__value {
   fill: var(--color-boardtree-text);
   font-size: 12px;

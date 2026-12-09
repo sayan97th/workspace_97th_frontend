@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { BoardPersonOption } from "@/components/board/toolbar/types";
-import TableBoardView, { type DashboardBoardEmbed } from "@/components/workspace-nav/TableBoardView";
+import TableBoardView, { type DashboardBoardEmbed, type DashboardBoardScope } from "@/components/workspace-nav/TableBoardView";
 import type { WorkspaceViewProps } from "@/components/workspace-nav/TableBoardView";
 import Tooltip from "@/components/ui/tooltip/Tooltip";
 import { useToast } from "@/components/ui/toast/ToastProvider";
@@ -339,14 +339,16 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   const connect_label = connected_count === 1 ? "1 connected board" : `${connected_count} connected boards`;
 
   /** The Table widget's content: each connected board's Main table, stacked (`board_ids` narrows it). */
-  const renderBoardsStack = (board_ids: number[]) => {
+  const renderBoardsStack = (board_ids: number[], scopes: Record<number, DashboardBoardScope> | null = null) => {
     if (!connected) return <BoardLoadingSpinner />;
     const entries = board_ids.length > 0 ? connected.filter((entry) => board_ids.includes(entry.id)) : connected;
-    const shown = entries.length > 0 ? entries : connected;
+    const listed = entries.length > 0 ? entries : connected;
+    // A chart's items only live on some boards: the others leave the stack.
+    const shown = scopes ? listed.filter((entry) => scopes[entry.id]) : listed;
 
     return (
       <>
-        {has_no_results && (
+        {has_no_results && !scopes && (
           <div className="dashboard-no-results" role="status">
             <span>No items match this filter</span>
             <button type="button" onClick={clearFilter}>
@@ -374,11 +376,12 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
           }
 
           const board = entry.board;
-          const embed: DashboardBoardEmbed = { ...embed_base, board_filter: board_filters[String(entry.id)] ?? null, header };
+          const scope = scopes?.[entry.id] ?? null;
+          const embed: DashboardBoardEmbed = { ...embed_base, board_filter: board_filters[String(entry.id)] ?? null, header, scope };
           // An active filter needs every board's match count ("No items match this filter"),
           // and the server narrows each board to its matches, so every board loads then.
           return (
-            <DashboardLazyBoard key={entry.id} header={header} is_forced={is_filter_active}>
+            <DashboardLazyBoard key={entry.id} header={header} is_forced={is_filter_active || scope !== null}>
               <TableBoardView
                 node={board}
                 breadcrumb={[...board.breadcrumb.map((crumb) => crumb.label), board.label]}
