@@ -134,7 +134,7 @@ function SearchControl<TRow>({ toolbar, onSubmitFeedback }: SearchControlProps<T
     return (
       <>
         <Tooltip content="Search this board" className="flex">
-          <ToolbarButton label="Search" Icon={SearchIcon} onClick={toolbar.openSearch} />
+          <ToolbarButton label="Search" collapse_tier={3} Icon={SearchIcon} onClick={toolbar.openSearch} />
         </Tooltip>
         {feedback_modal}
       </>

@@ -161,6 +161,7 @@ function SortControl<TRow>({ toolbar, view_actions }: SortControlProps<TRow>) {
         <ToolbarButton
           ref={button_ref}
           label="Sort"
+          collapse_tier={2}
           Icon={SortIcon}
           is_open={is_open}
           has_selection={active_rule_count > 0}

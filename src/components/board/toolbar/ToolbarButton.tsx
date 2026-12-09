@@ -1,6 +1,13 @@
 import React, { forwardRef } from "react";
 import type { IconComponent } from "@/icons/workspace-icons";
 
+/**
+ * When the toolbar runs out of room its labels fold into icons, least used first
+ * (see `board-toolbar.scss`): 1 folds first (Starred, Hide, Group by), 2 next
+ * (Person, Sort), 3 last (Search, Filter). The icon, the count and the tooltip stay.
+ */
+export type ToolbarCollapseTier = 1 | 2 | 3;
+
 export type ToolbarButtonProps = {
   label: string;
   Icon: IconComponent;
@@ -17,12 +24,30 @@ export type ToolbarButtonProps = {
   title?: string;
   /** Left half of a split button (e.g. Filter and its saved filters chevron): only the left corners are rounded. */
   is_split?: boolean;
+  /** How early the label folds into an icon on a narrow toolbar. */
+  collapse_tier?: ToolbarCollapseTier;
   onClick: () => void;
 };
 
 /** Shared toolbar button for Person/Filter/Sort/Hide/Group by/"...". `forwardRef` so callers can anchor a popover to it. */
 const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
-  ({ label, Icon, is_open, has_selection, badge_count, variant = "neutral", aria_label, is_pressed, title, is_split = false, onClick }, ref) => {
+  (
+    {
+      label,
+      Icon,
+      is_open,
+      has_selection,
+      badge_count,
+      variant = "neutral",
+      aria_label,
+      is_pressed,
+      title,
+      is_split = false,
+      collapse_tier = 2,
+      onClick,
+    },
+    ref
+  ) => {
     const is_active = is_open || has_selection;
     const active_class =
       variant === "accent"
@@ -37,13 +62,21 @@ const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
         aria-label={aria_label ?? label}
         aria-pressed={is_pressed}
         title={title}
-        className={`flex h-8 items-center gap-1.5 ${is_split ? "rounded-l-[4px]" : "rounded-[4px]"} px-2 text-board-nav transition-colors ${
-          is_active ? active_class : "text-boardtree-text hover:bg-boardtree-hover-strong"
-        }`}
+        data-collapse-tier={label ? collapse_tier : undefined}
+        data-variant={variant}
+        className={`board-toolbar__button flex h-8 flex-none items-center gap-1.5 whitespace-nowrap ${
+          is_split ? "rounded-l-[4px]" : "rounded-[4px]"
+        } px-2 text-board-nav transition-colors ${is_active ? active_class : "text-boardtree-text hover:bg-boardtree-hover-strong"}`}
       >
         <Icon size={16} />
-        {/* monday writes the count into the label, e.g. "Filter / 1". */}
-        {label && (badge_count ? `${label} / ${badge_count}` : label)}
+        {label && <span className="board-toolbar__label">{label}</span>}
+        {/* monday writes the count into the label, e.g. "Filter / 1". Folded, it becomes a small badge. */}
+        {label && !!badge_count && (
+          <span className="board-toolbar__count" aria-hidden>
+            <span className="board-toolbar__count-separator">/ </span>
+            {badge_count}
+          </span>
+        )}
       </button>
     );
   }

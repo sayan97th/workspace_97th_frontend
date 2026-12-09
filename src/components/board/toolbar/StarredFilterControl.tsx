@@ -50,6 +50,7 @@ function StarredFilterControl<TRow>({ toolbar }: StarredFilterControlProps<TRow>
   return (
     <ToolbarButton
       label="Starred"
+          collapse_tier={1}
       Icon={is_active ? FilledStarIcon : OutlineStarIcon}
       has_selection={is_active}
       is_pressed={is_active}

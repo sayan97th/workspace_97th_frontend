@@ -69,6 +69,7 @@ function PersonControl<TRow>({ toolbar, view_actions }: PersonControlProps<TRow>
         <ToolbarButton
           ref={button_ref}
           label="Person"
+          collapse_tier={2}
           Icon={PersonIcon}
           is_open={is_open}
           has_selection={selected_count > 0}

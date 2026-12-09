@@ -58,11 +58,12 @@ function FilterControl<TRow>({ toolbar }: FilterControlProps<TRow>) {
   };
 
   return (
-    <span className="relative flex">
+    <span className="board-toolbar__filter relative flex flex-none">
       <Tooltip content="Filter board by anything" className="flex">
       <span className="flex" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
         <ToolbarButton
           label="Filter"
+          collapse_tier={3}
           Icon={FilterIcon}
           is_open={is_open}
           has_selection={has_filters}

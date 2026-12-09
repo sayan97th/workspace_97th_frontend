@@ -66,18 +66,16 @@ function ActiveFiltersBar<TRow>({ toolbar, view_actions }: ActiveFiltersBarProps
   };
 
   const trailing = (
-    <>
+    <div className="active-filters__actions">
       {filter_chip_count > 0 && (
         <>
-          <span className="ml-1 text-[12.5px] text-boardtree-text-muted">
-            Showing {toolbar.visible_row_count} of {toolbar.total_row_count} items
+          <span className="active-filters__count" aria-live="polite">
+            <span className="active-filters__count-prefix">Showing </span>
+            {toolbar.visible_row_count} of {toolbar.total_row_count}
+            <span className="active-filters__count-suffix"> items</span>
           </span>
-          <button
-            type="button"
-            onClick={toolbar.resetAllFilters}
-            className="text-[12.5px] font-semibold text-boardtree-accent hover:text-boardtree-accent-hover"
-          >
-            Clear filters
+          <button type="button" onClick={toolbar.resetAllFilters} aria-label="Clear filters" className="active-filters__link" data-tone="accent">
+            Clear<span className="active-filters__link-suffix"> filters</span>
           </button>
         </>
       )}
@@ -85,62 +83,66 @@ function ActiveFiltersBar<TRow>({ toolbar, view_actions }: ActiveFiltersBarProps
         <button
           type="button"
           onClick={view_actions!.resetToView}
+          aria-label="Reset to view"
           title="Your unsaved changes to this view are remembered for you. Reset to show the view as saved."
-          className="text-[12.5px] font-semibold text-boardtree-text-secondary hover:text-boardtree-text"
+          className="active-filters__link"
+          data-tone="secondary"
         >
-          Reset to view
+          Reset<span className="active-filters__link-suffix"> to view</span>
         </button>
       )}
       {chips.length > 0 && (
         <button
           type="button"
           onClick={toggleCollapsed}
-          className="text-[12.5px] font-medium text-boardtree-text-faint hover:text-boardtree-text"
+          aria-expanded={!is_collapsed}
+          aria-label={is_collapsed ? "Show details" : "Hide details"}
+          className="active-filters__link"
+          data-tone="faint"
         >
-          {is_collapsed ? "Show details" : "Hide details"}
+          {is_collapsed ? "Show" : "Hide"}
+          <span className="active-filters__link-suffix"> details</span>
         </button>
       )}
-    </>
+    </div>
   );
 
   if (is_collapsed) {
     const setting_count = chips.length;
     return (
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {setting_count > 0 && (
-          <span className="flex h-7 items-center rounded-full border border-boardtree-border bg-boardtree-hover px-3 text-[12.5px] font-medium text-boardtree-text">
-            {setting_count === 1 ? "1 setting applied" : `${setting_count} settings applied`}
-          </span>
-        )}
+      <div className="active-filters" data-collapsed="true">
+        <div className="active-filters__chips">
+          {setting_count > 0 && (
+            <span className="active-filters__chip" data-summary="true">
+              <span className="active-filters__chip-label">
+                {setting_count === 1 ? "1 setting applied" : `${setting_count} settings applied`}
+              </span>
+            </span>
+          )}
+        </div>
         {trailing}
       </div>
     );
   }
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      {chips.map((chip) => (
-        <span
-          key={chip.id}
-          className="flex h-7 max-w-[340px] items-center gap-1 rounded-full border border-boardtree-border bg-boardtree-hover pl-3 pr-1 text-[12.5px] font-medium text-boardtree-text"
-        >
-          <button type="button" onClick={() => openChipPanel(chip)} className="min-w-0 truncate text-left hover:text-boardtree-accent" title={chip.label}>
-            {chip.label}
-          </button>
-          <button
-            type="button"
-            onClick={chip.onRemove}
-            aria-label={`Remove ${chip.label}`}
-            className="flex h-5 w-5 flex-none items-center justify-center rounded-full text-boardtree-text-faint hover:bg-boardtree-hover-strong hover:text-boardtree-text"
-          >
-            <CloseIcon size={9} />
-          </button>
-        </span>
-      ))}
+    <div className="active-filters">
+      <div className="active-filters__chips" role="list" aria-label="Applied filters">
+        {chips.map((chip) => (
+          <span key={chip.id} role="listitem" className="active-filters__chip">
+            <button type="button" onClick={() => openChipPanel(chip)} className="active-filters__chip-label" title={chip.label}>
+              {chip.label}
+            </button>
+            <button type="button" onClick={chip.onRemove} aria-label={`Remove ${chip.label}`} className="active-filters__chip-remove">
+              <CloseIcon size={9} />
+            </button>
+          </span>
+        ))}
 
-      {toolbar.advanced_filter_operator === "or" && advanced_item_count > 1 && (
-        <span className="text-[12px] font-medium text-boardtree-text-muted">Advanced rules match any</span>
-      )}
+        {toolbar.advanced_filter_operator === "or" && advanced_item_count > 1 && (
+          <span className="active-filters__note">Advanced rules match any</span>
+        )}
+      </div>
 
       {trailing}
     </div>

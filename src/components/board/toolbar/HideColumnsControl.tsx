@@ -168,6 +168,7 @@ function HideColumnsControl<TRow>({ toolbar, view_actions }: HideColumnsControlP
         <ToolbarButton
           ref={button_ref}
           label="Hide"
+          collapse_tier={1}
           Icon={HideIcon}
           is_open={is_open}
           has_selection={hidden_count > 0}

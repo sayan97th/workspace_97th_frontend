@@ -25,6 +25,7 @@ import ConditionalColoringPanel from "./toolbar/ConditionalColoringPanel";
 import BoardPopover from "./toolbar/BoardPopover";
 import ActiveFiltersBar from "./toolbar/ActiveFiltersBar";
 import GiveFeedbackModal from "./GiveFeedbackModal";
+import "./toolbar/board-toolbar.scss";
 
 /** The inline panel's width matches the toolbar row's own width, capped at this value. */
 const INLINE_PANEL_MAX_WIDTH = 900;
@@ -103,11 +104,11 @@ function BoardToolbar<TRow>({
   }, []);
 
   return (
-    <div>
+    <div className="board-toolbar">
       <div ref={toolbar_row_ref} className="board-toolbar__row relative flex items-center gap-1">
         <div
           ref={new_item_menu_anchor_ref}
-          className="mr-3 flex h-8 flex-none items-stretch overflow-hidden rounded-[4px] bg-boardtree-accent text-white"
+          className="board-toolbar__new-item mr-3 flex h-8 flex-none items-stretch overflow-hidden rounded-[4px] bg-boardtree-accent text-white"
         >
           <button
             type="button"
@@ -115,7 +116,7 @@ function BoardToolbar<TRow>({
               setIsNewItemMenuOpen(false);
               onNewItem?.();
             }}
-            className="px-2 text-board-nav transition-colors hover:bg-boardtree-accent-hover"
+            className="whitespace-nowrap px-2 text-board-nav transition-colors hover:bg-boardtree-accent-hover"
           >
             {new_item_label}
           </button>
@@ -158,7 +159,7 @@ function BoardToolbar<TRow>({
 
         <button
           type="button"
-          className="flex h-6 w-6 flex-none items-center justify-center rounded-full border border-boardtree-border text-boardtree-text transition-colors hover:bg-boardtree-hover-strong"
+          className="board-toolbar__collapse flex h-6 w-6 flex-none items-center justify-center rounded-full border border-boardtree-border text-boardtree-text transition-colors hover:bg-boardtree-hover-strong"
           aria-label="Collapse all groups"
         >
           <CollapseTableIcon size={14} />

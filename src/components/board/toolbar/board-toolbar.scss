@@ -1,0 +1,359 @@
+@use "../../../styles/responsive/breakpoints" as *;
+
+// Board toolbar (New item, Search, Person, Filter, Starred, Sort, Hide, Group by, ...)
+// and the applied filters bar under it, styled after monday.com.
+//
+// The toolbar answers to its own width, not the window's: a board next to an open
+// sidebar or the item drawer is narrow even on a wide screen. `.board-toolbar` is
+// a size container, and as it narrows the labels fold into icons in three steps,
+// least used first, the way monday does it:
+//
+//   wide            every label, "Filter / 1"
+//   $fold-1         Starred, Hide, Group by fold; the filter view pill drops "of Main table"
+//   $fold-2         Person and Sort fold; the filter view pill is an icon
+//   $fold-3         Search and Filter fold; only "New item" keeps its words
+//   $strip          the row turns into a swipeable strip, nothing ever wraps
+//
+// A folded button keeps its icon, tooltip and aria label, and its count becomes
+// a small badge next to the icon so applied filters stay visible at every size.
+//
+// Colors come from the `--color-boardtree-*` tokens (`monday-palette.css` in
+// light mode, `globals.css` in dark mode), so nothing here is themed by hand.
+
+$fold-1: 1080px;
+$fold-2: 900px;
+$fold-3: 680px;
+$strip: 520px;
+$chips-strip: 720px;
+$actions-short: 560px;
+
+$badge-size: 16px;
+$ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
+
+.board-toolbar {
+  container: board-toolbar / inline-size;
+  min-width: 0;
+}
+
+.board-toolbar__row {
+  flex-wrap: nowrap;
+  min-width: 0;
+  white-space: nowrap;
+
+  > * {
+    flex-shrink: 0;
+  }
+}
+
+.board-toolbar__spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+// Toolbar button parts (ToolbarButton.tsx).
+
+.board-toolbar__label,
+.board-toolbar__count {
+  white-space: nowrap;
+}
+
+.board-toolbar__count {
+  font-variant-numeric: tabular-nums;
+}
+
+// Folded: icon only, the count follows the icon as a small badge (inline, so the
+// swipe strip on phones never clips it).
+@mixin folded-button {
+  gap: 4px;
+  justify-content: center;
+  min-width: 32px;
+  padding-inline: 8px;
+
+  .board-toolbar__label {
+    display: none;
+  }
+
+  .board-toolbar__count {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: $badge-size;
+    height: $badge-size;
+    padding: 0 4px;
+    border-radius: $badge-size;
+    background: var(--color-boardtree-accent);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1;
+    pointer-events: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: board-toolbar-badge-in 180ms $ease-out;
+    }
+  }
+
+  .board-toolbar__count-separator {
+    display: none;
+  }
+}
+
+@keyframes board-toolbar-badge-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+// Folding steps.
+
+@container board-toolbar (max-width: #{$fold-1}) {
+  .board-toolbar__button[data-collapse-tier="1"] {
+    @include folded-button;
+  }
+
+  .board-toolbar .vt-source-pill-of {
+    display: none;
+  }
+}
+
+@container board-toolbar (max-width: #{$fold-2}) {
+  .board-toolbar__button[data-collapse-tier="2"] {
+    @include folded-button;
+  }
+
+  .board-toolbar .vt-source-pill {
+    justify-content: center;
+    min-width: 28px;
+    padding: 0 7px;
+  }
+
+  .board-toolbar .vt-source-pill-label {
+    display: none;
+  }
+
+  .board-toolbar .board-search {
+    width: 180px;
+
+    &[data-expanded="true"] {
+      width: 230px;
+    }
+  }
+}
+
+@container board-toolbar (max-width: #{$fold-3}) {
+  .board-toolbar__button[data-collapse-tier="3"] {
+    @include folded-button;
+  }
+
+  .board-toolbar__new-item {
+    margin-right: 6px;
+  }
+
+  .board-toolbar .vt-source-pill {
+    margin-right: 4px;
+  }
+
+  .board-toolbar .board-search {
+    width: 150px;
+
+    &[data-expanded="true"] {
+      width: 190px;
+    }
+  }
+}
+
+// Last resort, phones and very narrow panes: a strip that scrolls sideways.
+@container board-toolbar (max-width: #{$strip}) {
+  .board-toolbar__row {
+    @include swipe-strip;
+    @include fade-right-edge;
+  }
+
+  // The spacer would push "Collapse all groups" past the strip's end.
+  .board-toolbar__spacer {
+    display: none;
+  }
+}
+
+// Applied filters bar (ActiveFiltersBar.tsx).
+
+.active-filters {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px 12px;
+  min-width: 0;
+  margin-top: 8px;
+  font-family: var(--font-outfit);
+
+  &__chips {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    max-width: 320px;
+    height: 28px;
+    padding: 0 3px 0 12px;
+    border: 1px solid var(--color-boardtree-border);
+    border-radius: 14px;
+    background: var(--color-boardtree-hover);
+    color: var(--color-boardtree-text);
+    font-size: 12.5px;
+    font-weight: 500;
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease;
+
+    &:hover {
+      border-color: var(--color-boardtree-accent);
+    }
+
+    &[data-summary="true"] {
+      padding-right: 12px;
+    }
+  }
+
+  &__chip-label {
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:is(button):hover {
+      color: var(--color-boardtree-accent);
+    }
+  }
+
+  &__chip-remove {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    color: var(--color-boardtree-text-faint);
+
+    &:hover {
+      background: var(--color-boardtree-hover-strong);
+      color: var(--color-boardtree-text);
+    }
+  }
+
+  &__note {
+    flex: none;
+    color: var(--color-boardtree-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  // Count and links never wrap or get cut off, the chips give way instead.
+  &__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    height: 28px;
+    white-space: nowrap;
+  }
+
+  &__count {
+    padding-right: 12px;
+    border-right: 1px solid var(--color-boardtree-border);
+    color: var(--color-boardtree-text-muted);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__link {
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: color 120ms ease;
+
+    &[data-tone="accent"] {
+      color: var(--color-boardtree-accent);
+
+      &:hover {
+        color: var(--color-boardtree-accent-hover);
+      }
+    }
+
+    &[data-tone="secondary"] {
+      color: var(--color-boardtree-text-secondary);
+
+      &:hover {
+        color: var(--color-boardtree-text);
+      }
+    }
+
+    &[data-tone="faint"] {
+      color: var(--color-boardtree-text-faint);
+      font-weight: 500;
+
+      &:hover {
+        color: var(--color-boardtree-text);
+      }
+    }
+  }
+}
+
+// Narrow: the chips become one swipeable line so the bar keeps a single row.
+@container board-toolbar (max-width: #{$chips-strip}) {
+  .active-filters {
+    align-items: center;
+  }
+
+  .active-filters__chips {
+    flex-wrap: nowrap;
+    @include swipe-strip;
+    @include fade-right-edge(20px);
+  }
+
+  .active-filters__chip {
+    max-width: 220px;
+  }
+}
+
+// Narrower: shorter wording, "24 of 26" and "Clear" instead of the full sentences.
+@container board-toolbar (max-width: #{$actions-short}) {
+  .active-filters__count-prefix,
+  .active-filters__count-suffix,
+  .active-filters__link-suffix {
+    display: none;
+  }
+
+  .active-filters__actions {
+    gap: 10px;
+  }
+
+  .active-filters__count {
+    padding-right: 10px;
+  }
+}
+
+// Phones: chips on their own line, the count and links right under them.
+@container board-toolbar (max-width: 380px) {
+  .active-filters {
+    flex-wrap: wrap;
+  }
+
+  .active-filters__chips {
+    flex-basis: 100%;
+  }
+}

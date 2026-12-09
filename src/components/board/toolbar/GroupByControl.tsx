@@ -97,6 +97,7 @@ function GroupByControl<TRow>({ toolbar, view_actions, onSubmitFeedback }: Group
         <ToolbarButton
           ref={button_ref}
           label="Group by"
+          collapse_tier={1}
           Icon={GroupByIcon}
           is_open={is_open}
           has_selection={is_grouped}

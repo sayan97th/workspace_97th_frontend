@@ -61,6 +61,8 @@ const FilterViewSourceBadge: React.FC<FilterViewSourceBadgeProps> = ({
         data-open={is_open}
         aria-haspopup="dialog"
         aria-expanded={is_open}
+        aria-label={`Filter view of ${source_label}`}
+        title={`Filter view of ${source_label}`}
         onClick={() => setIsOpen((current) => !current)}
       >
         <FilterIcon size={14} />

@@ -44,29 +44,13 @@
   }
 }
 
-// From tablet width down the toolbar no longer fits on one line. Rather than
-// squeezing labels onto two lines or cutting them off at Filter, it becomes a
-// swipeable strip (New item, Search, Person, Filter, Sort, Hide, Group by, ...).
-@include tablet-down {
-  .board-toolbar__row {
-    @include swipe-strip;
-    @include fade-right-edge;
-    white-space: nowrap;
-
-    > * {
-      flex-shrink: 0;
-    }
-  }
-
-  // The spacer would push "Collapse all groups" past the strip's end.
-  .board-toolbar__spacer {
-    display: none;
-  }
-}
+// The toolbar itself folds its labels into icons by its own width (container
+// queries in `components/board/toolbar/board-toolbar.scss`) and only turns into
+// a swipeable strip when even the icons do not fit.
 
 @include phone {
   // On phones the strip bleeds to the screen edges so it scrolls under the gutter.
-  .board-toolbar__row {
+  .board-shell__toolbar .board-toolbar__row {
     margin-inline: -$phone-gutter;
     padding-inline: $phone-gutter;
     scroll-padding-inline: $phone-gutter;
