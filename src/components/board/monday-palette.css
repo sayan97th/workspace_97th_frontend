@@ -68,11 +68,13 @@ html:not(.dark) .board-chrome-theme {
  * other views keep the Neutral 50 page their cards float on.
  * `board-shell--table` paints the same white while the board is still
  * loading, so the page never flashes from Neutral 50 to white.
- * The Chart view is a widgets view since 2026-12-08, like monday's, so it
- * keeps the dashboard page its widget cards float on.
+ * The Chart and Dashboard tabs are widgets views: their title and tabs sit
+ * on the same white as the Table view (client request 2026-12-08), while
+ * the widget canvas below keeps its own soft gray for the cards.
  */
 html:not(.dark) .board-shell--table,
-html:not(.dark) .board-shell:has(.table-board-view) {
+html:not(.dark) .board-shell:has(.table-board-view),
+html:not(.dark) .board-shell:has(.board-dashboard-view) {
   --color-shell-bg: #ffffff;
 }
 
