@@ -96,6 +96,20 @@ const ICONS: Record<DashboardChartType, React.ReactNode> = {
       {line("M4 22 H10 V19 H16 V21 H22 V14 H28", PURPLE)}
     </>
   ),
+  stacked_line: (
+    <>
+      {line("M4 13 L10 9 L16 12 L22 6 L28 8", BLUE)}
+      {line("M4 19 L10 15 L16 18 L22 12 L28 14", PURPLE)}
+      {line("M4 24 L10 21 L16 23 L22 19 L28 20", SKY)}
+    </>
+  ),
+  stacked_line_100: (
+    <>
+      {line("M4 6 H28", ORANGE)}
+      {line("M4 12 L10 10 L16 13 L22 9 L28 11", BLUE)}
+      {line("M4 19 L10 16 L16 19 L22 15 L28 17", PURPLE)}
+    </>
+  ),
   area: (
     <>
       <path d="M4 16 L10 11 L15 17 L21 8 L28 6 V27 H4 Z" fill={PURPLE} opacity="0.35" />

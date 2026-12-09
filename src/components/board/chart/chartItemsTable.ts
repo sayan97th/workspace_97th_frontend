@@ -76,7 +76,9 @@ export const buildItemsTable = (items: WidgetItem[], boards: DashboardDataBoard[
       all.push({ key, label: column.label, type: column.type });
     })
   );
-  const columns = picked && picked.length > 0 ? all.filter((column) => picked.includes(column.key)) : all;
+  // Picks of another level (items vs subitems) match nothing here: show every column then.
+  const matched = all.filter((column) => picked?.includes(column.key));
+  const columns = matched.length > 0 ? matched : all;
   const people_by_id = new Map(people.map((person) => [person.id, person]));
 
   const rows = items.slice(0, MAX_TABLE_ROWS).map((item) => ({

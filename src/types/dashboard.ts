@@ -91,6 +91,8 @@ export type DashboardChartType =
   | "line"
   | "line_smooth"
   | "line_stepped"
+  | "stacked_line"
+  | "stacked_line_100"
   | "area"
   | "stacked_area"
   | "stacked_area_100"
@@ -142,7 +144,7 @@ export type DashboardWidgetSettings = {
   board_ids?: number[];
   // Chart
   chart_type?: DashboardChartType;
-  /** "__group__", "__board__" or a column key. */
+  /** "__group__", "__board__", a column key, or "subitem:" + a subitem column key (charts the subitems). */
   x_axis?: string | null;
   split_by?: string | null;
   aggregate?: DashboardAggregate;
@@ -262,12 +264,18 @@ export type DashboardDataItem = {
   values: Record<string, unknown>;
 };
 
+/** A subitem, with its parent's group so "Groups" and the filters narrow it like its parent. */
+export type DashboardDataSubitem = DashboardDataItem & { parent_id: number };
+
 export type DashboardDataBoard = {
   id: number;
   label: string;
   columns: DashboardDataColumn[];
   groups: DashboardDataGroup[];
   items: DashboardDataItem[];
+  /** The subitems' own columns, for a chart on a "Subitems of" X-axis. Missing on older payloads. */
+  subitem_columns?: DashboardDataColumn[];
+  subitems?: DashboardDataSubitem[];
 };
 
 export type DashboardDataPerson = { id: string; full_name: string; profile_photo_url: string | null };

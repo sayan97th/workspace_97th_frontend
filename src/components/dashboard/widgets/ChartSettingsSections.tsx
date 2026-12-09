@@ -1,6 +1,6 @@
 "use client";
 import React, { useMemo, useRef, useState } from "react";
-import { ArrowDownUp, Check, ChevronDown, Info, PaintBucket, Plus, RotateCcw, Search, X } from "lucide-react";
+import { ArrowDown10, ArrowDownZA, ArrowUp01, ArrowUpAZ, Check, ChevronDown, Info, PaintBucket, Plus, RotateCcw, Search, X } from "lucide-react";
 import BoardPopover from "@/components/board/toolbar/BoardPopover";
 import Tooltip from "@/components/ui/tooltip/Tooltip";
 import type {
@@ -28,11 +28,13 @@ import {
   MEASURE_PALETTE,
   NUMBER_TYPES,
   STATUS_TYPES,
+  SUBITEM_PREFIX,
   TOP_GROUP,
   buildChart,
   buildFunnel,
   chartBenchmarks,
   chartGroupKey,
+  chartLevel,
   chartSeriesSettings,
   chartShape,
   columnKey,
@@ -74,7 +76,8 @@ const CHART_TYPE_SECTIONS: { title: string; types: { value: DashboardChartType; 
     types: [
       { value: "line", label: "Line" },
       { value: "line_smooth", label: "Smooth line" },
-      { value: "line_stepped", label: "Stepped line" },
+      { value: "stacked_line", label: "Stacked line" },
+      { value: "stacked_line_100", label: "100% stacked line" },
     ],
   },
   {
@@ -107,12 +110,12 @@ const CHART_TYPE_SECTIONS: { title: string; types: { value: DashboardChartType; 
 
 const NUMBER_FUNCTIONS: DashboardAggregate[] = ["sum", "average", "median", "min", "max"];
 
-const SORT_OPTIONS: { value: DashboardChartSort; label: string }[] = [
-  { value: "default", label: "Default" },
-  { value: "x_asc", label: "X-axis ascending" },
-  { value: "x_desc", label: "X-axis descending" },
-  { value: "y_asc", label: "Y-axis ascending" },
-  { value: "y_desc", label: "Y-axis descending" },
+/** monday's "Sort by" list. "default" (the label order set in "Edit color, name and order") is not listed. */
+const SORT_OPTIONS: ChartColumnOption[] = [
+  { value: "y_asc", label: "Y-axis ascending", icon: <ArrowUp01 size={16} /> },
+  { value: "y_desc", label: "Y-axis descending", icon: <ArrowDown10 size={16} /> },
+  { value: "x_asc", label: "X-axis ascending", icon: <ArrowUpAZ size={16} /> },
+  { value: "x_desc", label: "X-axis descending", icon: <ArrowDownZA size={16} /> },
 ];
 
 const DATE_BUCKETS: { value: DashboardDateBucket; label: string }[] = [
@@ -206,14 +209,24 @@ const OptionCheck: React.FC<{ checked: boolean; onChange: () => void; label: str
   </div>
 );
 
-/** The board a list of options belongs to, like monday's "New Board" heading. */
-const BoardHeading: React.FC<{ label: string }> = ({ label }) => (
+/** The board a list of options belongs to, like monday's "New Board" and "Subitems of New Board" headings. */
+const BoardHeading: React.FC<{ label: string; is_subitems?: boolean }> = ({ label, is_subitems = false }) => (
   <div className="chart-settings__board">
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-      <rect x="1.75" y="2.5" width="12.5" height="11" rx="1.5" />
-      <path d="M1.75 6h12.5M6 6v7.5" />
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {is_subitems ? (
+        <>
+          <rect x="1.75" y="2" width="6" height="4" rx="1" />
+          <rect x="8.25" y="10" width="6" height="4" rx="1" />
+          <path d="M4.75 6v6h3.5" />
+        </>
+      ) : (
+        <>
+          <rect x="1.75" y="2.5" width="12.5" height="11" rx="1.5" />
+          <path d="M1.75 6h12.5M6 6v7.5" />
+        </>
+      )}
     </svg>
-    <span>{label}</span>
+    <span>{is_subitems ? `Subitems of ${label}` : label}</span>
   </div>
 );
 
@@ -247,14 +260,18 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, d
   const is_pie = shape.family === "pie";
   const is_funnel = shape.family === "funnel";
   const has_axes = hasAxes(chart_type);
-  const x_axis = resolveDimension(boards, settings.x_axis);
+  // A subitem X-axis charts the subitems: the Y-axis, split and table read the subitem columns.
+  const level = useMemo(() => chartLevel(boards, { x_axis: settings.x_axis }), [boards, settings.x_axis]);
+  const level_boards = level.boards;
+  const x_axis = resolveDimension(level_boards, level.x_axis);
   const dimension_columns = mergedColumns(boards, DIMENSION_TYPES);
-  const number_columns = mergedColumns(boards, NUMBER_TYPES);
-  const series = chartSeriesSettings(boards, settings);
+  const subitem_dimension_columns = mergedColumns(boards.map((board) => ({ ...board, columns: board.subitem_columns ?? [] })), DIMENSION_TYPES);
+  const number_columns = mergedColumns(level_boards, NUMBER_TYPES);
+  const series = chartSeriesSettings(level_boards, settings);
   const mode: DashboardYAxisMode = settings.y_axis_mode ?? (series.length > 1 && new Set(series.map((entry) => entry.aggregate)).size > 1 ? "one_by_one" : "all_at_once");
   const shared_aggregate: DashboardAggregate = series.find((entry) => entry.aggregate !== "count")?.aggregate ?? "sum";
   const is_multi = series.length > 1;
-  const split_column = mergedColumns(boards).find((column) => column.key === settings.split_by);
+  const split_column = mergedColumns(level_boards).find((column) => column.key === settings.split_by);
   const uses_dates = [x_axis.column?.type, is_multi ? undefined : split_column?.type].some((type) => type && DATE_TYPES.includes(type));
   const board_label = boards.length === 1 ? boards[0].label : `${boards.length} boards`;
 
@@ -319,12 +336,16 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, d
 
   const column_options = [{ value: COUNT_SERIES, label: "Count items" }, ...number_columns.map((column) => ({ value: column.key, label: column.label }))];
 
-  const x_axis_options: ChartColumnOption[] = [
-    ...dimension_columns.map((column) => ({ value: column.key, label: column.label, type: column.type })),
+  const level_extras: ChartColumnOption[] = [
     { value: GROUP_DIMENSION, label: "Group", icon: <DimensionGlyph kind="group" /> },
     ...(boards.length > 1 ? [{ value: BOARD_DIMENSION, label: "Board", icon: <DimensionGlyph kind="board" /> }] : []),
   ];
-  const split_options = x_axis_options.filter((option) => option.value !== x_axis.key);
+  const x_axis_options: ChartColumnOption[] = [...dimension_columns.map((column) => ({ value: column.key, label: column.label, type: column.type })), ...level_extras];
+  const subitem_axis_options: ChartColumnOption[] = subitem_dimension_columns.map((column) => ({ value: `${SUBITEM_PREFIX}${column.key}`, label: column.label, type: column.type }));
+  const split_options: ChartColumnOption[] = [
+    ...mergedColumns(level_boards, DIMENSION_TYPES).map((column) => ({ value: column.key, label: column.label, type: column.type })),
+    ...level_extras,
+  ].filter((option) => option.value !== x_axis.key);
 
   // ── Chart type ──
   const renderChartType = () =>
@@ -347,7 +368,25 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, d
   const renderXAxis = () => (
     <>
       <BoardHeading label={board_label} />
-      <ChartColumnPicker value={x_axis.key} options={x_axis_options} aria_label="X-axis column" onChange={(value) => onChange({ x_axis: value ?? GROUP_DIMENSION })} />
+      <ChartColumnPicker
+        value={level.is_subitems ? null : x_axis.key}
+        options={x_axis_options}
+        aria_label="X-axis column"
+        is_clearable
+        onChange={(value) => onChange({ x_axis: value ?? GROUP_DIMENSION, split_by: null })}
+      />
+      {subitem_axis_options.length > 0 && (
+        <>
+          <BoardHeading label={board_label} is_subitems />
+          <ChartColumnPicker
+            value={level.is_subitems ? `${SUBITEM_PREFIX}${x_axis.key}` : null}
+            options={subitem_axis_options}
+            aria_label="Subitems X-axis column"
+            is_clearable
+            onChange={(value) => onChange({ x_axis: value ?? null, split_by: null })}
+          />
+        </>
+      )}
       {uses_dates && (
         <>
           <span className="chart-settings__label">Group dates by</span>
@@ -363,7 +402,7 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, d
       <div className="chart-settings__columns">
         <Checkbox checked={isPicked(COUNT_SERIES)} onChange={() => togglePicked(COUNT_SERIES)}>
           <DimensionGlyph kind="count" />
-          <span className="chart-settings__column-name">Count items</span>
+          <span className="chart-settings__column-name">{level.is_subitems ? "Count subitems" : "Count items"}</span>
         </Checkbox>
         {number_columns.map((column) => (
           <Checkbox key={column.key} checked={isPicked(column.key)} disabled={!isPicked(column.key) && series.length >= MAX_CHART_SERIES} onChange={() => togglePicked(column.key)}>
@@ -372,7 +411,7 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, d
             {boards.length > 1 && <span className="chart-settings__column-count">({column.ids_by_board.size}/{boards.length})</span>}
           </Checkbox>
         ))}
-        {number_columns.length === 0 && <p className="widget-settings__hint">Add a Numbers column to chart totals.</p>}
+        {number_columns.length === 0 && <p className="widget-settings__hint">No number columns.</p>}
       </div>
       <div className="chart-settings__divider" />
       <span className="chart-settings__label">Calculation</span>
@@ -482,7 +521,7 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, d
 
   const renderYAxis = () => (
     <>
-      <BoardHeading label={board_label} />
+      <BoardHeading label={board_label} is_subitems={level.is_subitems} />
       {mode === "all_at_once" ? renderAllAtOnce() : renderOneByOne()}
       <button type="button" className="chart-settings__link" onClick={() => changeMode(mode === "all_at_once" ? "one_by_one" : "all_at_once")}>
         {mode === "all_at_once" ? "Set color, label and calculation per column" : "Use one calculation for all columns"}
@@ -561,12 +600,11 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, d
             items={shown_categories}
             getKey={(category) => category.key}
             renderItem={renderLabelRow}
-            is_disabled={!is_manual_order || search !== ""}
+            is_disabled={search !== ""}
             aria_label="Labels"
-            onReorder={(keys) => onChange({ category_order: keys })}
+            onReorder={(keys) => onChange({ category_order: keys, sort_by: "default" })}
           />
         )}
-        {!is_manual_order && categories.length > 1 && <p className="widget-settings__hint">Set Sort by to Default to drag labels.</p>}
       </div>
     </BoardPopover>
   );
@@ -585,23 +623,19 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, d
           <div className="chart-settings__divider" />
           <div className="chart-settings__row-head">
             <span className="chart-settings__label">Sort by</span>
-            <Tooltip content="Order of the X-axis. Default follows the label order you set." placement="left" className="flex">
+            <Tooltip content="Order of the X-axis. Dragging labels in Edit color, name and order sets a custom order." placement="left" className="flex">
               <span className="chart-settings__info" role="img" aria-label="About Sort by">
                 <Info size={15} />
               </span>
             </Tooltip>
           </div>
-          <label className="chart-settings__select-with-icon">
-            <ArrowDownUp size={15} aria-hidden="true" />
-            <select aria-label="Sort by" value={settings.sort_by ?? "default"} onChange={(event) => onChange({ sort_by: event.target.value as DashboardChartSort })}>
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={16} aria-hidden="true" />
-          </label>
+          <ChartColumnPicker
+            value={is_manual_order ? null : (settings.sort_by ?? null)}
+            options={SORT_OPTIONS}
+            aria_label="Sort by"
+            placeholder="Labels order"
+            onChange={(value) => value && onChange({ sort_by: value as DashboardChartSort })}
+          />
         </>
       )}
 
@@ -759,7 +793,7 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, d
   const table_columns = useMemo(() => {
     const seen = new Set<string>();
     const list: ChartColumnOption[] = [{ value: NAME_COLUMN, label: "Name", type: "text" }];
-    boards.forEach((board) =>
+    level_boards.forEach((board) =>
       board.columns.forEach((column) => {
         const key = columnKey(column);
         if (seen.has(key)) return;
@@ -768,7 +802,7 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, d
       })
     );
     return list;
-  }, [boards]);
+  }, [level_boards]);
   const picked_columns = settings.table_columns ?? [];
   const is_all_columns = picked_columns.length === 0;
   const isColumnShown = (key: string) => is_all_columns || picked_columns.includes(key);
@@ -781,10 +815,10 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, d
   const renderColumns = () => (
     <>
       <span className="chart-settings__label">Choose which columns to show</span>
-      <BoardHeading label={board_label} />
+      <BoardHeading label={board_label} is_subitems={level.is_subitems} />
       <div className="chart-settings__columns">
         <Checkbox checked={is_all_columns} onChange={() => onChange({ table_columns: [] })}>
-          <span className="chart-settings__column-name">All columns for this {boards.length > 1 ? "dashboard" : "Board"}</span>
+          <span className="chart-settings__column-name">{level.is_subitems ? "All subitem columns" : `All columns for this ${boards.length > 1 ? "dashboard" : "Board"}`}</span>
         </Checkbox>
         {table_columns.map((column) => (
           <Checkbox key={column.value} checked={isColumnShown(column.value)} onChange={() => toggleColumn(column.value)}>

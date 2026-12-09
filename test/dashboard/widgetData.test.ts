@@ -13,6 +13,7 @@ import {
   hasAxes,
   buildFiles,
   buildNumbers,
+  chartLevel,
   filteredItems,
 } from "@/components/dashboard/widgets/widgetData";
 import { buildItemsTable } from "@/components/board/chart/chartItemsTable";
@@ -337,6 +338,8 @@ describe("chart widget: gallery types, top/bottom, benchmarks, vote and the item
   test("every gallery type has a shape, unknown types draw as bars", () => {
     expect(chartShape("stacked_column_100")).toMatchObject({ family: "bar", is_horizontal: true, stack: "percent" });
     expect(chartShape("line_stepped")).toMatchObject({ family: "line", curve: "stepline" });
+    expect(chartShape("stacked_line")).toMatchObject({ family: "line", stack: "normal" });
+    expect(chartShape("stacked_line_100")).toMatchObject({ family: "line", stack: "percent" });
     expect(chartShape("donut")).toMatchObject({ family: "pie", is_donut: true });
     expect(chartShape("radar")).toMatchObject({ family: "bar", stack: "none" });
     expect(hasAxes("area")).toBe(true);
@@ -368,5 +371,53 @@ describe("chart widget: gallery types, top/bottom, benchmarks, vote and the item
     expect(table.columns.map((column) => column.label)).toEqual(["Name", "Status", "Owner"]);
     expect(table.rows[0].cells).toEqual([{ text: "The Book Thief" }, { text: "Done", color: "#00c875" }, { text: "Alex Kim" }]);
     expect(buildItemsTable(chart.items, data.boards, data.people, undefined).columns).toHaveLength(6);
+  });
+});
+
+describe("chart widget: Subitems of X-axis", () => {
+  const with_subitems: DashboardWidgetData = {
+    ...data,
+    boards: [
+      {
+        ...data.boards[0],
+        groups: [
+          { id: 100, name: "Kids Fiction", color: "#579bfc" },
+          { id: 101, name: "Classics", color: "#a25ddc" },
+        ],
+        subitem_columns: [
+          { id: "90", label: "Stage", type: "status", options: status_options },
+          { id: "91", label: "Hours", type: "number", options: [] },
+        ],
+        subitems: [
+          { ...item(11, "Edit", { "90": "a", "91": 2 }), parent_id: 1 },
+          { ...item(12, "Print", { "90": "a", "91": 3 }), parent_id: 1 },
+          { ...item(13, "Ship", { "90": "b", "91": 4 }, 101), parent_id: 2 },
+        ],
+      },
+    ],
+  };
+  // War and Peace sits in the second group.
+  with_subitems.boards[0].items = with_subitems.boards[0].items.map((entry) => (entry.id === 2 ? { ...entry, group_id: 101 } : entry));
+
+  test("a subitem column on the X-axis counts subitems by their own labels", () => {
+    const chart = buildChart(with_subitems, { x_axis: "subitem:status:stage" }, no_filter);
+    expect(chart.categories.map((category) => category.label)).toEqual(["Done", "Working on it"]);
+    expect(chart.series[0].data).toEqual([2, 1]);
+    expect(chart.x_label).toBe("Stage");
+    expect(chart.y_label).toBe("Subitems");
+  });
+
+  test("the Y-axis sums subitem numbers, and filters and groups run on the parents", () => {
+    const settings = { x_axis: "subitem:status:stage", y_columns: [{ column: "number:hours", aggregate: "sum" as const }] };
+    expect(buildChart(with_subitems, settings, no_filter).series[0].data).toEqual([5, 4]);
+    expect(buildChart(with_subitems, settings, { ...no_filter, search_query: "war" }).series[0].data).toEqual([4]);
+    expect(buildChart(with_subitems, { ...settings, group_ids: [chartGroupKey(1, 100)] }, no_filter).series[0].data).toEqual([5]);
+  });
+
+  test("the level swaps in the subitem columns only for a subitem X-axis", () => {
+    expect(chartLevel(with_subitems.boards, { x_axis: "status:status" }).is_subitems).toBe(false);
+    const level = chartLevel(with_subitems.boards, { x_axis: "subitem:status:stage" });
+    expect(level.x_axis).toBe("status:stage");
+    expect(level.boards[0].columns.map((column) => column.label)).toEqual(["Stage", "Hours"]);
   });
 });

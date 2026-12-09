@@ -34,7 +34,9 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
   const shape = chartShape(chart_type);
   const is_pie = shape.family === "pie";
   const is_bubble = shape.family === "bubble";
-  const apex_type: ApexType = is_pie ? (shape.is_donut ? "donut" : "pie") : shape.family === "funnel" ? "bar" : shape.family;
+  // Stacked lines draw as unfilled stacked areas: ApexCharts stacks areas, not lines.
+  const is_stacked_line = shape.family === "line" && shape.stack !== "none";
+  const apex_type: ApexType = is_pie ? (shape.is_donut ? "donut" : "pie") : shape.family === "funnel" ? "bar" : is_stacked_line ? "area" : shape.family;
   const benchmarks = useMemo(
     () => (is_pie || shape.stack === "percent" ? [] : chartBenchmarks(settings).filter((line): line is DashboardBenchmarkLine & { value: number } => typeof line.value === "number")),
     [settings, is_pie, shape.stack]
@@ -170,8 +172,9 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
         is_bar && result.is_multi_measure && !is_stacked
           ? { show: true, width: 4, colors: ["transparent"] }
           : { curve: shape.curve, width: shape.family === "line" ? 2.5 : shape.family === "area" ? 2 : is_pie ? 1 : 0, ...(is_pie ? { colors: [is_dark ? "#1f2a2a" : "#fff"] } : {}) },
-      fill:
-        shape.family === "area"
+      fill: is_stacked_line
+        ? { type: "solid", opacity: 0 }
+        : shape.family === "area"
           ? is_stacked
             ? { type: "solid", opacity: 0.55 }
             : { type: "gradient", gradient: { shadeIntensity: 0, opacityFrom: 0.45, opacityTo: 0.05, stops: [0, 95] } }
@@ -201,7 +204,7 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
         ...(is_bubble ? { z: { title: "" } } : {}),
       },
     } as ApexOptions;
-  }, [result, shape, apex_type, is_pie, is_bubble, is_dark, settings.show_labels, benchmarks, size.width]);
+  }, [result, shape, apex_type, is_pie, is_bubble, is_stacked_line, is_dark, settings.show_labels, benchmarks, size.width]);
 
   if (gate) return gate;
   if (!result || !options) return null;

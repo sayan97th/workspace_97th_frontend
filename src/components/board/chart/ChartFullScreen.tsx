@@ -14,7 +14,7 @@ import { countAllBoardFilterPicks } from "@/components/dashboard/filter/dashboar
 import ChartSettingsSections from "@/components/dashboard/widgets/ChartSettingsSections";
 import { DashboardWidgetProvider, useDashboardWidgetContext } from "@/components/dashboard/widgets/DashboardWidgetContext";
 import ChartWidget from "@/components/dashboard/widgets/kinds/ChartWidget";
-import { buildChart, buildFunnel, chartShape, widgetBoards } from "@/components/dashboard/widgets/widgetData";
+import { buildChart, buildFunnel, chartLevel, chartShape, widgetBoards } from "@/components/dashboard/widgets/widgetData";
 import ChartItemsTable from "./ChartItemsTable";
 import { buildItemsTable, type ItemsTable } from "./chartItemsTable";
 import { chartTable, exportChartCsv, exportChartPng, exportChartSvg, funnelTable, printChart, type ChartLegendEntry, type ChartTable } from "./chartExport";
@@ -114,13 +114,14 @@ const ChartFullScreen: React.FC<ChartFullScreenProps> = ({ widget, is_settings_o
       return { table: funnelTable(funnel), items_table: buildItemsTable(funnel.items, scoped_boards, data.people, settings.table_columns), legend: [] };
     }
     const result = buildChart(data, settings, screen_filter);
+    const table_boards = chartLevel(scoped_boards, settings).boards;
     const is_pie = chartShape(settings.chart_type).family === "pie";
     const legend = is_pie
       ? result.categories.map((category) => ({ label: category.label, color: category.color }))
       : result.series.length > 1
         ? result.series.map((entry) => ({ label: entry.name, color: entry.color }))
         : [];
-    return { table: chartTable(result), items_table: buildItemsTable(result.items, scoped_boards, data.people, settings.table_columns), legend };
+    return { table: chartTable(result), items_table: buildItemsTable(result.items, table_boards, data.people, settings.table_columns), legend };
   }, [data, settings, screen_filter, is_funnel]);
 
   const changeOwnFilters = (next: Record<string, DashboardBoardFilter>) => {

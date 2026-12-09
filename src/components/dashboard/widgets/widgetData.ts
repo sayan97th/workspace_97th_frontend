@@ -49,6 +49,41 @@ const SERIES_PALETTE = ["#579bfc", "#ff642e", "#00c875", "#fdab3d", "#e2445c", "
 
 export type WidgetItem = DashboardDataItem & { board: DashboardDataBoard };
 
+// ── Subitems ─────────────────────────────────────────────────────────────────
+
+/** X-axis keys of subitem columns start with this, monday's "Subitems of <board>" picker. */
+export const SUBITEM_PREFIX = "subitem:";
+
+/** True when the chart's X-axis is a subitem column: the chart then counts subitems. */
+export const isSubitemAxis = (x_axis: string | null | undefined): boolean => typeof x_axis === "string" && x_axis.startsWith(SUBITEM_PREFIX);
+
+/** A board as its subitems see it: the subitem columns and the subitems in place of the items. */
+export const subitemBoard = (board: DashboardDataBoard): DashboardDataBoard => ({
+  ...board,
+  columns: board.subitem_columns ?? [],
+  items: board.subitems ?? [],
+});
+
+/**
+ * The level a chart reads. Filters and "Groups" always run on the items; with a subitem X-axis
+ * the subitems of the items left are charted, on their own columns.
+ */
+export const chartLevel = (
+  boards: DashboardDataBoard[],
+  settings: DashboardWidgetSettings
+): { boards: DashboardDataBoard[]; x_axis: string | null | undefined; is_subitems: boolean } => {
+  if (!isSubitemAxis(settings.x_axis)) return { boards, x_axis: settings.x_axis, is_subitems: false };
+  return { boards: boards.map(subitemBoard), x_axis: settings.x_axis!.slice(SUBITEM_PREFIX.length), is_subitems: true };
+};
+
+/** The subitems of `items`, each on its board's subitem level. */
+const subitemsOf = (items: WidgetItem[], level_boards: DashboardDataBoard[]): WidgetItem[] => {
+  const parent_ids = new Set(items.map((item) => `${item.board.id}:${item.id}`));
+  return level_boards.flatMap((board) =>
+    (board.subitems ?? []).filter((subitem) => parent_ids.has(`${board.id}:${subitem.parent_id}`)).map((subitem) => ({ ...subitem, board }))
+  );
+};
+
 export type MergedColumn = {
   key: string;
   label: string;
@@ -339,6 +374,8 @@ const CHART_SHAPES: Record<DashboardChartType, ChartShape> = {
   line: shape("line", { curve: "straight" }),
   line_smooth: shape("line", { curve: "smooth" }),
   line_stepped: shape("line", { curve: "stepline" }),
+  stacked_line: shape("line", { curve: "straight", stack: "normal" }),
+  stacked_line_100: shape("line", { curve: "straight", stack: "percent" }),
   area: shape("area"),
   stacked_area: shape("area", { stack: "normal" }),
   stacked_area_100: shape("area", { stack: "percent" }),
@@ -554,16 +591,19 @@ type ChartCell = { count: number; values: Map<string, number[]> };
  * adds a zero to an average nor drops the item from the other series.
  */
 export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): ChartResult => {
-  const boards = widgetBoards(data, settings);
+  const item_boards = widgetBoards(data, settings);
+  const level = chartLevel(item_boards, settings);
+  const boards = level.boards;
   const context: DimensionContext = {
     boards,
     people_by_id: new Map(data.people.map((person) => [person.id, person])),
     date_bucket: settings.date_bucket ?? "month",
   };
   const show_empty = settings.show_empty_values ?? false;
-  const items = chartGroupItems(widgetFilteredItems(data, boards, settings, filter), settings.group_ids);
+  const parent_items = chartGroupItems(widgetFilteredItems(data, item_boards, settings, filter), settings.group_ids);
+  const items = level.is_subitems ? subitemsOf(parent_items, boards) : parent_items;
 
-  const x_dimension = resolveDimension(boards, settings.x_axis);
+  const x_dimension = resolveDimension(boards, level.x_axis);
   const x_column = x_dimension.column;
   const measures = resolveSeries(boards, settings);
   const is_multi_measure = measures.length > 1;
@@ -650,7 +690,7 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
     series,
     total: has_split ? seriesTotal(measures[0]) : (series[0]?.total ?? 0),
     x_label: x_dimension.label,
-    y_label: is_multi_measure ? "Value" : measureLabel(measures[0]),
+    y_label: is_multi_measure ? "Value" : level.is_subitems && measureLabel(measures[0]) === "Items" ? "Subitems" : measureLabel(measures[0]),
     is_multi_measure,
     item_count: charted.length,
     items: charted,
