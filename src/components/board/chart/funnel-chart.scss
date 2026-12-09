@@ -1,0 +1,113 @@
+// Funnel chart (`FunnelChart.tsx`): thin bars, soft bands between stages, white step badges
+// and the green conversion on the right, like monday's funnel. Ink follows the board tokens,
+// so it repaints with dark mode.
+
+.funnel-chart {
+  display: block;
+  overflow: visible;
+  font-family: inherit;
+}
+
+.funnel-chart__grid {
+  line {
+    stroke: var(--color-boardtree-border-soft);
+    stroke-width: 1;
+  }
+
+  text {
+    fill: var(--color-boardtree-text-secondary);
+    font-size: 11.5px;
+  }
+}
+
+.funnel-chart__band {
+  animation: funnel-chart-fade 0.4s ease both;
+}
+
+.funnel-chart__stage {
+  animation: funnel-chart-fade 0.3s ease both;
+}
+
+.funnel-chart__bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: funnel-chart-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: inherit;
+  transition: filter 0.15s ease;
+
+  .funnel-chart__stage:hover & {
+    filter: brightness(1.08) saturate(1.1);
+  }
+}
+
+.funnel-chart__value {
+  fill: var(--color-boardtree-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.funnel-chart__label {
+  overflow: hidden;
+  color: var(--color-boardtree-text-secondary);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.funnel-chart__badge {
+  path {
+    fill: var(--color-boardtree-surface, #fff);
+    stroke: var(--color-boardtree-border-soft);
+    stroke-width: 1;
+    filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.08));
+  }
+
+  text {
+    fill: var(--color-boardtree-text);
+    font-size: 11px;
+    font-weight: 500;
+  }
+}
+
+.funnel-chart__conversion {
+  color: var(--color-boardtree-text-faint);
+
+  line {
+    stroke: currentColor;
+    stroke-width: 1.2;
+  }
+}
+
+.funnel-chart__conversion-value {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.funnel-chart__conversion-label {
+  color: var(--color-boardtree-text);
+  font-size: 12.5px;
+  line-height: 16px;
+  text-align: center;
+}
+
+@keyframes funnel-chart-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes funnel-chart-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .funnel-chart__bar,
+  .funnel-chart__band,
+  .funnel-chart__stage {
+    animation: none;
+  }
+}

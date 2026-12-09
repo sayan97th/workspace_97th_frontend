@@ -5784,7 +5784,13 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       ) : active_view_type === "file_gallery" && active_doc_view ? (
         <BoardFileGalleryView board_id={board_id} view_id={active_doc_view.id} />
       ) : active_view_type === "chart" && view_tabs.active_view_id != null ? (
-        <BoardChartView key={view_tabs.active_view_id} board_id={board_id} view_id={view_tabs.active_view_id} current_person_id={user ? String(user.id) : null} />
+        <BoardChartView
+          key={view_tabs.active_view_id}
+          board_id={board_id}
+          view_id={view_tabs.active_view_id}
+          view_name={view_tabs.active_view?.label ?? "Chart"}
+          current_person_id={user ? String(user.id) : null}
+        />
       ) : active_view_type === "form" && view_tabs.active_view_id != null ? (
         <BoardFormView board_id={board_id} view_id={view_tabs.active_view_id} can_edit={node.can_edit_structure ?? node.can_edit} />
       ) : active_view_type === "dashboard" && view_tabs.active_view_id != null && !is_embedded ? (

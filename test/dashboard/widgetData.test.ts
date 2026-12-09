@@ -3,8 +3,11 @@ import type { DashboardDataBoard, DashboardWidgetData } from "@/types/dashboard"
 import {
   BOARD_DIMENSION,
   buildBattery,
+  TOP_GROUP,
   buildChart,
   buildDated,
+  buildFunnel,
+  chartGroupKey,
   buildFiles,
   buildNumbers,
   filteredItems,
@@ -238,5 +241,90 @@ describe("chart widget: several Y axis columns, empty values and filters", () =>
     expect(chart.y_label).toBe("Sum of Actual");
     expect(chart.categories.map((category) => category.label)).toEqual(["Rachel", "Jamie"]);
     expect(chart.series[0].data).toEqual([80, 33]);
+  });
+});
+
+describe("chart widget: funnel, groups, customization and cumulative", () => {
+  const stage_options = [
+    { id: "s1", label: "New", color: "#c4c4c4" },
+    { id: "s2", label: "Discovery", color: "#0086c0" },
+    { id: "s3", label: "Proposal", color: "#784bd1" },
+    { id: "s4", label: "Won", color: "#00c875" },
+  ];
+  const deals: DashboardWidgetData = {
+    boards: [
+      {
+        id: 9,
+        label: "Deals",
+        columns: [
+          { id: "1", label: "Stage", type: "status", options: stage_options },
+          { id: "2", label: "Deal Value", type: "number", options: [] },
+        ],
+        groups: [
+          { id: 1, name: "Open", color: "#579bfc" },
+          { id: 2, name: "Closed", color: "#00c875" },
+        ],
+        items: [
+          item(1, "A", { "1": "s1", "2": 100 }, 1),
+          item(2, "B", { "1": "s1", "2": 50 }, 1),
+          item(3, "C", { "1": "s2", "2": 40 }, 1),
+          item(4, "D", { "1": "s3", "2": 30 }, 2),
+          item(5, "E", { "1": "s4", "2": 20 }, 2),
+          item(6, "F", { "2": 999 }, 2),
+        ],
+      },
+    ],
+    people: [],
+    is_truncated: false,
+    max_items: 5000,
+  };
+
+  test("each funnel stage counts the items that reached it, and conversion is last over first", () => {
+    const funnel = buildFunnel(deals, { chart_type: "funnel" }, no_filter);
+    expect(funnel.stages.map((stage) => [stage.label, stage.value])).toEqual([
+      ["New", 5],
+      ["Discovery", 3],
+      ["Proposal", 2],
+      ["Won", 1],
+    ]);
+    expect(funnel.stages[1].percent_of_previous).toBe(60);
+    expect(funnel.conversion).toBe(20);
+  });
+
+  test("hidden stages still flow through the funnel, and the order follows the drag", () => {
+    const funnel = buildFunnel(
+      deals,
+      { chart_type: "funnel", funnel_order: ["new", "proposal", "discovery", "won"], funnel_hidden: ["discovery"], y_columns: [{ column: "number:deal value", aggregate: "sum" }] },
+      no_filter
+    );
+    // Proposal now sits before Discovery: it counts C (Discovery) and E (Won) too.
+    expect(funnel.stages.map((stage) => [stage.label, stage.value])).toEqual([
+      ["New", 240],
+      ["Proposal", 90],
+      ["Won", 20],
+    ]);
+    expect(funnel.labels.find((label) => label.key === "discovery")?.is_hidden).toBe(true);
+  });
+
+  test("funnel colors follow the display option", () => {
+    expect(buildFunnel(deals, { chart_type: "funnel" }, no_filter).stages.map((stage) => stage.color)).toEqual(["#579bfc", "#579bfc", "#579bfc", "#00c875"]);
+    expect(buildFunnel(deals, { chart_type: "funnel", funnel_color_mode: "status" }, no_filter).stages[1].color).toBe("#0086c0");
+  });
+
+  test("Choose groups keeps only the picked groups, Top group follows the first one", () => {
+    expect(buildChart(deals, { group_ids: [chartGroupKey(9, 2)] }, no_filter).item_count).toBe(2);
+    expect(buildChart(deals, { group_ids: [chartGroupKey(9, TOP_GROUP)] }, no_filter).item_count).toBe(3);
+  });
+
+  test("Customize labels renames, recolors and reorders categories", () => {
+    const chart = buildChart(deals, { category_styles: { won: { label: "Closed won", color: "#ff158a" } }, category_order: ["won", "new"] }, no_filter);
+    expect(chart.categories.map((category) => category.label)).toEqual(["Closed won", "New", "Discovery", "Proposal"]);
+    expect(chart.categories[0]).toMatchObject({ color: "#ff158a", base_label: "Won", base_color: "#00c875" });
+  });
+
+  test("Cumulative adds up every point before", () => {
+    const chart = buildChart(deals, { is_cumulative: true }, no_filter);
+    expect(chart.series[0].data).toEqual([2, 3, 4, 5]);
+    expect(buildChart(deals, { is_cumulative: true, chart_type: "pie" }, no_filter).series[0].data).toEqual([2, 1, 1, 1]);
   });
 });

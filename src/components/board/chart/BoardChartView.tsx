@@ -1,6 +1,8 @@
 "use client";
-import React, { useMemo, useState } from "react";
-import { RotateCw, Settings } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import { FileImage, FileSpreadsheet, FileType2, MoreHorizontal, PanelBottom, Printer, RotateCw, Settings } from "lucide-react";
+import ActionMenu from "@/components/ui/dropdown/ActionMenu";
+import { useToast } from "@/components/ui/toast/ToastProvider";
 import Tooltip from "@/components/ui/tooltip/Tooltip";
 import { BoardLoadingSpinner, CenteredMessage } from "@/app/(admin)/boards/_components/BoardRouteStates";
 import { CloseIcon, SearchIcon } from "@/icons/workspace-icons";
@@ -12,6 +14,9 @@ import useBoardPeopleOptions from "@/components/dashboard/board-view/useBoardPeo
 import ChartSettingsSections from "@/components/dashboard/widgets/ChartSettingsSections";
 import { DashboardWidgetProvider, type DashboardWidgetContextValue } from "@/components/dashboard/widgets/DashboardWidgetContext";
 import ChartWidget from "@/components/dashboard/widgets/kinds/ChartWidget";
+import { buildChart, buildFunnel } from "@/components/dashboard/widgets/widgetData";
+import ChartDataTable from "./ChartDataTable";
+import { chartTable, exportChartCsv, exportChartPng, exportChartSvg, funnelTable, printChart, type ChartLegendEntry, type ChartTable } from "./chartExport";
 import useBoardChartView from "./useBoardChartView";
 import "@/components/dashboard/dashboard.scss";
 import "@/components/dashboard/widgets/widgets.scss";
@@ -28,6 +33,8 @@ const SaveFilterIcon: React.FC = () => (
 export type BoardChartViewProps = {
   board_id: number;
   view_id: number;
+  /** The tab's name, used as the title of exported files. */
+  view_name?: string;
   current_person_id?: string | null;
 };
 
@@ -35,15 +42,63 @@ export type BoardChartViewProps = {
  * The "Chart" board view, like monday.com's: the board's items charted on the device by the
  * dashboard widget engine, with "Type to filter", People and Filter (Quick and Advanced, e.g.
  * "Due is This week") narrowing items before anything is added up, and the Settings panel
- * on the right (X Axis, Y Axis with several columns side by side, Customize).
+ * on the right (Chart type, X Axis, Y Axis, More settings, Customization, Choose groups).
+ * The split button shows the numbers behind the chart under it, "..." exports or prints it.
  */
-const BoardChartView: React.FC<BoardChartViewProps> = ({ board_id, view_id, current_person_id = null }) => {
+const BoardChartView: React.FC<BoardChartViewProps> = ({ board_id, view_id, view_name = "Chart", current_person_id = null }) => {
   const chart = useBoardChartView(board_id, view_id);
   const people = useBoardPeopleOptions(board_id, current_person_id);
+  const toast = useToast();
   const [is_settings_open, setIsSettingsOpen] = useState(true);
   const [is_filter_open, setIsFilterOpen] = useState(false);
+  const [is_split, setIsSplit] = useState(false);
+  const [is_menu_open, setIsMenuOpen] = useState(false);
+  const menu_button_ref = useRef<HTMLButtonElement | null>(null);
+  const card_ref = useRef<HTMLElement | null>(null);
 
   const widget_filter = useMemo(() => ({ ...chart.filter, current_person_id }), [chart.filter, current_person_id]);
+  const is_funnel = chart.settings?.chart_type === "funnel";
+
+  // The same numbers the chart draws, for the split table and the exports.
+  const summary = useMemo<{ table: ChartTable; row_colors: string[]; legend: ChartLegendEntry[] } | null>(() => {
+    if (!chart.data || !chart.settings) return null;
+    if (is_funnel) {
+      const funnel = buildFunnel(chart.data, chart.settings, widget_filter);
+      return { table: funnelTable(funnel), row_colors: funnel.stages.map((stage) => stage.color), legend: [] };
+    }
+    const result = buildChart(chart.data, chart.settings, widget_filter);
+    const is_pie = chart.settings.chart_type === "pie" || chart.settings.chart_type === "donut";
+    const legend = is_pie
+      ? result.categories.map((category) => ({ label: category.label, color: category.color }))
+      : result.series.length > 1
+        ? result.series.map((entry) => ({ label: entry.name, color: entry.color }))
+        : [];
+    const row_colors = result.series.length > 1 ? [] : result.categories.map((category) => category.color);
+    return { table: chartTable(result), row_colors, legend };
+  }, [chart.data, chart.settings, widget_filter, is_funnel]);
+
+  const chartCanvas = () => card_ref.current?.querySelector<HTMLElement>("[data-chart-canvas]") ?? null;
+
+  const runExport = async (kind: "png" | "svg" | "csv" | "print") => {
+    if (!summary) return;
+    if (kind === "csv") {
+      exportChartCsv(summary.table, view_name);
+      return;
+    }
+    const canvas = chartCanvas();
+    try {
+      const is_done = !canvas
+        ? false
+        : kind === "png"
+          ? await exportChartPng(canvas, view_name, summary.legend)
+          : kind === "svg"
+            ? exportChartSvg(canvas, view_name, summary.legend)
+            : printChart(canvas, view_name, summary.legend);
+      if (!is_done) toast.error("There is no chart to export yet.");
+    } catch {
+      toast.error("The chart could not be exported. Please try again.");
+    }
+  };
   const filter_count = countAllBoardFilterPicks(chart.filter.board_filters);
   const is_filter_active = chart.filter.search_query !== "" || chart.filter.person_ids.length > 0 || filter_count > 0;
 
@@ -143,6 +198,20 @@ const BoardChartView: React.FC<BoardChartViewProps> = ({ board_id, view_id, curr
             </button>
           </Tooltip>
 
+          <span className="board-chart-view__divider" aria-hidden="true" />
+
+          <Tooltip placement="bottom" content={is_split ? "Hide table" : "Show table"} className="flex">
+            <button
+              type="button"
+              className="dashboard-icon-button board-chart-view__settings-toggle"
+              aria-pressed={is_split}
+              onClick={() => setIsSplit((current) => !current)}
+              aria-label="Split view with table"
+            >
+              <PanelBottom size={16} />
+            </button>
+          </Tooltip>
+
           {chart.can_edit && (
             <Tooltip placement="bottom" content="Settings" className="flex">
               <button
@@ -156,6 +225,39 @@ const BoardChartView: React.FC<BoardChartViewProps> = ({ board_id, view_id, curr
               </button>
             </Tooltip>
           )}
+
+          <Tooltip placement="bottom" content="More" className="flex">
+            <button
+              ref={menu_button_ref}
+              type="button"
+              className="dashboard-icon-button board-chart-view__settings-toggle"
+              aria-pressed={is_menu_open}
+              aria-haspopup="menu"
+              onClick={() => setIsMenuOpen((current) => !current)}
+              aria-label="More chart actions"
+            >
+              <MoreHorizontal size={16} />
+            </button>
+          </Tooltip>
+          <ActionMenu
+            anchor_el={menu_button_ref.current}
+            is_open={is_menu_open}
+            onClose={() => setIsMenuOpen(false)}
+            aria_label="Chart actions"
+            align="end"
+            width={220}
+            sections={[
+              {
+                key: "export",
+                items: [
+                  { key: "png", label: "Export to PNG", icon: <FileImage size={16} />, onClick: () => void runExport("png"), disabled: !summary },
+                  { key: "svg", label: "Export to SVG", icon: <FileType2 size={16} />, onClick: () => void runExport("svg"), disabled: !summary },
+                  { key: "csv", label: "Export to CSV", icon: <FileSpreadsheet size={16} />, onClick: () => void runExport("csv"), disabled: !summary },
+                ],
+              },
+              { key: "print", items: [{ key: "print", label: "Print", icon: <Printer size={16} />, onClick: () => void runExport("print"), disabled: !summary }] },
+            ]}
+          />
         </div>
 
         <div className="board-chart-view__body">
@@ -165,9 +267,14 @@ const BoardChartView: React.FC<BoardChartViewProps> = ({ board_id, view_id, curr
                 The chart shows the first {chart.data.max_items.toLocaleString()} items of this board.
               </div>
             )}
-            <section className="board-chart-view__card" aria-label="Chart">
+            <section ref={card_ref} className="board-chart-view__card" aria-label="Chart">
               <ChartWidget widget={widget} header_slot={null} is_expanded onUpdateSettings={chart.updateSettings} />
             </section>
+            {is_split && summary && (
+              <section className="board-chart-view__table" aria-label="Chart data">
+                {summary.table.rows.length > 0 ? <ChartDataTable table={summary.table} row_colors={summary.row_colors} /> : <p className="board-chart-view__table-empty">No data to show.</p>}
+              </section>
+            )}
           </div>
 
           {chart.can_edit && is_settings_open && chart.data && (
@@ -182,7 +289,7 @@ const BoardChartView: React.FC<BoardChartViewProps> = ({ board_id, view_id, curr
                 </button>
               </header>
               <div className="widget-settings__body shell-scrollbar">
-                <ChartSettingsSections boards={chart.data.boards} settings={settings} onChange={chart.updateSettings} />
+                <ChartSettingsSections boards={chart.data.boards} data={chart.data} settings={settings} onChange={chart.updateSettings} />
               </div>
             </aside>
           )}

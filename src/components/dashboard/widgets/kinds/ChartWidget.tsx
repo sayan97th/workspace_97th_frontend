@@ -2,13 +2,16 @@
 import React, { useMemo } from "react";
 import type { ApexOptions } from "apexcharts";
 import BoardChart from "@/components/board/chart/BoardChart";
+import FunnelChart from "@/components/board/chart/FunnelChart";
 import { CHART_BAR_RADIUS, CHART_COLORS } from "@/components/board/chart/chartDesign";
 import { useTheme } from "@/context/ThemeContext";
 import { useDashboardWidgetContext } from "../DashboardWidgetContext";
 import useElementSize from "../useElementSize";
-import { buildChart, formatCompact } from "../widgetData";
+import { buildChart, buildFunnel, formatCompact } from "../widgetData";
 import { WidgetEmpty, useDataWidgetGate } from "./WidgetState";
 import type { WidgetBodyProps } from "./types";
+
+const BENCHMARK_COLOR = "#e2445c";
 
 /**
  * Chart widget, like monday.com's: bar, stacked bar, line, pie or donut of the connected
@@ -16,7 +19,7 @@ import type { WidgetBodyProps } from "./types";
  * The Y axis counts items or adds up one or more numbers columns: several columns draw one
  * bar each per category (grouped, or stacked on "Stacked"), e.g. Estimate next to Actual.
  */
-const ChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
+const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
   const gate = useDataWidgetGate("chart");
   const { data, filter } = useDashboardWidgetContext();
   const { resolved_theme } = useTheme();
@@ -25,6 +28,8 @@ const ChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
   const settings = widget.settings;
   const chart_type = settings.chart_type ?? "bar";
   const is_pie = chart_type === "pie" || chart_type === "donut";
+  const benchmark = is_pie ? null : (settings.benchmark_value ?? null);
+  const benchmark_label = settings.benchmark_label?.trim() || "Benchmark";
 
   const result = useMemo(() => (data ? buildChart(data, settings, filter) : null), [data, settings, filter]);
 
@@ -36,10 +41,11 @@ const ChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
     const distributed = !is_pie && is_single && !result.is_multi_measure && labels.length > 1 && chart_type !== "line";
     const colors = is_pie || distributed ? result.categories.map((category) => category.color) : result.series.map((series) => series.color);
     const show_labels = settings.show_labels ?? true;
+    const highest = Math.max(0, ...result.series.flatMap((entry) => entry.data.map((value) => value ?? 0)));
 
     return {
       chart: {
-        type: chart_type === "stacked_bar" ? "bar" : chart_type,
+        type: chart_type === "stacked_bar" ? "bar" : (chart_type as "bar" | "line" | "pie" | "donut"),
         stacked: chart_type === "stacked_bar",
         toolbar: { show: false },
         fontFamily: "inherit",
@@ -48,6 +54,28 @@ const ChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
         animations: { speed: 250 },
         parentHeightOffset: 0,
       },
+      // The benchmark, a dashed target line across the chart with its value at the end.
+      ...(benchmark !== null
+        ? {
+            annotations: {
+              yaxis: [
+                {
+                  y: benchmark,
+                  borderColor: BENCHMARK_COLOR,
+                  strokeDashArray: 5,
+                  borderWidth: 1.5,
+                  label: {
+                    text: `${benchmark_label}: ${formatCompact(benchmark)}`,
+                    position: "right",
+                    textAnchor: "end",
+                    borderColor: BENCHMARK_COLOR,
+                    style: { background: BENCHMARK_COLOR, color: "#fff", fontSize: "11px", fontWeight: 600, padding: { left: 6, right: 6, top: 2, bottom: 3 } },
+                  },
+                },
+              ],
+            },
+          }
+        : {}),
       theme: { mode: is_dark ? "dark" : "light" },
       colors,
       ...(is_pie
@@ -62,6 +90,8 @@ const ChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
             },
             yaxis: {
               labels: { style: { colors: CHART_COLORS.axis_text, fontSize: "12px" }, formatter: (value: number) => formatCompact(value) },
+              // Keep the benchmark line in view when it sits above every bar.
+              ...(benchmark !== null && benchmark > highest ? { max: Math.ceil(benchmark * 1.1) } : {}),
               title: { text: result.y_label, style: { color: CHART_COLORS.axis_text, fontWeight: 500, fontSize: "12px" } },
             },
           }),
@@ -107,7 +137,7 @@ const ChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
         y: { formatter: (value: number | null) => (value === null || value === undefined ? "No value" : value.toLocaleString()) },
       },
     };
-  }, [result, chart_type, is_pie, is_dark, settings.show_labels]);
+  }, [result, chart_type, is_pie, is_dark, settings.show_labels, benchmark, benchmark_label]);
 
   if (gate) return gate;
   if (!result || !options) return null;
@@ -137,11 +167,11 @@ const ChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
           <span>{result.y_label === "Items" ? "items" : result.y_label.toLowerCase()}</span>
         </div>
       )}
-      <div ref={attach} className="chart-widget__canvas">
+      <div ref={attach} className="chart-widget__canvas" data-chart-canvas="">
         {size.height > 40 && (
           <BoardChart
             key={`${chart_type}-${size.width}`}
-            type={chart_type === "stacked_bar" ? "bar" : chart_type}
+            type={chart_type === "stacked_bar" ? "bar" : (chart_type as "bar" | "line" | "pie" | "donut")}
             options={options}
             series={series}
             height={size.height}
@@ -151,5 +181,39 @@ const ChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
     </div>
   );
 };
+
+/** Funnel chart: status labels as stages, each counting the items that reached it, see `buildFunnel`. */
+const FunnelWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
+  const gate = useDataWidgetGate("chart");
+  const { data, filter } = useDashboardWidgetContext();
+  const { attach, ...size } = useElementSize<HTMLDivElement>();
+  const result = useMemo(() => (data ? buildFunnel(data, widget.settings, filter) : null), [data, widget.settings, filter]);
+
+  if (gate) return gate;
+  if (!result) return null;
+  if (!result.column_label) return <WidgetEmpty kind="chart" title="No status column" hint="Add a Status column to build a funnel." />;
+  if (result.stages.length === 0) return <WidgetEmpty kind="chart" title="No stages" hint="Pick the labels to show as stages." />;
+
+  return (
+    <div className="chart-widget">
+      <div className="chart-widget__total">
+        <strong>{formatCompact(result.stages[0].value)}</strong>
+        <span>{result.y_label === "Items" ? "items" : result.y_label.toLowerCase()}</span>
+      </div>
+      <div ref={attach} className="chart-widget__canvas" data-chart-canvas="">
+        {size.height > 40 && size.width > 80 && (
+          <FunnelChart result={result} width={size.width} height={size.height} show_values={widget.settings.show_labels ?? true} />
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Chart widget, like monday.com's. Funnels have their own renderer, every other type runs on
+ * ApexCharts.
+ */
+const ChartWidget: React.FC<WidgetBodyProps> = (props) =>
+  props.widget.settings.chart_type === "funnel" ? <FunnelWidget {...props} /> : <ApexChartWidget {...props} />;
 
 export default ChartWidget;

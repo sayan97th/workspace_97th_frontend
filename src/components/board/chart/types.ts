@@ -8,7 +8,7 @@ import type { DashboardSettings, DashboardWidgetSettings } from "@/types/dashboa
  * `App\Services\Board\ChartDataService`'s response for the Home preview.
  */
 
-export type ChartKind = "bar" | "stacked_bar" | "line" | "pie" | "donut";
+export type ChartKind = "bar" | "stacked_bar" | "line" | "pie" | "donut" | "funnel";
 
 export type ChartAggregateFn = "count" | "sum" | "average";
 

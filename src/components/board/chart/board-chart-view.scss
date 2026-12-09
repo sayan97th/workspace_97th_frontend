@@ -96,6 +96,102 @@ html:not(.dark) .board-chart-view__settings {
   width: 360px;
 }
 
+// Split mode: the numbers behind the chart under it, monday's table under the chart.
+.board-chart-view__table {
+  display: flex;
+  max-height: 38%;
+  min-height: 120px;
+  flex: none;
+  flex-direction: column;
+  margin-top: 12px;
+  border-radius: 8px;
+  background: var(--color-boardtree-surface, #fff);
+  box-shadow: var(--shadow-box, 0 1px 3px rgba(0, 0, 0, 0.08));
+  animation: board-chart-rise 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.board-chart-view__table-empty {
+  margin: auto;
+  color: var(--color-boardtree-text-faint);
+  font-size: 13px;
+}
+
+.chart-data-table {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+  }
+
+  th,
+  td {
+    height: 36px;
+    border-bottom: 1px solid var(--color-boardtree-border-soft);
+    padding: 0 16px;
+    white-space: nowrap;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-boardtree-surface, #fff);
+    color: var(--color-boardtree-text-secondary);
+    font-weight: 500;
+    text-align: right;
+
+    &:first-child {
+      text-align: left;
+    }
+  }
+
+  tbody th {
+    color: var(--color-boardtree-text);
+    font-weight: 400;
+    text-align: left;
+  }
+
+  td {
+    color: var(--color-boardtree-text);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+
+    &[data-empty] {
+      color: var(--color-boardtree-text-faint);
+    }
+  }
+
+  tbody tr {
+    transition: background-color 0.12s ease;
+
+    &:hover {
+      background: var(--color-boardtree-hover);
+    }
+
+    &:last-child > * {
+      border-bottom: 0;
+    }
+  }
+}
+
+.chart-data-table__dot {
+  display: inline-block;
+  height: 9px;
+  width: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: 0;
+}
+
+html:not(.dark) .board-chart-view__table {
+  box-shadow: inset 0 0 0 1px var(--color-boardtree-border-soft);
+}
+
 @include tablet-down {
   .board-chart-view__body {
     position: relative;

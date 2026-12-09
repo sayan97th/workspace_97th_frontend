@@ -128,6 +128,7 @@ const WidgetSettingsPanel: React.FC<WidgetSettingsPanelProps> = ({ widget, onCha
     return (
       <ChartSettingsSections
         boards={boards}
+        data={data}
         settings={settings}
         onChange={onChange}
         filter_badge={filter_count > 0 ? String(filter_count) : undefined}

@@ -77,7 +77,13 @@ export type DashboardWidgetKind =
 /** Where a widget sits on the 12 column grid, in grid cells. */
 export type DashboardWidgetLayout = { x: number; y: number; w: number; h: number };
 
-export type DashboardChartType = "bar" | "stacked_bar" | "line" | "pie" | "donut";
+export type DashboardChartType = "bar" | "stacked_bar" | "line" | "pie" | "donut" | "funnel";
+
+/** How a funnel paints its stages, monday's "Display options". */
+export type DashboardFunnelColorMode = "status" | "green" | "blue_green";
+
+/** A chart category's own name and color, from "Customize labels". */
+export type DashboardCategoryStyle = { label?: string | null; color?: string | null };
 export type DashboardAggregate = "count" | "sum" | "average" | "median" | "min" | "max";
 export type DashboardDateBucket = "day" | "week" | "month";
 export type DashboardColorBy = "status" | "group" | "board";
@@ -125,6 +131,22 @@ export type DashboardWidgetSettings = {
   sort_by?: DashboardChartSort;
   /** The widget's own filter, on top of the dashboard filter. Board id to that board's filters. */
   board_filters?: Record<string, DashboardBoardFilter>;
+  /** "Choose groups": `board_id:group_id` or `board_id:__top__` keys. Empty or missing means all groups. */
+  group_ids?: string[];
+  /** Category key to its renamed label and custom color. */
+  category_styles?: Record<string, DashboardCategoryStyle>;
+  /** Category keys in the order they were dragged to. Used while "Sort by" is Default. */
+  category_order?: string[];
+  /** Each X axis point adds up every point before it (bar and line charts). */
+  is_cumulative?: boolean;
+  /** A target line drawn across the chart. */
+  benchmark_value?: number | null;
+  benchmark_label?: string | null;
+  /** Funnel: every status label key in stage order, unselected ones included. */
+  funnel_order?: string[];
+  /** Funnel: label keys left out of the stages. Their items still flow through the funnel. */
+  funnel_hidden?: string[];
+  funnel_color_mode?: DashboardFunnelColorMode;
   // Numbers
   unit?: string;
   unit_position?: "left" | "right";

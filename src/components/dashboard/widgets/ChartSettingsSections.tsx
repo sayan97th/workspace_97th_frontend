@@ -1,12 +1,14 @@
 "use client";
-import React, { useState } from "react";
-import { ChartColumn, ChartColumnStacked, ChartLine, ChartPie, Check, ChevronDown, CircleDashed, Hash, ListOrdered, Plus, X } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { ChartColumn, ChartColumnStacked, ChartLine, ChartPie, Check, ChevronDown, CircleDashed, Filter as FunnelIcon, Hash, ListOrdered, Plus, RotateCcw, Search, X } from "lucide-react";
 import type {
   DashboardAggregate,
   DashboardChartSeriesSetting,
   DashboardChartSort,
   DashboardDataBoard,
   DashboardDateBucket,
+  DashboardFunnelColorMode,
+  DashboardWidgetData,
   DashboardWidgetSettings,
   DashboardYAxisMode,
 } from "@/types/dashboard";
@@ -16,14 +18,26 @@ import {
   COUNT_SERIES,
   DATE_TYPES,
   DIMENSION_TYPES,
+  FUNNEL_AGGREGATES,
   GROUP_DIMENSION,
   MAX_CHART_SERIES,
   MEASURE_PALETTE,
   NUMBER_TYPES,
+  STATUS_TYPES,
+  TOP_GROUP,
+  buildChart,
+  buildFunnel,
+  chartGroupKey,
   chartSeriesSettings,
+  funnelColumn,
   mergedColumns,
   resolveDimension,
+  type ChartCategory,
+  type FunnelLabel,
+  type WidgetFilter,
 } from "./widgetData";
+import ChartColorPicker from "./ChartColorPicker";
+import ChartSortableList from "./ChartSortableList";
 
 const CHART_TYPES = [
   { value: "bar", label: "Bar", Icon: ChartColumn },
@@ -31,7 +45,20 @@ const CHART_TYPES = [
   { value: "line", label: "Line", Icon: ChartLine },
   { value: "pie", label: "Pie", Icon: ChartPie },
   { value: "donut", label: "Donut", Icon: CircleDashed },
+  { value: "funnel", label: "Funnel", Icon: FunnelIcon },
 ] as const;
+
+const FUNNEL_COLOR_MODES: { value: DashboardFunnelColorMode; label: string }[] = [
+  { value: "status", label: "Status label colors" },
+  { value: "green", label: "Green" },
+  { value: "blue_green", label: "Blue, green last stage" },
+];
+
+/** Settings lists categories from every item, whatever filter is on. */
+const ALL_ITEMS_FILTER: WidgetFilter = { search_query: "", person_ids: [], board_filters: {}, current_person_id: null };
+
+/** Long label lists get a search box, like monday's "Customize labels". */
+const LABEL_SEARCH_MIN = 8;
 
 const NUMBER_FUNCTIONS: DashboardAggregate[] = ["sum", "average", "median", "min", "max"];
 
@@ -49,7 +76,7 @@ const DATE_BUCKETS: { value: DashboardDateBucket; label: string }[] = [
   { value: "month", label: "Month" },
 ];
 
-type SectionId = "type" | "x_axis" | "y_axis" | "customize" | "filter";
+type SectionId = "type" | "x_axis" | "y_axis" | "more" | "customize" | "groups" | "display" | "filter";
 
 /** A collapsible box of the settings panel, like monday's "X Axis" / "Y Axis" boxes. */
 const Accordion: React.FC<{ id: SectionId; title: string; open: SectionId[]; onToggle: (id: SectionId) => void; badge?: string; children: React.ReactNode }> = ({
@@ -95,6 +122,13 @@ const Checkbox: React.FC<{ checked: boolean; onChange: () => void; children: Rea
   </button>
 );
 
+const Switch: React.FC<{ checked: boolean; onChange: () => void; children: React.ReactNode }> = ({ checked, onChange, children }) => (
+  <button type="button" role="switch" aria-checked={checked} className="chart-settings__switch" onClick={onChange}>
+    <span className="chart-settings__column-name">{children}</span>
+    <span className="chart-settings__switch-track" aria-hidden="true" />
+  </button>
+);
+
 const NumbersGlyph: React.FC = () => (
   <span className="chart-settings__glyph" aria-hidden="true">
     <Hash size={12} strokeWidth={2.5} />
@@ -109,6 +143,8 @@ const CountGlyph: React.FC = () => (
 
 export type ChartSettingsSectionsProps = {
   boards: DashboardDataBoard[];
+  /** The widget's data, for the label lists (Customize labels, funnel stages). */
+  data?: DashboardWidgetData | null;
   settings: DashboardWidgetSettings;
   onChange: (changes: DashboardWidgetSettings) => void;
   /** The widget's own filter (a dashboard chart). The board Chart tab filters from its toolbar instead. */
@@ -121,13 +157,15 @@ export type ChartSettingsSectionsProps = {
  * X Axis, Y Axis ("All at once" with one calculation function, or "One by one" with a function,
  * label and color per column), Customize (sort, empty values, values on bars) and Filter.
  */
-const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, settings, onChange, renderFilter, filter_badge }) => {
+const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, data = null, settings, onChange, renderFilter, filter_badge }) => {
   const [open, setOpen] = useState<SectionId[]>(["x_axis", "y_axis"]);
   const [color_picker_index, setColorPickerIndex] = useState<number | null>(null);
+  const [label_search, setLabelSearch] = useState("");
   const toggle = (id: SectionId) => setOpen((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
 
   const chart_type = settings.chart_type ?? "bar";
   const is_pie = chart_type === "pie" || chart_type === "donut";
+  const is_funnel = chart_type === "funnel";
   const x_axis = resolveDimension(boards, settings.x_axis);
   const dimension_columns = mergedColumns(boards, DIMENSION_TYPES);
   const number_columns = mergedColumns(boards, NUMBER_TYPES);
@@ -150,6 +188,21 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, s
       ...(list.length > 1 ? { split_by: null } : {}),
     });
   };
+
+  // Settings data: only the boards this widget reads, every item, every group.
+  const scoped_data = useMemo(() => (data ? { ...data, boards } : null), [data, boards]);
+  const label_settings = useMemo(
+    () => ({ ...settings, board_filters: undefined, group_ids: undefined, sort_by: "default" as const, is_cumulative: false }),
+    [settings]
+  );
+  const categories = useMemo<ChartCategory[]>(
+    () => (scoped_data && !is_funnel ? buildChart(scoped_data, label_settings, ALL_ITEMS_FILTER).categories : []),
+    [scoped_data, label_settings, is_funnel]
+  );
+  const funnel_labels = useMemo<FunnelLabel[]>(
+    () => (scoped_data && is_funnel ? buildFunnel(scoped_data, label_settings, ALL_ITEMS_FILTER).labels : []),
+    [scoped_data, label_settings, is_funnel]
+  );
 
   const isPicked = (column_key: string) => series.some((entry) => entry.column === column_key);
 
@@ -313,19 +366,330 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, s
     </>
   );
 
+  // ── Customization ──
+  const styles = settings.category_styles ?? {};
+  const styleCategory = (key: string, changes: { label?: string | null; color?: string | null }) => {
+    const next = { ...styles, [key]: { ...styles[key], ...changes } };
+    const entry = next[key];
+    if (!entry.label && !entry.color) delete next[key];
+    onChange({ category_styles: next });
+  };
+  const is_manual_order = (settings.sort_by ?? "default") === "default";
+  const search = label_search.trim().toLowerCase();
+  const shown_categories = search ? categories.filter((category) => category.label.toLowerCase().includes(search)) : categories;
+  const has_custom_labels = Object.keys(styles).length > 0 || (settings.category_order?.length ?? 0) > 0;
+
+  const renderLabelRow = (category: ChartCategory) => (
+    <div className="chart-settings__label-row">
+      <ChartColorPicker
+        color={category.color}
+        base_color={category.base_color}
+        aria_label={`Color of ${category.label}`}
+        onChange={(color) => styleCategory(category.key, { color })}
+      />
+      <input
+        className="chart-settings__label-input"
+        aria-label={`Name of ${category.base_label}`}
+        placeholder={category.base_label}
+        maxLength={60}
+        value={styles[category.key]?.label ?? ""}
+        onChange={(event) => styleCategory(category.key, { label: event.target.value || null })}
+      />
+    </div>
+  );
+
+  const renderCustomize = () => (
+    <>
+      <div className="chart-settings__row-head">
+        <span className="chart-settings__label">Customize labels</span>
+        {has_custom_labels && (
+          <button type="button" className="chart-settings__link" onClick={() => onChange({ category_styles: {}, category_order: [] })}>
+            <RotateCcw size={12} />
+            Reset
+          </button>
+        )}
+      </div>
+      {categories.length >= LABEL_SEARCH_MIN && (
+        <label className="chart-settings__search">
+          <Search size={14} />
+          <input value={label_search} onChange={(event) => setLabelSearch(event.target.value)} placeholder="Search" aria-label="Search labels" />
+        </label>
+      )}
+      {categories.length === 0 ? (
+        <p className="widget-settings__hint">No labels to customize.</p>
+      ) : (
+        <ChartSortableList
+          items={shown_categories}
+          getKey={(category) => category.key}
+          renderItem={renderLabelRow}
+          is_disabled={!is_manual_order || search !== ""}
+          aria_label="Labels"
+          onReorder={(keys) => onChange({ category_order: keys })}
+        />
+      )}
+      {!is_manual_order && categories.length > 1 && <p className="widget-settings__hint">Set Sort by to Default to drag labels.</p>}
+    </>
+  );
+
+  // ── More settings ──
+  const supports_trend = chart_type === "bar" || chart_type === "stacked_bar" || chart_type === "line";
+  const has_benchmark = settings.benchmark_value !== null && settings.benchmark_value !== undefined;
+
+  const renderMore = () => (
+    <>
+      <label className="widget-settings__field">
+        <span className="chart-settings__label">Sort by</span>
+        <select className="widget-settings__select" aria-label="Sort by" value={settings.sort_by ?? "default"} onChange={(event) => onChange({ sort_by: event.target.value as DashboardChartSort })}>
+          {SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {uses_dates && (
+        <>
+          <span className="chart-settings__label">Group dates by</span>
+          <Segmented label="Group dates by" value={settings.date_bucket ?? "month"} options={DATE_BUCKETS} onChange={(date_bucket) => onChange({ date_bucket })} />
+        </>
+      )}
+      <div className="chart-settings__divider" />
+      {supports_trend && (
+        <Switch checked={settings.is_cumulative ?? false} onChange={() => onChange({ is_cumulative: !(settings.is_cumulative ?? false) })}>
+          Cumulative
+        </Switch>
+      )}
+      {supports_trend && (
+        <>
+          <Switch checked={has_benchmark} onChange={() => onChange(has_benchmark ? { benchmark_value: null } : { benchmark_value: 0 })}>
+            Benchmark
+          </Switch>
+          {has_benchmark && (
+            <div className="chart-settings__benchmark">
+              <input
+                className="widget-settings__input"
+                type="number"
+                inputMode="decimal"
+                aria-label="Benchmark value"
+                placeholder="Value"
+                value={settings.benchmark_value ?? ""}
+                onChange={(event) => onChange({ benchmark_value: event.target.value === "" ? 0 : Number(event.target.value) })}
+              />
+              <input
+                className="widget-settings__input"
+                aria-label="Benchmark label"
+                placeholder="Benchmark"
+                maxLength={40}
+                value={settings.benchmark_label ?? ""}
+                onChange={(event) => onChange({ benchmark_label: event.target.value || null })}
+              />
+            </div>
+          )}
+        </>
+      )}
+      <Switch checked={settings.show_empty_values ?? false} onChange={() => onChange({ show_empty_values: !(settings.show_empty_values ?? false) })}>
+        Show empty values
+      </Switch>
+      <Switch checked={settings.show_labels ?? true} onChange={() => onChange({ show_labels: !(settings.show_labels ?? true) })}>
+        Show values on the chart
+      </Switch>
+    </>
+  );
+
+  // ── Choose groups ──
+  const picked_groups = settings.group_ids ?? [];
+  const is_all_groups = picked_groups.length === 0;
+  const all_group_keys = boards.flatMap((board) => board.groups.map((group) => chartGroupKey(board.id, group.id)));
+
+  const toggleGroup = (key: string) => {
+    const current = is_all_groups ? all_group_keys : picked_groups;
+    const next = current.includes(key) ? current.filter((entry) => entry !== key) : [...current, key];
+    const covers_all = all_group_keys.every((entry) => next.includes(entry));
+    onChange({ group_ids: covers_all || next.length === 0 ? [] : next });
+  };
+
+  const renderGroups = () => (
+    <>
+      <Checkbox checked={is_all_groups} onChange={() => onChange({ group_ids: [] })}>
+        <span className="chart-settings__column-name">All groups</span>
+      </Checkbox>
+      {boards.map((board) => {
+        const top = board.groups[0];
+        const top_key = chartGroupKey(board.id, TOP_GROUP);
+        return (
+          <div key={board.id} className="chart-settings__groups">
+            {boards.length > 1 && <div className="chart-settings__board-name">{board.label}</div>}
+            {top && (
+              <Checkbox checked={picked_groups.includes(top_key)} onChange={() => onChange({ group_ids: picked_groups.includes(top_key) ? picked_groups.filter((key) => key !== top_key) : [...picked_groups, top_key] })}>
+                <span className="chart-settings__column-name">Top group (currently &apos;{top.name}&apos;)</span>
+              </Checkbox>
+            )}
+            {board.groups.map((group) => {
+              const key = chartGroupKey(board.id, group.id);
+              return (
+                <Checkbox key={key} checked={is_all_groups || picked_groups.includes(key)} onChange={() => toggleGroup(key)}>
+                  <span className="chart-settings__group-dot" style={{ background: group.color || "#579bfc" }} aria-hidden="true" />
+                  <span className="chart-settings__column-name">{group.name}</span>
+                </Checkbox>
+              );
+            })}
+          </div>
+        );
+      })}
+    </>
+  );
+
+  // ── Funnel ──
+  const status_columns = mergedColumns(boards, STATUS_TYPES);
+  const funnel_status = funnelColumn(boards, settings);
+  const funnel_measure = series[0];
+  const funnel_aggregate: DashboardAggregate = FUNNEL_AGGREGATES.includes(funnel_measure.aggregate) ? funnel_measure.aggregate : "sum";
+  const funnel_hidden = settings.funnel_hidden ?? [];
+
+  const toggleStage = (key: string) =>
+    onChange({ funnel_hidden: funnel_hidden.includes(key) ? funnel_hidden.filter((entry) => entry !== key) : [...funnel_hidden, key] });
+
+  const renderFunnelX = () => (
+    <>
+      <label className="widget-settings__field">
+        <span className="chart-settings__label">Status column</span>
+        <select
+          className="widget-settings__select"
+          aria-label="Status column"
+          value={funnel_status?.key ?? ""}
+          onChange={(event) => onChange({ x_axis: event.target.value, funnel_order: [], funnel_hidden: [] })}
+        >
+          {status_columns.length === 0 && <option value="">No status column</option>}
+          {status_columns.map((column) => (
+            <option key={column.key} value={column.key}>
+              {column.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {funnel_labels.length > 0 && (
+        <>
+          <span className="chart-settings__label">Stages</span>
+          <ChartSortableList
+            items={funnel_labels}
+            getKey={(label) => label.key}
+            aria_label="Stages"
+            onReorder={(keys) => onChange({ funnel_order: keys })}
+            renderItem={(label) => (
+              <button type="button" role="checkbox" aria-checked={!label.is_hidden} className="chart-settings__stage" onClick={() => toggleStage(label.key)}>
+                <span className="widget-settings__check" data-checked={!label.is_hidden || undefined}>
+                  {!label.is_hidden && <Check size={12} />}
+                </span>
+                <span className="chart-settings__group-dot" style={{ background: label.color }} aria-hidden="true" />
+                <span className="chart-settings__column-name">{label.label}</span>
+              </button>
+            )}
+          />
+        </>
+      )}
+    </>
+  );
+
+  const renderFunnelY = () => (
+    <>
+      <label className="widget-settings__field">
+        <span className="chart-settings__label">Numbers column</span>
+        <select
+          className="widget-settings__select"
+          aria-label="Numbers column"
+          value={funnel_measure.column}
+          onChange={(event) => {
+            const column = event.target.value;
+            saveSeries([column === COUNT_SERIES ? { column, aggregate: "count" } : { column, aggregate: funnel_aggregate }]);
+          }}
+        >
+          {column_options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="chart-settings__label">Calculation function</span>
+      <div data-disabled={funnel_measure.column === COUNT_SERIES || undefined} className="chart-settings__segmented-wrap">
+        <Segmented
+          label="Calculation function"
+          value={funnel_measure.column === COUNT_SERIES ? ("sum" as DashboardAggregate) : funnel_aggregate}
+          options={FUNNEL_AGGREGATES.map((value) => ({ value, label: AGGREGATE_LABELS[value] }))}
+          onChange={(aggregate) => funnel_measure.column !== COUNT_SERIES && saveSeries([{ ...funnel_measure, aggregate }])}
+        />
+      </div>
+    </>
+  );
+
+  const renderFunnelDisplay = () => (
+    <label className="widget-settings__field">
+      <span className="chart-settings__label">Color the bars by</span>
+      <select
+        className="widget-settings__select"
+        aria-label="Color the bars by"
+        value={settings.funnel_color_mode ?? "blue_green"}
+        onChange={(event) => onChange({ funnel_color_mode: event.target.value as DashboardFunnelColorMode })}
+      >
+        {FUNNEL_COLOR_MODES.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  const group_badge = is_all_groups ? undefined : String(picked_groups.length);
+  const type_section = (
+    <Accordion id="type" title="Chart type" open={open} onToggle={toggle}>
+      <div className="widget-settings__chart-types">
+        {CHART_TYPES.map(({ value, label, Icon }) => (
+          <button key={value} type="button" aria-pressed={chart_type === value} onClick={() => onChange({ chart_type: value })}>
+            <Icon size={20} />
+            {label}
+          </button>
+        ))}
+      </div>
+      {is_pie && is_multi && <p className="widget-settings__hint">Pie and donut charts show the first Y-axis column.</p>}
+    </Accordion>
+  );
+  const groups_section = (
+    <Accordion id="groups" title="Choose groups" open={open} onToggle={toggle} badge={group_badge}>
+      {renderGroups()}
+    </Accordion>
+  );
+  const filter_section = renderFilter && (
+    <Accordion id="filter" title="Filter" open={open} onToggle={toggle} badge={filter_badge}>
+      {renderFilter()}
+    </Accordion>
+  );
+
+  if (is_funnel) {
+    return (
+      <div className="chart-settings">
+        {type_section}
+        <Accordion id="x_axis" title="X Axis" open={open} onToggle={toggle}>
+          {renderFunnelX()}
+        </Accordion>
+        <Accordion id="y_axis" title="Y Axis" open={open} onToggle={toggle}>
+          {renderFunnelY()}
+        </Accordion>
+        <Accordion id="display" title="Display options" open={open} onToggle={toggle}>
+          {renderFunnelDisplay()}
+          <Switch checked={settings.show_labels ?? true} onChange={() => onChange({ show_labels: !(settings.show_labels ?? true) })}>
+            Show values on the chart
+          </Switch>
+        </Accordion>
+        {groups_section}
+        {filter_section}
+      </div>
+    );
+  }
+
   return (
     <div className="chart-settings">
-      <Accordion id="type" title="Chart type" open={open} onToggle={toggle}>
-        <div className="widget-settings__chart-types">
-          {CHART_TYPES.map(({ value, label, Icon }) => (
-            <button key={value} type="button" aria-pressed={chart_type === value} onClick={() => onChange({ chart_type: value })}>
-              <Icon size={20} />
-              {label}
-            </button>
-          ))}
-        </div>
-        {is_pie && is_multi && <p className="widget-settings__hint">Pie and donut charts show the first Y-axis column.</p>}
-      </Accordion>
+      {type_section}
 
       <Accordion id="x_axis" title="X Axis" open={open} onToggle={toggle}>
         <label className="widget-settings__field">
@@ -340,12 +704,6 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, s
             <option value={BOARD_DIMENSION}>Board</option>
           </select>
         </label>
-        {uses_dates && (
-          <>
-            <span className="chart-settings__label">Group dates by</span>
-            <Segmented label="Group dates by" value={settings.date_bucket ?? "month"} options={DATE_BUCKETS} onChange={(date_bucket) => onChange({ date_bucket })} />
-          </>
-        )}
       </Accordion>
 
       <Accordion id="y_axis" title="Y Axis" open={open} onToggle={toggle} badge={is_multi ? String(series.length) : undefined}>
@@ -386,31 +744,16 @@ const ChartSettingsSections: React.FC<ChartSettingsSectionsProps> = ({ boards, s
         </label>
       </Accordion>
 
-      <Accordion id="customize" title="Customize" open={open} onToggle={toggle}>
-        <label className="widget-settings__field">
-          <span className="chart-settings__label">Sort by</span>
-          <select className="widget-settings__select" aria-label="Sort by" value={settings.sort_by ?? "default"} onChange={(event) => onChange({ sort_by: event.target.value as DashboardChartSort })}>
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="chart-settings__divider" />
-        <Checkbox checked={settings.show_empty_values ?? false} onChange={() => onChange({ show_empty_values: !(settings.show_empty_values ?? false) })}>
-          <span className="chart-settings__column-name">Show empty values</span>
-        </Checkbox>
-        <Checkbox checked={settings.show_labels ?? true} onChange={() => onChange({ show_labels: !(settings.show_labels ?? true) })}>
-          <span className="chart-settings__column-name">Show values on the chart</span>
-        </Checkbox>
+      <Accordion id="more" title="More settings" open={open} onToggle={toggle}>
+        {renderMore()}
       </Accordion>
 
-      {renderFilter && (
-        <Accordion id="filter" title="Filter" open={open} onToggle={toggle} badge={filter_badge}>
-          {renderFilter()}
-        </Accordion>
-      )}
+      <Accordion id="customize" title="Customization" open={open} onToggle={toggle}>
+        {renderCustomize()}
+      </Accordion>
+
+      {groups_section}
+      {filter_section}
     </div>
   );
 };

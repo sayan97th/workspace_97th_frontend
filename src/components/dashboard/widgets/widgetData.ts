@@ -11,6 +11,7 @@ import type {
   DashboardDataItem,
   DashboardDataPerson,
   DashboardDateBucket,
+  DashboardFunnelColorMode,
   DashboardWidgetData,
   DashboardWidgetSettings,
 } from "@/types/dashboard";
@@ -28,7 +29,9 @@ import { boardFilterModel, boardFilterMatcher } from "../filter/dashboardFilter"
 
 export const GROUP_DIMENSION = "__group__";
 export const BOARD_DIMENSION = "__board__";
-const NONE_KEY = "__none__";
+/** "Choose groups" entry that follows whichever group is first on the board, like monday's "Top group". */
+export const TOP_GROUP = "__top__";
+export const NONE_KEY = "__none__";
 const NONE_COLOR = "#c4c4c4";
 const DONE_COLOR = "#00c875";
 
@@ -359,8 +362,11 @@ export type ChartSeries = {
   total: number;
 };
 
+/** An X axis category with its "Customize labels" overrides applied, and what it was before them. */
+export type ChartCategory = Bucket & { base_label: string; base_color: string };
+
 export type ChartResult = {
-  categories: Bucket[];
+  categories: ChartCategory[];
   series: ChartSeries[];
   /** The first series' total, kept for single series charts. */
   total: number;
@@ -417,6 +423,57 @@ export const widgetFilteredItems = (data: DashboardWidgetData, boards: Dashboard
   });
 };
 
+/** `board_id:group_id` key of one group in "Choose groups". */
+export const chartGroupKey = (board_id: number, group_id: number | string): string => `${board_id}:${group_id}`;
+
+/**
+ * Items of the groups picked in "Choose groups". No pick means every group. The "Top group"
+ * entry follows whichever group is first on its board right now.
+ */
+export const chartGroupItems = (items: WidgetItem[], group_ids: string[] | undefined): WidgetItem[] => {
+  if (!group_ids || group_ids.length === 0) return items;
+  const picked = new Set(group_ids);
+  return items.filter((item) => {
+    if (picked.has(chartGroupKey(item.board.id, item.group_id))) return true;
+    return picked.has(chartGroupKey(item.board.id, TOP_GROUP)) && item.board.groups[0]?.id === item.group_id;
+  });
+};
+
+/** A category's renamed label and custom color from "Customize labels", over its own. */
+const styledBucket = (bucket: Bucket, settings: DashboardWidgetSettings): ChartCategory => {
+  const style = settings.category_styles?.[bucket.key];
+  return {
+    ...bucket,
+    label: style?.label?.trim() || bucket.label,
+    color: style?.color || bucket.color,
+    base_label: bucket.label,
+    base_color: bucket.color,
+  };
+};
+
+/** Keys in the order "Customize labels" was dragged to. Keys never dragged keep their place after them. */
+const manualOrder = (keys: string[], order: string[] | undefined): string[] => {
+  if (!order || order.length === 0) return keys;
+  const rank = new Map(order.map((key, index) => [key, index]));
+  return keys
+    .map((key, index) => ({ key, index }))
+    .sort((a, b) => (rank.get(a.key) ?? order.length + a.index) - (rank.get(b.key) ?? order.length + b.index))
+    .map((entry) => entry.key);
+};
+
+/** Running totals for "Cumulative": each point adds up every point before it. An empty point keeps the total so far. */
+const cumulate = (values: (number | null)[]): (number | null)[] => {
+  let running = 0;
+  let has_value = false;
+  return values.map((value) => {
+    if (value !== null) {
+      running += value;
+      has_value = true;
+    }
+    return has_value ? round(running) : null;
+  });
+};
+
 type ChartCell = { count: number; values: Map<string, number[]> };
 
 /**
@@ -434,7 +491,7 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
     date_bucket: settings.date_bucket ?? "month",
   };
   const show_empty = settings.show_empty_values ?? false;
-  const items = widgetFilteredItems(data, boards, settings, filter);
+  const items = chartGroupItems(widgetFilteredItems(data, boards, settings, filter), settings.group_ids);
 
   const x_dimension = resolveDimension(boards, settings.x_axis);
   const x_column = x_dimension.column;
@@ -511,9 +568,12 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
           total: seriesTotal(measure),
         }));
 
-  ordered_x = sortCategories(ordered_x, settings.sort_by ?? "default", x_dimension.key, x_column, context, buildSeries(ordered_x));
-  const categories = ordered_x.map((key, index) => describeBucket(key, x_dimension.key, x_column, context, index));
-  const series = buildSeries(ordered_x);
+  const sort_by = settings.sort_by ?? "default";
+  ordered_x = sort_by === "default" ? manualOrder(ordered_x, settings.category_order) : sortCategories(ordered_x, sort_by, x_dimension.key, x_column, context, buildSeries(ordered_x));
+  const categories = ordered_x.map((key, index) => styledBucket(describeBucket(key, x_dimension.key, x_column, context, index), settings));
+  const chart_type = settings.chart_type ?? "bar";
+  const is_cumulative = (settings.is_cumulative ?? false) && (chart_type === "bar" || chart_type === "stacked_bar" || chart_type === "line");
+  const series = buildSeries(ordered_x).map((entry) => (is_cumulative ? { ...entry, data: cumulate(entry.data) } : entry));
 
   return {
     categories,
@@ -565,6 +625,115 @@ export const resolveDimension = (
 };
 
 const round = (value: number): number => Math.round(value * 100) / 100;
+
+// ── Funnel ───────────────────────────────────────────────────────────────────
+
+/** Functions a funnel's Y axis offers, like monday's funnel chart. */
+export const FUNNEL_AGGREGATES: DashboardAggregate[] = ["sum", "average", "median"];
+
+const FUNNEL_BLUE = "#579bfc";
+const FUNNEL_GREEN = "#00c875";
+
+export type FunnelStage = {
+  key: string;
+  label: string;
+  color: string;
+  /** Sum, average or median (or count) of every item at this stage or a later one. */
+  value: number;
+  item_count: number;
+  /** This stage's value against the stage before it, in percent. Null on the first stage. */
+  percent_of_previous: number | null;
+};
+
+/** One status label of the funnel's column, for the stages checklist. */
+export type FunnelLabel = { key: string; label: string; color: string; is_hidden: boolean };
+
+export type FunnelResult = {
+  stages: FunnelStage[];
+  labels: FunnelLabel[];
+  /** Last stage against the first, in percent. */
+  conversion: number;
+  column_label: string | null;
+  y_label: string;
+  aggregate: DashboardAggregate;
+  item_count: number;
+};
+
+/** The status column a funnel reads: the X axis when it is a status column, else the first one. */
+export const funnelColumn = (boards: DashboardDataBoard[], settings: DashboardWidgetSettings): MergedColumn | null =>
+  resolveColumn(boards, settings.x_axis, STATUS_TYPES);
+
+/** Every label key of a status column, in the column's order, then the saved funnel order on top. */
+const funnelLabelOrder = (column: MergedColumn, context: DimensionContext, saved: string[] | undefined): string[] => {
+  const keys: string[] = [];
+  context.boards.forEach((board) => {
+    const board_column = board.columns.find((entry) => entry.id === column.ids_by_board.get(board.id));
+    board_column?.options.forEach((option) => {
+      const key = option.label.trim().toLowerCase();
+      if (!keys.includes(key)) keys.push(key);
+    });
+  });
+  return manualOrder(keys, saved);
+};
+
+const funnelColor = (mode: DashboardFunnelColorMode, status_color: string, is_last: boolean): string => {
+  if (mode === "status") return status_color;
+  if (mode === "green") return FUNNEL_GREEN;
+  return is_last ? FUNNEL_GREEN : FUNNEL_BLUE;
+};
+
+/**
+ * Funnel chart, like monday's: the status labels of one column are the stages, in the order
+ * they were dragged to. A stage counts every item at that stage or any later one (labels left
+ * out of the stages included), so the bars only go down and each step shows how many made it
+ * through. The Y axis counts items or adds up a numbers column with Sum, Average or Median.
+ */
+export const buildFunnel = (data: DashboardWidgetData, settings: DashboardWidgetSettings, filter: WidgetFilter): FunnelResult => {
+  const boards = widgetBoards(data, settings);
+  const context: DimensionContext = { boards, people_by_id: new Map(), date_bucket: "month" };
+  const column = funnelColumn(boards, settings);
+  const measure = chartSeriesSettings(boards, settings)[0];
+  const value_column = measure.column === COUNT_SERIES ? null : (mergedColumns(boards, NUMBER_TYPES).find((entry) => entry.key === measure.column) ?? null);
+  const aggregate: DashboardAggregate = value_column ? (FUNNEL_AGGREGATES.includes(measure.aggregate) ? measure.aggregate : "sum") : "count";
+  const y_label = value_column ? `${AGGREGATE_LABELS[aggregate]} of ${value_column.label}` : "Items";
+  const empty: FunnelResult = { stages: [], labels: [], conversion: 0, column_label: column?.label ?? null, y_label, aggregate, item_count: 0 };
+  if (!column) return empty;
+
+  const order = funnelLabelOrder(column, context, settings.funnel_order);
+  const hidden = new Set(settings.funnel_hidden ?? []);
+  const rank = new Map(order.map((key, index) => [key, index]));
+  const items = chartGroupItems(widgetFilteredItems(data, boards, settings, filter), settings.group_ids);
+
+  // Each item sits at one stage index. Items with no label, or a label that is gone, stay out.
+  const placed = items.flatMap((item) => {
+    const index = rank.get(dimensionKeys(item, column.key, column, context)[0]);
+    if (index === undefined) return [];
+    return [{ index, value: value_column ? numericValue(itemValue(item, value_column)) : null }];
+  });
+
+  const labels: FunnelLabel[] = order.map((key, index) => {
+    const bucket = styledBucket(describeBucket(key, column.key, column, context, index), settings);
+    return { key, label: bucket.label, color: bucket.color, is_hidden: hidden.has(key) };
+  });
+  const visible = labels.filter((label) => !label.is_hidden);
+  const mode = settings.funnel_color_mode ?? "blue_green";
+
+  const stages = visible.map((label, stage_index): FunnelStage => {
+    const reached = placed.filter((entry) => entry.index >= (rank.get(label.key) ?? 0));
+    const values = reached.map((entry) => entry.value).filter((value): value is number => value !== null);
+    const value = round(aggregateValues(values, aggregate, reached.length));
+    return { key: label.key, label: label.label, color: funnelColor(mode, label.color, stage_index === visible.length - 1), value, item_count: reached.length, percent_of_previous: null };
+  });
+  stages.forEach((stage, index) => {
+    if (index === 0) return;
+    const previous = stages[index - 1].value;
+    stage.percent_of_previous = previous > 0 ? round((stage.value / previous) * 100) : 0;
+  });
+
+  const first = stages[0]?.value ?? 0;
+  const last = stages[stages.length - 1]?.value ?? 0;
+  return { ...empty, stages, labels, conversion: first > 0 ? round((last / first) * 100) : 0, item_count: placed.length };
+};
 
 // ── Numbers ──────────────────────────────────────────────────────────────────
 
