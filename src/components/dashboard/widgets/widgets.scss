@@ -1928,15 +1928,16 @@ body.dashboard-grid--resizing * {
   gap: 10px;
 }
 
+// monday's settings boxes: a hairline frame, the header turns gray while the box is open.
 .chart-settings__box {
   overflow: hidden;
+  border: 1px solid $w-control;
   border-radius: $w-radius;
   background: $w-surface;
-  box-shadow: var(--shadow-box, 0 1px 3px rgba(0, 0, 0, 0.08));
-  transition: box-shadow 0.2s ease;
+  transition: border-color 0.15s ease;
 
-  &[data-open] {
-    box-shadow: 0 0 0 1px $w-accent-surface, var(--shadow-box, 0 1px 3px rgba(0, 0, 0, 0.08));
+  &:hover {
+    border-color: color-mix(in srgb, $w-control 60%, $w-text);
   }
 }
 
@@ -1961,6 +1962,7 @@ body.dashboard-grid--resizing * {
   }
 
   &[aria-expanded="true"] {
+    border-bottom: 1px solid $w-control;
     background: $w-hover;
 
     .chart-settings__chevron {
@@ -1990,7 +1992,7 @@ body.dashboard-grid--resizing * {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px 14px 16px;
+  padding: 14px 16px 16px;
   animation: chart-settings-open 0.18s $w-ease;
 }
 
@@ -2208,63 +2210,6 @@ body.dashboard-grid--resizing * {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-// On and off settings (Cumulative, Benchmark, Show empty values): label left, switch right.
-.chart-settings__switch {
-  display: flex;
-  width: 100%;
-  min-height: 32px;
-  align-items: center;
-  gap: 10px;
-  border-radius: 4px;
-  padding: 0 6px;
-  color: $w-text;
-  font-size: 13.5px;
-  text-align: left;
-
-  &:hover {
-    background: $w-hover;
-  }
-}
-
-.chart-settings__switch-track {
-  position: relative;
-  height: 18px;
-  width: 32px;
-  flex: none;
-  border-radius: 999px;
-  background: $w-control;
-  transition: background-color 0.15s ease;
-
-  &::after {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    height: 14px;
-    width: 14px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-    content: "";
-    transition: transform 0.18s $w-ease;
-  }
-
-  .chart-settings__switch[aria-checked="true"] & {
-    background: $w-accent;
-
-    &::after {
-      transform: translateX(14px);
-    }
-  }
-}
-
-.chart-settings__benchmark {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 8px;
-  padding: 0 6px 4px;
-  animation: chart-settings-open 0.18s $w-ease;
 }
 
 .chart-settings__row-head {
@@ -2850,4 +2795,360 @@ body.dashboard-grid--resizing * {
   .dashboard-widget__grip {
     display: none;
   }
+}
+
+// ── Widget settings, monday parity round 2 ──────────────────────────────────
+
+// Chart type gallery: titled rows of white tiles, the picked one light blue.
+.chart-type-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  & + & {
+    margin-top: 6px;
+  }
+}
+
+.chart-type-gallery__title {
+  color: $w-text;
+  font-size: 13.5px;
+}
+
+.chart-type-gallery__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    display: flex;
+    height: 52px;
+    width: 52px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid $w-control;
+    border-radius: 4px;
+    background: $w-surface;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+
+    &:hover {
+      border-color: $w-accent;
+      transform: translateY(-1px);
+    }
+
+    &[aria-pressed="true"] {
+      border-color: $w-accent;
+      background: $w-accent-surface;
+    }
+  }
+}
+
+// The board a list of options reads, "New Board" with its icon.
+.chart-settings__board {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: $w-text;
+  font-size: 13.5px;
+
+  svg {
+    flex: none;
+    color: $w-muted;
+  }
+}
+
+// monday's column select: icon, name, clear "x" and chevron in one framed control.
+.chart-column-picker {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  border: 1px solid $w-control;
+  border-radius: 4px;
+  background: $w-surface;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, $w-control 50%, $w-text);
+  }
+
+  &[data-open] {
+    border-color: $w-accent;
+    box-shadow: 0 0 0 1px $w-accent;
+  }
+}
+
+.chart-column-picker__value {
+  display: flex;
+  min-width: 0;
+  min-height: 38px;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 0 12px;
+  color: $w-text;
+  font-size: 14px;
+  text-align: left;
+}
+
+.chart-column-picker__label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-column-picker__placeholder {
+  color: $w-muted;
+}
+
+.chart-column-picker__clear,
+.chart-column-picker__chevron {
+  display: flex;
+  height: 28px;
+  width: 26px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: $w-muted;
+}
+
+.chart-column-picker__clear:hover {
+  background: $w-hover;
+  color: $w-text;
+}
+
+.chart-column-picker__chevron {
+  margin-right: 4px;
+}
+
+.chart-column-picker__glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: #579bfc;
+  color: #fff;
+
+  &[data-kind="board"] {
+    background: #a25ddc;
+  }
+
+  &[data-kind="count"] {
+    background: transparent;
+    color: $w-muted;
+  }
+}
+
+.chart-column-picker__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+
+.chart-column-picker__list {
+  display: flex;
+  max-height: 280px;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+
+  button {
+    display: flex;
+    width: 100%;
+    min-height: 36px;
+    align-items: center;
+    gap: 10px;
+    border-radius: 4px;
+    padding: 0 10px;
+    color: $w-text;
+    font-size: 14px;
+    text-align: left;
+
+    &:hover {
+      background: $w-hover;
+    }
+
+    &[aria-selected="true"] {
+      background: $w-accent-surface;
+      color: $w-accent;
+    }
+  }
+}
+
+.chart-column-picker__empty {
+  padding: 10px;
+  color: $w-muted;
+  font-size: 13px;
+}
+
+// "Show cumulative data": checkbox first, info tip at the end.
+.chart-settings__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chart-settings__option-check {
+  display: flex;
+  min-width: 0;
+  min-height: 28px;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  color: $w-text;
+  font-size: 14px;
+  text-align: left;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+
+  &:hover .widget-settings__check {
+    border-color: $w-accent;
+  }
+}
+
+.chart-settings__info {
+  display: flex;
+  color: $w-muted;
+  cursor: help;
+}
+
+.chart-settings__wide-button {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid $w-control;
+  border-radius: 4px;
+  color: $w-text;
+  font-size: 14px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    border-color: $w-accent;
+    background: $w-hover;
+  }
+}
+
+// A native select dressed like monday's: leading icon, chevron at the end.
+.chart-settings__select-with-icon {
+  position: relative;
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid $w-control;
+  border-radius: 4px;
+  padding: 0 10px 0 14px;
+  color: $w-text;
+  transition: border-color 0.15s ease;
+
+  &:focus-within {
+    border-color: $w-accent;
+  }
+
+  select {
+    min-width: 0;
+    height: 38px;
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: $w-text;
+    font-size: 14px;
+    outline: none;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  > svg:last-child {
+    flex: none;
+    color: $w-muted;
+    pointer-events: none;
+  }
+}
+
+.chart-settings__limit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  gap: 8px;
+  padding-left: 26px;
+  animation: chart-settings-open 0.18s $w-ease;
+}
+
+// Benchmark line colors, monday's row of dots.
+.chart-settings__dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+
+    &:hover {
+      transform: scale(1.12);
+    }
+
+    &[aria-checked="true"] {
+      box-shadow: 0 0 0 2px $w-surface, 0 0 0 3.5px $w-text;
+    }
+  }
+}
+
+.chart-settings__benchmark {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+
+  & + & {
+    border-top: 1px solid $w-line;
+    padding-top: 12px;
+  }
+
+  .chart-settings__divider {
+    margin: 0;
+  }
+}
+
+.chart-settings__add--end {
+  align-self: flex-end;
+  color: $w-text;
+}
+
+.chart-labels-editor {
+  display: flex;
+  max-height: 440px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.chart-data-table__pill {
+  display: inline-block;
+  min-width: 96px;
+  border-radius: 999px;
+  padding: 3px 12px;
+  color: #fff;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.chart-data-table__more {
+  margin: 0;
+  padding: 10px 16px;
+  color: $w-muted;
+  font-size: 12.5px;
 }

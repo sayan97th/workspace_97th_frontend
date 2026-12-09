@@ -10,7 +10,7 @@ const ReactApexChart = dynamic(() => import("react-apexcharts"), { ssr: false })
 
 export type BoardChartProps = {
   /** The four kinds charts render. "stacked_bar" maps to a plain "bar" chart with `chart.stacked: true` in `options`. */
-  type: "bar" | "line" | "pie" | "donut";
+  type: "bar" | "line" | "area" | "pie" | "donut" | "bubble";
   options: ApexOptions;
   series: ApexOptions["series"];
   height?: number;

@@ -77,7 +77,33 @@ export type DashboardWidgetKind =
 /** Where a widget sits on the 12 column grid, in grid cells. */
 export type DashboardWidgetLayout = { x: number; y: number; w: number; h: number };
 
-export type DashboardChartType = "bar" | "stacked_bar" | "line" | "pie" | "donut" | "funnel";
+/**
+ * monday's chart type gallery. "Bar" draws vertical bars, "Column" horizontal ones (monday's
+ * naming), "_100" stacks to 100%.
+ */
+export type DashboardChartType =
+  | "bar"
+  | "stacked_bar"
+  | "stacked_bar_100"
+  | "column"
+  | "stacked_column"
+  | "stacked_column_100"
+  | "line"
+  | "line_smooth"
+  | "line_stepped"
+  | "area"
+  | "stacked_area"
+  | "stacked_area_100"
+  | "pie"
+  | "donut"
+  | "bubble"
+  | "funnel";
+
+/** One "Benchmark lines" entry: a target drawn across the chart. */
+export type DashboardBenchmarkLine = { value: number | null; label?: string | null; color?: string | null };
+
+/** "Show only top/bottom items": keep the N highest or lowest categories. */
+export type DashboardChartLimit = { mode: "top" | "bottom"; count: number };
 
 /** How a funnel paints its stages, monday's "Display options". */
 export type DashboardFunnelColorMode = "status" | "green" | "blue_green";
@@ -139,9 +165,15 @@ export type DashboardWidgetSettings = {
   category_order?: string[];
   /** Each X axis point adds up every point before it (bar and line charts). */
   is_cumulative?: boolean;
-  /** A target line drawn across the chart. */
+  /** "Benchmark lines": targets drawn across the chart. */
+  benchmarks?: DashboardBenchmarkLine[];
+  /** One line, from charts saved before "Benchmark lines" took several. Read when `benchmarks` is missing. */
   benchmark_value?: number | null;
   benchmark_label?: string | null;
+  /** "Show only top/bottom items". Null or missing shows every category. */
+  category_limit?: DashboardChartLimit | null;
+  /** "Choose which columns to show": column keys of the table under the chart. Missing or empty means all. */
+  table_columns?: string[];
   /** Funnel: every status label key in stage order, unselected ones included. */
   funnel_order?: string[];
   /** Funnel: label keys left out of the stages. Their items still flow through the funnel. */

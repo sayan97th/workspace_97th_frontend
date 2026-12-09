@@ -1,7 +1,9 @@
 import { getTodayIso } from "@/components/board/toolbar/filterEngine";
 import type {
   DashboardAggregate,
+  DashboardBenchmarkLine,
   DashboardBoardFilter,
+  DashboardChartType,
   DashboardChartSeriesSetting,
   DashboardChartSort,
   DashboardColorBy,
@@ -37,7 +39,8 @@ const DONE_COLOR = "#00c875";
 
 /** Column types each widget setting offers. */
 export const DIMENSION_TYPES = ["status", "label", "dropdown", "people", "date", "timeline", "checkbox"];
-export const NUMBER_TYPES = ["number", "rating"];
+/** Columns the Y axis can add up. A Vote column counts its votes. */
+export const NUMBER_TYPES = ["number", "rating", "vote"];
 export const STATUS_TYPES = ["status", "label"];
 export const DATE_TYPES = ["date", "timeline"];
 
@@ -304,12 +307,77 @@ const orderBuckets = (keys: string[], dimension: string, column: MergedColumn | 
   return none_last(keys);
 };
 
+// ── Chart types ──────────────────────────────────────────────────────────────
+
+export type ChartFamily = "bar" | "line" | "area" | "pie" | "bubble" | "funnel";
+
+/** How a chart type draws: its family, bars on their side, stacking and line curve. */
+export type ChartShape = {
+  family: ChartFamily;
+  is_horizontal: boolean;
+  stack: "none" | "normal" | "percent";
+  curve: "straight" | "smooth" | "stepline";
+  is_donut: boolean;
+};
+
+const shape = (family: ChartFamily, changes: Partial<ChartShape> = {}): ChartShape => ({
+  family,
+  is_horizontal: false,
+  stack: "none",
+  curve: "smooth",
+  is_donut: false,
+  ...changes,
+});
+
+const CHART_SHAPES: Record<DashboardChartType, ChartShape> = {
+  bar: shape("bar"),
+  stacked_bar: shape("bar", { stack: "normal" }),
+  stacked_bar_100: shape("bar", { stack: "percent" }),
+  column: shape("bar", { is_horizontal: true }),
+  stacked_column: shape("bar", { is_horizontal: true, stack: "normal" }),
+  stacked_column_100: shape("bar", { is_horizontal: true, stack: "percent" }),
+  line: shape("line", { curve: "straight" }),
+  line_smooth: shape("line", { curve: "smooth" }),
+  line_stepped: shape("line", { curve: "stepline" }),
+  area: shape("area"),
+  stacked_area: shape("area", { stack: "normal" }),
+  stacked_area_100: shape("area", { stack: "percent" }),
+  pie: shape("pie"),
+  donut: shape("pie", { is_donut: true }),
+  bubble: shape("bubble"),
+  funnel: shape("funnel"),
+};
+
+/** A chart type's shape. Unknown types (a newer client's) draw as bars. */
+export const chartShape = (type: DashboardChartType | string | null | undefined): ChartShape =>
+  CHART_SHAPES[(type ?? "bar") as DashboardChartType] ?? CHART_SHAPES.bar;
+
+/** Types that draw an X and a Y axis and can run cumulative, top/bottom and benchmark lines. */
+export const hasAxes = (type: DashboardChartType | string | null | undefined): boolean => {
+  const family = chartShape(type).family;
+  return family === "bar" || family === "line" || family === "area" || family === "bubble";
+};
+
+/** The chart's benchmark lines, with the one line older charts saved as `benchmark_value`. */
+export const chartBenchmarks = (settings: DashboardWidgetSettings): DashboardBenchmarkLine[] => {
+  if (settings.benchmarks) return settings.benchmarks;
+  return settings.benchmark_value !== null && settings.benchmark_value !== undefined ? [{ value: settings.benchmark_value, label: settings.benchmark_label ?? null }] : [];
+};
+
 // ── Aggregation ──────────────────────────────────────────────────────────────
 
 const numericValue = (raw: unknown): number | null => {
   if (typeof raw === "number" && Number.isFinite(raw)) return raw;
   if (typeof raw === "string" && raw.trim() !== "" && Number.isFinite(Number(raw))) return Number(raw);
   return null;
+};
+
+/** The number an item adds to a Y axis column: its number, its rating, or how many votes it has. */
+export const measureValue = (item: WidgetItem, column: MergedColumn | null): number | null => {
+  if (!column) return null;
+  const raw = itemValue(item, column);
+  if (column.type === "vote") return Array.isArray(raw) && raw.length > 0 ? raw.length : null;
+  return numericValue(raw);
 };
 
 export const aggregateValues = (values: number[], aggregate: DashboardAggregate, item_count: number): number => {
@@ -376,6 +444,8 @@ export type ChartResult = {
   is_multi_measure: boolean;
   /** Items that passed every filter and have a value on the X axis. */
   item_count: number;
+  /** Those items, for the table under the chart. */
+  items: WidgetItem[];
 };
 
 type ResolvedSeries = { key: string; column: MergedColumn | null; aggregate: DashboardAggregate; label: string; color: string };
@@ -514,7 +584,7 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
     charted.push(item);
 
     // Each series reads its own column: an empty Actual leaves the Estimate of the same item counted.
-    const item_values = measures.map((measure) => (measure.column ? numericValue(itemValue(item, measure.column)) : null));
+    const item_values = measures.map((measure) => measureValue(item, measure.column));
 
     keys.forEach((key) => {
       if (!cells.has(key)) {
@@ -548,7 +618,7 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
 
   const seriesTotal = (measure: ResolvedSeries): number => {
     if (measure.aggregate === "count") return charted.length;
-    const values = charted.map((item) => (measure.column ? numericValue(itemValue(item, measure.column)) : null)).filter((value): value is number => value !== null);
+    const values = charted.map((item) => measureValue(item, measure.column)).filter((value): value is number => value !== null);
     return round(aggregateValues(values, measure.aggregate, charted.length));
   };
 
@@ -570,9 +640,9 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
 
   const sort_by = settings.sort_by ?? "default";
   ordered_x = sort_by === "default" ? manualOrder(ordered_x, settings.category_order) : sortCategories(ordered_x, sort_by, x_dimension.key, x_column, context, buildSeries(ordered_x));
+  ordered_x = limitCategories(ordered_x, settings.category_limit ?? null, buildSeries(ordered_x));
   const categories = ordered_x.map((key, index) => styledBucket(describeBucket(key, x_dimension.key, x_column, context, index), settings));
-  const chart_type = settings.chart_type ?? "bar";
-  const is_cumulative = (settings.is_cumulative ?? false) && (chart_type === "bar" || chart_type === "stacked_bar" || chart_type === "line");
+  const is_cumulative = (settings.is_cumulative ?? false) && hasAxes(settings.chart_type);
   const series = buildSeries(ordered_x).map((entry) => (is_cumulative ? { ...entry, data: cumulate(entry.data) } : entry));
 
   return {
@@ -583,7 +653,17 @@ export const buildChart = (data: DashboardWidgetData, settings: DashboardWidgetS
     y_label: is_multi_measure ? "Value" : measureLabel(measures[0]),
     is_multi_measure,
     item_count: charted.length,
+    items: charted,
   };
+};
+
+/** "Show only top/bottom items": the N categories with the highest or lowest bars, in their current order. */
+const limitCategories = (keys: string[], limit: { mode: "top" | "bottom"; count: number } | null, series: ChartSeries[]): string[] => {
+  if (!limit || limit.count <= 0 || keys.length <= limit.count) return keys;
+  const totals = keys.map((key, index) => ({ key, value: series.reduce((sum, entry) => sum + (entry.data[index] ?? 0), 0) }));
+  totals.sort((a, b) => (limit.mode === "top" ? b.value - a.value : a.value - b.value));
+  const kept = new Set(totals.slice(0, limit.count).map((entry) => entry.key));
+  return keys.filter((key) => kept.has(key));
 };
 
 const measureLabel = (measure: ResolvedSeries): string =>
@@ -657,6 +737,8 @@ export type FunnelResult = {
   y_label: string;
   aggregate: DashboardAggregate;
   item_count: number;
+  /** Items placed on a stage, for the table under the chart. */
+  items: WidgetItem[];
 };
 
 /** The status column a funnel reads: the X axis when it is a status column, else the first one. */
@@ -696,7 +778,7 @@ export const buildFunnel = (data: DashboardWidgetData, settings: DashboardWidget
   const value_column = measure.column === COUNT_SERIES ? null : (mergedColumns(boards, NUMBER_TYPES).find((entry) => entry.key === measure.column) ?? null);
   const aggregate: DashboardAggregate = value_column ? (FUNNEL_AGGREGATES.includes(measure.aggregate) ? measure.aggregate : "sum") : "count";
   const y_label = value_column ? `${AGGREGATE_LABELS[aggregate]} of ${value_column.label}` : "Items";
-  const empty: FunnelResult = { stages: [], labels: [], conversion: 0, column_label: column?.label ?? null, y_label, aggregate, item_count: 0 };
+  const empty: FunnelResult = { stages: [], labels: [], conversion: 0, column_label: column?.label ?? null, y_label, aggregate, item_count: 0, items: [] };
   if (!column) return empty;
 
   const order = funnelLabelOrder(column, context, settings.funnel_order);
@@ -708,7 +790,7 @@ export const buildFunnel = (data: DashboardWidgetData, settings: DashboardWidget
   const placed = items.flatMap((item) => {
     const index = rank.get(dimensionKeys(item, column.key, column, context)[0]);
     if (index === undefined) return [];
-    return [{ index, value: value_column ? numericValue(itemValue(item, value_column)) : null }];
+    return [{ index, item, value: measureValue(item, value_column) }];
   });
 
   const labels: FunnelLabel[] = order.map((key, index) => {
@@ -732,7 +814,7 @@ export const buildFunnel = (data: DashboardWidgetData, settings: DashboardWidget
 
   const first = stages[0]?.value ?? 0;
   const last = stages[stages.length - 1]?.value ?? 0;
-  return { ...empty, stages, labels, conversion: first > 0 ? round((last / first) * 100) : 0, item_count: placed.length };
+  return { ...empty, stages, labels, conversion: first > 0 ? round((last / first) * 100) : 0, item_count: placed.length, items: placed.map((entry) => entry.item) };
 };
 
 // ── Numbers ──────────────────────────────────────────────────────────────────
@@ -746,7 +828,7 @@ export const buildNumbers = (data: DashboardWidgetData, settings: DashboardWidge
   const column = aggregate === "count" ? null : resolveColumn(boards, settings.value_column, NUMBER_TYPES);
   if (!column) return { value: items.length, label: "Items", item_count: items.length };
 
-  const values = items.map((item) => numericValue(itemValue(item, column))).filter((value): value is number => value !== null);
+  const values = items.map((item) => measureValue(item, column)).filter((value): value is number => value !== null);
   return { value: aggregateValues(values, aggregate, items.length), label: `${AGGREGATE_LABELS[aggregate]} of ${column.label}`, item_count: items.length };
 };
 

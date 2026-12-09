@@ -201,10 +201,11 @@ html:not(.dark) .board-chart-view__settings {
     background: var(--color-boardtree-surface, #fff);
     color: var(--color-boardtree-text-secondary);
     font-weight: 500;
-    text-align: right;
+    text-align: left;
 
-    &:first-child {
-      text-align: left;
+    &[data-type="number"],
+    &[data-type="rating"] {
+      text-align: right;
     }
   }
 
@@ -214,10 +215,27 @@ html:not(.dark) .board-chart-view__settings {
     text-align: left;
   }
 
+  td,
+  tbody th {
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   td {
     color: var(--color-boardtree-text);
     font-variant-numeric: tabular-nums;
-    text-align: right;
+    text-align: left;
+
+    &[data-type="number"],
+    &[data-type="rating"] {
+      text-align: right;
+    }
+
+    &[data-pill] {
+      padding: 0 8px;
+      text-align: center;
+    }
 
     &[data-empty] {
       color: var(--color-boardtree-text-faint);
@@ -237,14 +255,6 @@ html:not(.dark) .board-chart-view__settings {
   }
 }
 
-.chart-data-table__dot {
-  display: inline-block;
-  height: 9px;
-  width: 9px;
-  margin-right: 8px;
-  border-radius: 50%;
-  vertical-align: 0;
-}
 
 html:not(.dark) .board-chart-view__table {
   box-shadow: inset 0 0 0 1px var(--color-boardtree-border-soft);

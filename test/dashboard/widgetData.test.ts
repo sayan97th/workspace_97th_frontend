@@ -7,11 +7,15 @@ import {
   buildChart,
   buildDated,
   buildFunnel,
+  chartBenchmarks,
   chartGroupKey,
+  chartShape,
+  hasAxes,
   buildFiles,
   buildNumbers,
   filteredItems,
 } from "@/components/dashboard/widgets/widgetData";
+import { buildItemsTable } from "@/components/board/chart/chartItemsTable";
 
 const status_options = [
   { id: "a", label: "Done", color: "#00c875" },
@@ -326,5 +330,43 @@ describe("chart widget: funnel, groups, customization and cumulative", () => {
     const chart = buildChart(deals, { is_cumulative: true }, no_filter);
     expect(chart.series[0].data).toEqual([2, 3, 4, 5]);
     expect(buildChart(deals, { is_cumulative: true, chart_type: "pie" }, no_filter).series[0].data).toEqual([2, 1, 1, 1]);
+  });
+});
+
+describe("chart widget: gallery types, top/bottom, benchmarks, vote and the items table", () => {
+  test("every gallery type has a shape, unknown types draw as bars", () => {
+    expect(chartShape("stacked_column_100")).toMatchObject({ family: "bar", is_horizontal: true, stack: "percent" });
+    expect(chartShape("line_stepped")).toMatchObject({ family: "line", curve: "stepline" });
+    expect(chartShape("donut")).toMatchObject({ family: "pie", is_donut: true });
+    expect(chartShape("radar")).toMatchObject({ family: "bar", stack: "none" });
+    expect(hasAxes("area")).toBe(true);
+    expect(hasAxes("pie")).toBe(false);
+  });
+
+  test("Show only top/bottom items keeps the highest or lowest categories in their order", () => {
+    const counts = (chart: ReturnType<typeof buildChart>) => chart.categories.map((category, index) => [category.label, chart.series[0].data[index]]);
+    expect(counts(buildChart(data, { category_limit: { mode: "top", count: 1 } }, no_filter))).toEqual([["Done", 2]]);
+    expect(counts(buildChart(data, { category_limit: { mode: "bottom", count: 1 } }, no_filter))).toEqual([["Working on it", 1]]);
+  });
+
+  test("benchmark lines read the older single line too", () => {
+    expect(chartBenchmarks({ benchmark_value: 40, benchmark_label: "Capacity" })).toEqual([{ value: 40, label: "Capacity" }]);
+    expect(chartBenchmarks({ benchmarks: [], benchmark_value: 40 })).toEqual([]);
+  });
+
+  test("a Vote column adds up its votes on the Y-axis", () => {
+    const voted: DashboardWidgetData = {
+      ...data,
+      boards: [{ ...data.boards[0], columns: [...data.boards[0].columns, { id: "60", label: "Votes", type: "vote", options: [] }], items: [item(1, "A", { "10": "a", "60": ["1", "2"] }), item(2, "B", { "10": "a", "60": ["3"] })] }],
+    };
+    expect(buildChart(voted, { y_columns: [{ column: "vote:votes", aggregate: "sum" }] }, no_filter).series[0].data).toEqual([3]);
+  });
+
+  test("the items table shows the picked columns as the board does", () => {
+    const chart = buildChart(data, {}, no_filter);
+    const table = buildItemsTable(chart.items, data.boards, data.people, ["__name__", "status:status", "people:owner"]);
+    expect(table.columns.map((column) => column.label)).toEqual(["Name", "Status", "Owner"]);
+    expect(table.rows[0].cells).toEqual([{ text: "The Book Thief" }, { text: "Done", color: "#00c875" }, { text: "Alex Kim" }]);
+    expect(buildItemsTable(chart.items, data.boards, data.people, undefined).columns).toHaveLength(6);
   });
 });

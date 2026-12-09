@@ -83,7 +83,7 @@ export type RecentBoardCalendarPreview = {
 };
 
 export type RecentBoardChartPreview = {
-  chart_type: "bar" | "stacked_bar" | "line" | "pie" | "donut" | string;
+  chart_type: string;
   points: Array<{ label: string; color: string | null; value: number }>;
   series: Array<{ color: string | null; values: number[] }>;
 };

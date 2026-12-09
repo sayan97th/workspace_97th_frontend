@@ -7,17 +7,21 @@ import { CHART_BAR_RADIUS, CHART_COLORS } from "@/components/board/chart/chartDe
 import { useTheme } from "@/context/ThemeContext";
 import { useDashboardWidgetContext } from "../DashboardWidgetContext";
 import useElementSize from "../useElementSize";
-import { buildChart, buildFunnel, formatCompact } from "../widgetData";
+import type { DashboardBenchmarkLine } from "@/types/dashboard";
+import { buildChart, buildFunnel, chartBenchmarks, chartShape, formatCompact } from "../widgetData";
 import { WidgetEmpty, useDataWidgetGate } from "./WidgetState";
 import type { WidgetBodyProps } from "./types";
 
+/** Default color of a benchmark line, monday's red. */
 const BENCHMARK_COLOR = "#e2445c";
 
+type ApexType = "bar" | "line" | "area" | "pie" | "donut" | "bubble";
+
 /**
- * Chart widget, like monday.com's: bar, stacked bar, line, pie or donut of the connected
- * boards' items, on an X axis (a status, people, date... column, the groups or the boards).
- * The Y axis counts items or adds up one or more numbers columns: several columns draw one
- * bar each per category (grouped, or stacked on "Stacked"), e.g. Estimate next to Actual.
+ * Chart widget, like monday.com's: every type of the chart gallery (bar, column, line, area,
+ * pie, donut, bubble, stacked and 100% stacked) on an X axis (a status, people, date...
+ * column, the groups or the boards). The Y axis counts items or adds up one or more numbers
+ * columns: several columns draw one bar each per category, e.g. Estimate next to Actual.
  */
 const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
   const gate = useDataWidgetGate("chart");
@@ -27,9 +31,14 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
   const { attach, ...size } = useElementSize<HTMLDivElement>();
   const settings = widget.settings;
   const chart_type = settings.chart_type ?? "bar";
-  const is_pie = chart_type === "pie" || chart_type === "donut";
-  const benchmark = is_pie ? null : (settings.benchmark_value ?? null);
-  const benchmark_label = settings.benchmark_label?.trim() || "Benchmark";
+  const shape = chartShape(chart_type);
+  const is_pie = shape.family === "pie";
+  const is_bubble = shape.family === "bubble";
+  const apex_type: ApexType = is_pie ? (shape.is_donut ? "donut" : "pie") : shape.family === "funnel" ? "bar" : shape.family;
+  const benchmarks = useMemo(
+    () => (is_pie || shape.stack === "percent" ? [] : chartBenchmarks(settings).filter((line): line is DashboardBenchmarkLine & { value: number } => typeof line.value === "number")),
+    [settings, is_pie, shape.stack]
+  );
 
   const result = useMemo(() => (data ? buildChart(data, settings, filter) : null), [data, settings, filter]);
 
@@ -37,68 +46,105 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
     if (!result) return null;
     const labels = result.categories.map((category) => category.label);
     const is_single = result.series.length <= 1;
-    // A lone series colors each bar by its category, several series keep one color each.
-    const distributed = !is_pie && is_single && !result.is_multi_measure && labels.length > 1 && chart_type !== "line";
-    const colors = is_pie || distributed ? result.categories.map((category) => category.color) : result.series.map((series) => series.color);
+    const is_bar = shape.family === "bar";
+    const is_stacked = shape.stack !== "none";
+    const is_percent = shape.stack === "percent";
+    // A lone series colors each bar (or bubble) by its category, several series keep one color each.
+    const by_category = (is_bar || is_bubble) && is_single && !result.is_multi_measure && labels.length > 1;
+    const colors = is_pie || by_category ? result.categories.map((category) => category.color) : result.series.map((series) => series.color);
     const show_labels = settings.show_labels ?? true;
-    const highest = Math.max(0, ...result.series.flatMap((entry) => entry.data.map((value) => value ?? 0)));
+    const highest = is_stacked
+      ? Math.max(0, ...labels.map((_, index) => result.series.reduce((sum, entry) => sum + (entry.data[index] ?? 0), 0)))
+      : Math.max(0, ...result.series.flatMap((entry) => entry.data.map((value) => value ?? 0)));
+    const top_benchmark = Math.max(0, ...benchmarks.map((line) => line.value));
+    const value_max = top_benchmark > highest ? Math.ceil(top_benchmark * 1.1) : undefined;
+    const axis_style = { colors: CHART_COLORS.axis_text, fontSize: "12px" };
+    const title_style = { color: CHART_COLORS.axis_text, fontWeight: 500, fontSize: "12px" };
+    const formatValue = (value: number) => (is_percent ? `${Math.round(value)}%` : formatCompact(value));
+
+    const annotations = benchmarks.map((line) => {
+      const color = line.color || BENCHMARK_COLOR;
+      return {
+        [shape.is_horizontal ? "x" : "y"]: line.value,
+        borderColor: color,
+        strokeDashArray: 5,
+        borderWidth: 1.5,
+        label: {
+          text: `${line.label?.trim() || "Benchmark"}: ${formatCompact(line.value)}`,
+          position: shape.is_horizontal ? "top" : "right",
+          textAnchor: "end",
+          borderColor: color,
+          orientation: "horizontal",
+          style: { background: color, color: "#fff", fontSize: "11px", fontWeight: 600, padding: { left: 6, right: 6, top: 2, bottom: 3 } },
+        },
+      };
+    });
+
+    const category_axis = {
+      labels: { style: axis_style, trim: true, hideOverlappingLabels: true },
+      axisBorder: { color: CHART_COLORS.grid },
+      axisTicks: { show: false },
+      title: { text: result.x_label, style: title_style },
+    };
+    const value_axis = {
+      labels: { style: axis_style, formatter: formatValue },
+      title: { text: is_percent ? "Share" : result.y_label, style: title_style },
+      ...(value_max !== undefined && !is_percent ? { max: value_max } : {}),
+    };
+
+    const axes = is_pie
+      ? { labels }
+      : is_bubble
+        ? {
+            // Bubbles sit on numbered slots, one per category, named by the labels below them.
+            xaxis: {
+              type: "numeric" as const,
+              min: 0,
+              max: labels.length + 1,
+              tickAmount: labels.length + 1,
+              labels: { style: axis_style, formatter: (value: string) => labels[Math.round(Number(value)) - 1] ?? "" },
+              axisBorder: { color: CHART_COLORS.grid },
+              axisTicks: { show: false },
+              title: { text: result.x_label, style: title_style },
+              tooltip: { enabled: false },
+            },
+            yaxis: { ...value_axis, min: 0 },
+          }
+        : shape.is_horizontal
+          ? {
+              // "Column" charts lay the bars on their side: categories go down the Y axis.
+              xaxis: { ...category_axis, categories: labels, labels: { style: axis_style, formatter: (value: string) => formatValue(Number(value)) }, title: value_axis.title, ...(value_max !== undefined && !is_percent ? { max: value_max } : {}) },
+              yaxis: { labels: { style: axis_style, maxWidth: 180 }, title: { text: result.x_label, style: title_style } },
+            }
+          : { xaxis: { ...category_axis, categories: labels }, yaxis: value_axis };
 
     return {
       chart: {
-        type: chart_type === "stacked_bar" ? "bar" : (chart_type as "bar" | "line" | "pie" | "donut"),
-        stacked: chart_type === "stacked_bar",
+        type: apex_type,
+        stacked: is_stacked,
+        ...(is_percent ? { stackType: "100%" as const } : {}),
         toolbar: { show: false },
+        zoom: { enabled: false },
         fontFamily: "inherit",
         foreColor: CHART_COLORS.axis_text,
         background: "transparent",
         animations: { speed: 250 },
         parentHeightOffset: 0,
       },
-      // The benchmark, a dashed target line across the chart with its value at the end.
-      ...(benchmark !== null
-        ? {
-            annotations: {
-              yaxis: [
-                {
-                  y: benchmark,
-                  borderColor: BENCHMARK_COLOR,
-                  strokeDashArray: 5,
-                  borderWidth: 1.5,
-                  label: {
-                    text: `${benchmark_label}: ${formatCompact(benchmark)}`,
-                    position: "right",
-                    textAnchor: "end",
-                    borderColor: BENCHMARK_COLOR,
-                    style: { background: BENCHMARK_COLOR, color: "#fff", fontSize: "11px", fontWeight: 600, padding: { left: 6, right: 6, top: 2, bottom: 3 } },
-                  },
-                },
-              ],
-            },
-          }
-        : {}),
+      ...(annotations.length > 0 ? { annotations: shape.is_horizontal ? { xaxis: annotations } : { yaxis: annotations } } : {}),
       theme: { mode: is_dark ? "dark" : "light" },
       colors,
-      ...(is_pie
-        ? { labels }
-        : {
-            xaxis: {
-              categories: labels,
-              labels: { style: { colors: CHART_COLORS.axis_text, fontSize: "12px" }, trim: true, hideOverlappingLabels: true },
-              axisBorder: { color: CHART_COLORS.grid },
-              axisTicks: { show: false },
-              title: { text: result.x_label, style: { color: CHART_COLORS.axis_text, fontWeight: 500, fontSize: "12px" } },
-            },
-            yaxis: {
-              labels: { style: { colors: CHART_COLORS.axis_text, fontSize: "12px" }, formatter: (value: number) => formatCompact(value) },
-              // Keep the benchmark line in view when it sits above every bar.
-              ...(benchmark !== null && benchmark > highest ? { max: Math.ceil(benchmark * 1.1) } : {}),
-              title: { text: result.y_label, style: { color: CHART_COLORS.axis_text, fontWeight: 500, fontSize: "12px" } },
-            },
-          }),
-      grid: { borderColor: CHART_COLORS.grid, strokeDashArray: 3, yaxis: { lines: { show: !is_pie } }, padding: { left: 8, right: 8 } },
+      ...axes,
+      grid: {
+        borderColor: CHART_COLORS.grid,
+        strokeDashArray: 3,
+        xaxis: { lines: { show: shape.is_horizontal } },
+        yaxis: { lines: { show: !is_pie && !shape.is_horizontal } },
+        padding: { left: 8, right: 8 },
+      },
       legend: {
-        // Bars colored per category already name them on the X axis, a legend would repeat them.
-        show: is_pie ? labels.length > 1 && labels.length <= 12 : result.series.length > 1 && result.series.length <= 12,
+        // Bars colored per category already name them on the axis, a legend would repeat them.
+        show: is_pie ? labels.length > 1 && labels.length <= 12 : !by_category && result.series.length > 1 && result.series.length <= 12,
         horizontalAlign: "center",
         position: "bottom",
         fontSize: "12.5px",
@@ -107,37 +153,55 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
         itemMargin: { horizontal: 8, vertical: 2 },
       },
       dataLabels: {
-        enabled: show_labels,
-        formatter: (value: string | number | number[]) =>
-          typeof value !== "number" ? "" : is_pie ? `${value.toFixed(0)}%` : formatCompact(value),
-        offsetY: is_pie || chart_type === "stacked_bar" ? 0 : -18,
-        style: { fontSize: "11.5px", fontWeight: 600, colors: is_pie || chart_type === "stacked_bar" ? ["#fff"] : [is_dark ? "#d5d8df" : "#323338"] },
+        enabled: show_labels && !is_bubble,
+        formatter: (value: string | number | number[]) => (typeof value !== "number" ? "" : is_pie || is_percent ? `${Math.round(value)}%` : formatCompact(value)),
+        offsetY: is_bar && !is_stacked && !shape.is_horizontal ? -18 : 0,
+        offsetX: is_bar && !is_stacked && shape.is_horizontal ? 22 : 0,
+        style: {
+          fontSize: "11.5px",
+          fontWeight: 600,
+          colors: is_pie || (is_bar && is_stacked) ? ["#fff"] : [is_dark ? "#d5d8df" : "#323338"],
+        },
+        background: { enabled: shape.family === "line" || shape.family === "area", borderWidth: 0, opacity: 0.85, foreColor: is_dark ? "#d5d8df" : "#323338" },
         dropShadow: { enabled: false },
       },
       // Grouped bars keep a small gap between the bars of one category, like monday's.
       stroke:
-        result.is_multi_measure && chart_type === "bar"
+        is_bar && result.is_multi_measure && !is_stacked
           ? { show: true, width: 4, colors: ["transparent"] }
-          : { curve: "smooth", width: chart_type === "line" ? 2.5 : 0 },
+          : { curve: shape.curve, width: shape.family === "line" ? 2.5 : shape.family === "area" ? 2 : is_pie ? 1 : 0, ...(is_pie ? { colors: [is_dark ? "#1f2a2a" : "#fff"] } : {}) },
+      fill:
+        shape.family === "area"
+          ? is_stacked
+            ? { type: "solid", opacity: 0.55 }
+            : { type: "gradient", gradient: { shadeIntensity: 0, opacityFrom: 0.45, opacityTo: 0.05, stops: [0, 95] } }
+          : { opacity: is_bubble ? 0.8 : 1 },
       plotOptions: {
         bar: {
-          columnWidth: result.is_multi_measure && chart_type === "bar" ? (labels.length > 6 ? "80%" : "62%") : labels.length > 8 ? "70%" : "48%",
+          horizontal: shape.is_horizontal,
+          columnWidth: result.is_multi_measure && !is_stacked ? (labels.length > 6 ? "80%" : "62%") : labels.length > 8 ? "70%" : "48%",
+          barHeight: labels.length > 8 ? "70%" : "52%",
           borderRadius: CHART_BAR_RADIUS,
           borderRadiusApplication: "end",
-          distributed,
-          dataLabels: { position: chart_type === "stacked_bar" ? "center" : "top" },
+          borderRadiusWhenStacked: "last",
+          distributed: by_category && is_bar,
+          dataLabels: { position: is_stacked ? "center" : "top" },
         },
-        pie: { donut: { size: chart_type === "donut" ? "62%" : "0%", labels: { show: chart_type === "donut", total: { show: true, label: "Total" } } } },
+        bubble: { minBubbleRadius: 6, maxBubbleRadius: Math.max(14, Math.min(48, (size.width || 600) / Math.max(labels.length, 1) / 2.4)) },
+        pie: { donut: { size: shape.is_donut ? "62%" : "0%", labels: { show: shape.is_donut, total: { show: true, label: "Total" } } } },
       },
-      ...(chart_type === "line" ? { markers: { size: 4, strokeWidth: 2, hover: { size: 6 } } } : {}),
+      markers: shape.family === "line" ? { size: 4, strokeWidth: 2, hover: { size: 6 } } : shape.family === "area" ? { size: 3, strokeWidth: 2, hover: { size: 5 } } : { size: 0 },
       tooltip: {
         theme: is_dark ? "dark" : "light",
-        shared: result.series.length > 1 && !is_pie,
-        intersect: false,
+        shared: result.series.length > 1 && !is_pie && !is_bubble,
+        intersect: is_bubble,
+        // Never pass `x: undefined`: ApexCharts would drop its default `tooltip.x` and crash reading `x.show`.
+        ...(is_bubble ? { x: { formatter: (value: number) => labels[Math.round(value) - 1] ?? "" } } : {}),
         y: { formatter: (value: number | null) => (value === null || value === undefined ? "No value" : value.toLocaleString()) },
+        ...(is_bubble ? { z: { title: "" } } : {}),
       },
-    };
-  }, [result, chart_type, is_pie, is_dark, settings.show_labels, benchmark, benchmark_label]);
+    } as ApexOptions;
+  }, [result, shape, apex_type, is_pie, is_bubble, is_dark, settings.show_labels, benchmarks, size.width]);
 
   if (gate) return gate;
   if (!result || !options) return null;
@@ -145,9 +209,17 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
     return <WidgetEmpty kind="chart" title="Nothing to chart" hint="No items match this widget's data yet." />;
   }
 
+  const by_category_bubbles = is_bubble && result.series.length <= 1 && !result.is_multi_measure;
   const series: ApexOptions["series"] = is_pie
     ? (result.series[0]?.data ?? []).map((value) => value ?? 0)
-    : result.series.map((entry) => ({ name: entry.name, data: entry.data }));
+    : is_bubble
+      ? by_category_bubbles
+        ? result.categories.map((category, index) => {
+            const value = result.series[0]?.data[index] ?? 0;
+            return { name: category.label, data: [{ x: index + 1, y: value, z: value }] };
+          })
+        : result.series.map((entry) => ({ name: entry.name, data: entry.data.map((value, index) => ({ x: index + 1, y: value ?? 0, z: value ?? 0 })) }))
+      : result.series.map((entry) => ({ name: entry.name, data: entry.data }));
 
   return (
     <div className="chart-widget">
@@ -168,15 +240,7 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
         </div>
       )}
       <div ref={attach} className="chart-widget__canvas" data-chart-canvas="">
-        {size.height > 40 && (
-          <BoardChart
-            key={`${chart_type}-${size.width}`}
-            type={chart_type === "stacked_bar" ? "bar" : (chart_type as "bar" | "line" | "pie" | "donut")}
-            options={options}
-            series={series}
-            height={size.height}
-          />
-        )}
+        {size.height > 40 && <BoardChart key={`${chart_type}-${size.width}`} type={apex_type} options={options} series={series} height={size.height} />}
       </div>
     </div>
   );

@@ -14,8 +14,9 @@ import { countAllBoardFilterPicks } from "@/components/dashboard/filter/dashboar
 import ChartSettingsSections from "@/components/dashboard/widgets/ChartSettingsSections";
 import { DashboardWidgetProvider, useDashboardWidgetContext } from "@/components/dashboard/widgets/DashboardWidgetContext";
 import ChartWidget from "@/components/dashboard/widgets/kinds/ChartWidget";
-import { buildChart, buildFunnel, widgetBoards } from "@/components/dashboard/widgets/widgetData";
-import ChartDataTable from "./ChartDataTable";
+import { buildChart, buildFunnel, chartShape, widgetBoards } from "@/components/dashboard/widgets/widgetData";
+import ChartItemsTable from "./ChartItemsTable";
+import { buildItemsTable, type ItemsTable } from "./chartItemsTable";
 import { chartTable, exportChartCsv, exportChartPng, exportChartSvg, funnelTable, printChart, type ChartLegendEntry, type ChartTable } from "./chartExport";
 import "./board-chart-view.scss";
 
@@ -105,21 +106,21 @@ const ChartFullScreen: React.FC<ChartFullScreenProps> = ({ widget, is_settings_o
   const boards = useMemo(() => (data ? widgetBoards(data, settings) : []), [data, settings]);
 
   // The same numbers the chart draws, for the split table and the exports.
-  const summary = useMemo<{ table: ChartTable; row_colors: string[]; legend: ChartLegendEntry[] } | null>(() => {
+  const summary = useMemo<{ table: ChartTable; items_table: ItemsTable; legend: ChartLegendEntry[] } | null>(() => {
     if (!data) return null;
+    const scoped_boards = widgetBoards(data, settings);
     if (is_funnel) {
       const funnel = buildFunnel(data, settings, screen_filter);
-      return { table: funnelTable(funnel), row_colors: funnel.stages.map((stage) => stage.color), legend: [] };
+      return { table: funnelTable(funnel), items_table: buildItemsTable(funnel.items, scoped_boards, data.people, settings.table_columns), legend: [] };
     }
     const result = buildChart(data, settings, screen_filter);
-    const is_pie = settings.chart_type === "pie" || settings.chart_type === "donut";
+    const is_pie = chartShape(settings.chart_type).family === "pie";
     const legend = is_pie
       ? result.categories.map((category) => ({ label: category.label, color: category.color }))
       : result.series.length > 1
         ? result.series.map((entry) => ({ label: entry.name, color: entry.color }))
         : [];
-    const row_colors = result.series.length > 1 ? [] : result.categories.map((category) => category.color);
-    return { table: chartTable(result), row_colors, legend };
+    return { table: chartTable(result), items_table: buildItemsTable(result.items, scoped_boards, data.people, settings.table_columns), legend };
   }, [data, settings, screen_filter, is_funnel]);
 
   const changeOwnFilters = (next: Record<string, DashboardBoardFilter>) => {
@@ -288,7 +289,7 @@ const ChartFullScreen: React.FC<ChartFullScreenProps> = ({ widget, is_settings_o
               </section>
               {is_split && summary && (
                 <section className="board-chart-view__table" aria-label="Chart data">
-                  {summary.table.rows.length > 0 ? <ChartDataTable table={summary.table} row_colors={summary.row_colors} /> : <p className="board-chart-view__table-empty">No data to show.</p>}
+                  {summary.items_table.rows.length > 0 ? <ChartItemsTable table={summary.items_table} /> : <p className="board-chart-view__table-empty">No items to show.</p>}
                 </section>
               )}
             </div>
