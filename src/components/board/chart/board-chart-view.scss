@@ -54,10 +54,17 @@ $board-gutter: 24px;
   flex: 1;
   flex-direction: column;
   padding: 16px;
-  background: var(--color-surface-subtle, #f6f7fb);
+  background: var(--color-shell-bg);
 }
 
-html.dark .board-chart-view__stage {
+// Light theme: the chart sits straight on the white page, like the un-contained
+// Table view, so the card drops its shadow there. Dark keeps the raised card.
+html:not(.dark) .board-chart-view__card {
+  box-shadow: none;
+}
+
+// The docked Settings panel shares the same white page in light theme.
+html:not(.dark) .board-chart-view__settings {
   background: var(--color-shell-bg);
 }
 
