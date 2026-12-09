@@ -294,23 +294,65 @@ describe("RowMenu convert", () => {
 });
 
 describe("RowMenu duplicate", () => {
-  test("an item can be duplicated with or without its subitems", async () => {
-    const handlers = renderMenu();
-    await clickRow("Duplicate");
-    await userEvent.click(within(submenu("Duplicate")).getByRole("menuitem", { name: "Without subitems" }));
-    expect(handlers.onDuplicate).toHaveBeenLastCalledWith(false);
-    await clickRow("Duplicate");
-    await userEvent.click(within(submenu("Duplicate")).getByRole("menuitem", { name: "With subitems" }));
-    expect(handlers.onDuplicate).toHaveBeenLastCalledWith(true);
-    expect(handlers.onDuplicate).toHaveBeenCalledTimes(2);
-  });
+  const COUNTS = { subitem_count: 2, update_count: 3, subitem_update_count: 1 };
+  const NONE = { with_subitems: false, with_updates: false };
+  /** The Duplicate flyout, a form panel named after its row. */
+  const duplicatePanel = () => screen.getByRole("group", { name: "Duplicate" });
+  const option = (name: string) => within(duplicatePanel()).getByRole("switch", { name });
 
-  test("a subitem duplicates straight away, with no submenu", async () => {
-    const handlers = renderMenu({ is_sub: true, convert_targets: [] });
+  test("without counts, Duplicate copies the row alone straight away", async () => {
+    const handlers = renderMenu();
     const duplicate_row = row("Duplicate");
     expect(duplicate_row).not.toHaveAttribute("aria-haspopup");
     await userEvent.click(duplicate_row);
-    expect(handlers.onDuplicate).toHaveBeenCalledWith(false);
+    expect(handlers.onDuplicate).toHaveBeenCalledWith(NONE);
+  });
+
+  test("an item picks subitems and updates independently, subitems on by default", async () => {
+    const handlers = renderMenu({ duplicate_counts: COUNTS });
+    await clickRow("Duplicate");
+    expect(option("Subitems")).toHaveAttribute("aria-checked", "true");
+    expect(option("Updates")).toHaveAttribute("aria-checked", "false");
+    // Subitem updates only count while subitems come along.
+    expect(option("Updates")).toHaveTextContent("4");
+
+    await userEvent.click(option("Updates"));
+    await userEvent.click(within(duplicatePanel()).getByRole("button", { name: "Duplicate" }));
+    expect(handlers.onDuplicate).toHaveBeenLastCalledWith({ with_subitems: true, with_updates: true });
+    expect(handlers.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test("turning subitems off drops their updates from the count", async () => {
+    const handlers = renderMenu({ duplicate_counts: COUNTS });
+    await clickRow("Duplicate");
+    await userEvent.click(option("Subitems"));
+    expect(option("Updates")).toHaveTextContent("3");
+    await userEvent.click(within(duplicatePanel()).getByRole("button", { name: "Duplicate" }));
+    expect(handlers.onDuplicate).toHaveBeenLastCalledWith(NONE);
+  });
+
+  test("an option with nothing to copy is disabled", async () => {
+    renderMenu({ duplicate_counts: { subitem_count: 0, update_count: 2, subitem_update_count: 0 } });
+    await clickRow("Duplicate");
+    expect(option("Subitems")).toBeDisabled();
+    expect(option("Updates")).toBeEnabled();
+  });
+
+  test("a subitem with updates only offers the Updates option", async () => {
+    const handlers = renderMenu({ is_sub: true, convert_targets: [], duplicate_counts: { subitem_count: null, update_count: 1, subitem_update_count: 0 } });
+    await clickRow("Duplicate");
+    expect(within(duplicatePanel()).queryByRole("switch", { name: "Subitems" })).toBeNull();
+    await userEvent.click(option("Updates"));
+    await userEvent.click(within(duplicatePanel()).getByRole("button", { name: "Duplicate" }));
+    expect(handlers.onDuplicate).toHaveBeenCalledWith({ with_subitems: false, with_updates: true });
+  });
+
+  test("a subitem with no updates duplicates straight away", async () => {
+    const handlers = renderMenu({ is_sub: true, convert_targets: [], duplicate_counts: { subitem_count: null, update_count: 0, subitem_update_count: 0 } });
+    const duplicate_row = row("Duplicate");
+    expect(duplicate_row).not.toHaveAttribute("aria-haspopup");
+    await userEvent.click(duplicate_row);
+    expect(handlers.onDuplicate).toHaveBeenCalledWith(NONE);
     expect(handlers.onClose).toHaveBeenCalledTimes(1);
   });
 });

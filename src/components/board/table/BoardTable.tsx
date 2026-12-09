@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBoardTable, type ColumnScope, type UseBoardTableConfig } from "./useBoardTable";
-import type { ColumnAutomationShortcut, ColumnDef, ColumnKind } from "./types";
+import type { ColumnAutomationShortcut, ColumnDef, ColumnKind, DuplicateNodeOptions } from "./types";
 import { STATUS_PALETTE } from "./constants";
 import { computeNameColWidth, fitNameColWidth, mainMinWidth } from "./layoutUtils";
 import { StickyColumnsContext } from "./stickyColumns";
@@ -81,13 +81,13 @@ export interface BoardTableProps {
   onDuplicateGroup?: (group_key: string, with_items: boolean) => Promise<void>;
   /**
    * Row menu's own single-item "Duplicate" (an item or a subitem, with or
-   * without its own subitems) — like `onDuplicateGroup`, this awaits the
+   * without its own subitems and updates, see `DuplicateNodeOptions`) — like `onDuplicateGroup`, this awaits the
    * real API call and lets the caller's own `items` state bring the copy in
    * under its real id, rather than mutating `BoardTable`'s local state with
    * a fabricated one that later 404s on edit. Omitted, `duplicateNode` stays
    * local-only (the standalone demo behavior).
    */
-  onDuplicateNode?: (node_id: string, with_subs: boolean) => Promise<void>;
+  onDuplicateNode?: (node_id: string, options: DuplicateNodeOptions) => Promise<void>;
   /**
    * Row menu's "Create new item/subitem below", like `onCreateItem`, the
    * caller persists the row first (as the next sibling of `node_id`) and
@@ -337,9 +337,9 @@ export default function BoardTable({
   );
 
   const duplicateNodeReal = useCallback(
-    (id: string, with_subs: boolean) => {
-      if (!onDuplicateNode) return base_actions.duplicateNode(id, with_subs);
-      void onDuplicateNode(id, with_subs);
+    (id: string, options: DuplicateNodeOptions) => {
+      if (!onDuplicateNode) return base_actions.duplicateNode(id, options);
+      void onDuplicateNode(id, options);
     },
     [onDuplicateNode, base_actions]
   );

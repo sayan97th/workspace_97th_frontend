@@ -112,3 +112,16 @@ export const IntegrationPlugIcon: React.FC<IconProps> = ({ className, size = 16 
     />
   </svg>
 );
+
+/** "Updates" inside the Duplicate panel: a speech bubble with two text lines, the row's updates glyph. */
+export const UpdatesBubbleIcon: React.FC<IconProps> = ({ className, size = 16 }) => (
+  <svg className={className} width={size} height={size} viewBox="0 0 16 16" fill="none">
+    <path
+      d="M3.8 2.5 H12.2 A1.3 1.3 0 0 1 13.5 3.8 V9.7 A1.3 1.3 0 0 1 12.2 11 H7 L4 13.5 V11 H3.8 A1.3 1.3 0 0 1 2.5 9.7 V3.8 A1.3 1.3 0 0 1 3.8 2.5 Z M5.2 5.6 H10.8 M5.2 8 H9"
+      stroke="currentColor"
+      strokeWidth="1.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);

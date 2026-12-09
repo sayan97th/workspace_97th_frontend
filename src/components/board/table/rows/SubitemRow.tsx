@@ -129,7 +129,8 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
               onCopyLink={() => actions.copyRowLink(sub.id)}
               onCreateBelow={() => actions.createBelow(sub.id)}
               onAddSubitem={() => {}}
-              onDuplicate={(with_subs) => actions.duplicateNode(sub.id, with_subs)}
+              duplicate_counts={{ subitem_count: null, update_count: sub.comment_count ?? 0, subitem_update_count: 0 }}
+              onDuplicate={(options) => actions.duplicateNode(sub.id, options)}
               onMoveTo={(target_id) => actions.moveSubToItem(sub.id, target_id)}
               onConvertToItem={() => actions.convertSubToItem(sub.id)}
               onConvertToSubOf={() => {}}

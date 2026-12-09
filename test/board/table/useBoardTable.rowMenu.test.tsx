@@ -270,7 +270,7 @@ describe("Archive and Delete", () => {
 describe("Duplicate (local)", () => {
   test("an item is copied right below itself with its subitems", () => {
     const { result } = setup();
-    act(() => result.current.actions.duplicateNode("a", true));
+    act(() => result.current.actions.duplicateNode("a", { with_subitems: true, with_updates: false }));
     const items = result.current.state.groups[0].items;
     expect(items).toHaveLength(3);
     expect(items[1].name).toBe("Row a (copy)");
@@ -280,13 +280,13 @@ describe("Duplicate (local)", () => {
 
   test("an item can be copied without its subitems", () => {
     const { result } = setup();
-    act(() => result.current.actions.duplicateNode("a", false));
+    act(() => result.current.actions.duplicateNode("a", { with_subitems: false, with_updates: false }));
     expect(result.current.state.groups[0].items[1].subs).toHaveLength(0);
   });
 
   test("a subitem is copied inside the same parent", () => {
     const { result } = setup();
-    act(() => result.current.actions.duplicateNode("a1", false));
+    act(() => result.current.actions.duplicateNode("a1", { with_subitems: false, with_updates: false }));
     expect(subIdsOf(result, "a")).toHaveLength(3);
   });
 });
@@ -304,7 +304,7 @@ describe("read only boards", () => {
       result.current.actions.convertSubToItem("a1");
       result.current.actions.moveSubToItem("a1", "c");
       result.current.actions.createBelow("a");
-      result.current.actions.duplicateNode("a", true);
+      result.current.actions.duplicateNode("a", { with_subitems: true, with_updates: false });
     });
     expect(itemIdsOf(result.current.state.groups[0])).toEqual(["a", "b"]);
     expect(subIdsOf(result, "a")).toEqual(["a1", "a2"]);

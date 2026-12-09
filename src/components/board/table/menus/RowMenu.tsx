@@ -3,6 +3,8 @@
 import { useState } from "react";
 import ActionMenu, { type ActionMenuItem, type ActionMenuSection } from "@/components/ui/dropdown/ActionMenu";
 import { ArchiveIcon, ArrowRightIcon, CheckIcon, DeleteIcon, DuplicateIcon, LinkIcon, PlusIcon, StarIcon } from "@/icons/workspace-icons";
+import type { DuplicateNodeOptions } from "../types";
+import DuplicateOptionsPanel, { hasNothingToCopyAlong, type DuplicateContentCounts } from "./DuplicateOptionsPanel";
 import { getConvertDisabledReason } from "./rowMenuRules";
 import {
   AddSubitemIcon,
@@ -44,7 +46,9 @@ interface RowMenuProps {
   onCopyLink: () => void;
   onCreateBelow: () => void;
   onAddSubitem: () => void;
-  onDuplicate: (with_subs: boolean) => void;
+  /** What the row has to copy along, drives the Duplicate flyout. Omitted, Duplicate copies the row alone. */
+  duplicate_counts?: DuplicateContentCounts;
+  onDuplicate: (options: DuplicateNodeOptions) => void;
   onMoveTo: (target_id: string) => void;
   onConvertToItem: () => void;
   onConvertToSubOf: (target_id: string) => void;
@@ -177,7 +181,7 @@ const RecurrenceForm = ({ recurrence, onSave, onStop }: RecurrenceFormProps) => 
  * rows are left out on purpose.
  */
 export default function RowMenu({
-  is_sub, anchor_el, move_targets, convert_targets, convert_blocked_reason, copied, is_priority, recurrence,
+  is_sub, anchor_el, move_targets, convert_targets, convert_blocked_reason, copied, is_priority, recurrence, duplicate_counts,
   onOpen, onOpenInNewTab, onCopyLink, onCreateBelow, onAddSubitem, onDuplicate, onMoveTo, onConvertToItem, onConvertToSubOf, onTogglePriority,
   onSetRecurrence, onClearRecurrence, onOpenIntegrations, onOpenAutomations, onArchive, onDelete, onClose,
 }: RowMenuProps) {
@@ -201,17 +205,23 @@ export default function RowMenu({
       }
     : null;
 
-  // A subitem has nothing of its own to copy along, so its Duplicate runs straight away.
-  const duplicate_item: ActionMenuItem = is_sub
-    ? { key: "duplicate", label: "Duplicate", icon: <DuplicateIcon size={ICON_SIZE} />, onClick: () => onDuplicate(false) }
+  // A row with no subitems and no updates has nothing to copy along, so its Duplicate runs straight away.
+  const duplicate_item: ActionMenuItem = !duplicate_counts || hasNothingToCopyAlong(duplicate_counts)
+    ? { key: "duplicate", label: "Duplicate", icon: <DuplicateIcon size={ICON_SIZE} />, onClick: () => onDuplicate({ with_subitems: false, with_updates: false }) }
     : {
         key: "duplicate",
         label: "Duplicate",
         icon: <DuplicateIcon size={ICON_SIZE} />,
-        submenu: [
-          { key: "duplicate-plain", label: "Without subitems", onClick: () => onDuplicate(false) },
-          { key: "duplicate-with-subs", label: "With subitems", onClick: () => onDuplicate(true) },
-        ],
+        submenu_title: `Duplicate ${noun} with`,
+        submenu_content: (
+          <DuplicateOptionsPanel
+            counts={duplicate_counts}
+            onDuplicate={(options) => {
+              onDuplicate(options);
+              onClose();
+            }}
+          />
+        ),
       };
 
   const recurrence_item: ActionMenuItem | null = !is_sub && onSetRecurrence

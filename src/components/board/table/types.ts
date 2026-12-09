@@ -606,6 +606,14 @@ export interface BoardTableItem extends BoardTableNode {
   subs: BoardTableNode[];
 }
 
+/** What the row menu's Duplicate copies along with the row, like monday.com's Duplicate menu. */
+export interface DuplicateNodeOptions {
+  /** Root items only, a subitem has no subitems of its own. */
+  with_subitems: boolean;
+  /** The updates, replies, files and reactions of every copied row. */
+  with_updates: boolean;
+}
+
 export interface BoardTableGroup {
   key: string;
   title: string;

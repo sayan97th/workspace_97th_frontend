@@ -72,9 +72,19 @@ describe("row menu requests", () => {
 
   test("Duplicate sends with_subitems so the item can be copied on its own", async () => {
     stubFetch(201, { items: [{ id: 9 }] });
-    await boardContentService.duplicateItems(5, [7], false);
-    expect(calls[0]).toMatchObject({ method: "POST", body: { item_ids: [7], with_subitems: false } });
+    await boardContentService.duplicateItems(5, [7], { with_subitems: false });
+    expect(calls[0]).toMatchObject({ method: "POST", body: { item_ids: [7], with_subitems: false, with_updates: false } });
     expect(calls[0].url).toMatch(/\/api\/boards\/5\/items\/duplicate$/);
+  });
+
+  test("Duplicate with updates sends with_updates and a request key per call", async () => {
+    stubFetch(201, { items: [{ id: 9 }] });
+    await boardContentService.duplicateItems(5, [7], { with_updates: true });
+    await boardContentService.duplicateItems(5, [7], { with_updates: true });
+    expect(calls[0]).toMatchObject({ method: "POST", body: { item_ids: [7], with_subitems: true, with_updates: true } });
+    const [first_key, second_key] = calls.map((call) => (call.body as { request_key: string }).request_key);
+    expect(first_key).toEqual(expect.any(String));
+    expect(second_key).not.toBe(first_key);
   });
 
   test("Mark as priority patches is_priority on the item", async () => {

@@ -215,7 +215,12 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
               onCopyLink={() => actions.copyRowLink(item.id)}
               onCreateBelow={() => actions.createBelow(item.id)}
               onAddSubitem={() => actions.addSubitem(item.id)}
-              onDuplicate={(with_subs) => actions.duplicateNode(item.id, with_subs)}
+              duplicate_counts={{
+                subitem_count: item.subs.length,
+                update_count: item.comment_count ?? 0,
+                subitem_update_count: item.subs.reduce((total, sub) => total + (sub.comment_count ?? 0), 0),
+              }}
+              onDuplicate={(options) => actions.duplicateNode(item.id, options)}
               onMoveTo={(target_id) => actions.moveItemToGroup(item.id, target_id)}
               onConvertToItem={() => {}}
               onConvertToSubOf={(target_id) => actions.convertItemToSub(item.id, target_id)}

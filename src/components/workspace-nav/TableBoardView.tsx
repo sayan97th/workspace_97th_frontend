@@ -89,7 +89,7 @@ import {
   type UseBoardTableConfig,
 } from "@/components/board";
 import { AVATAR_COLORS } from "@/components/board/TeamAvatars";
-import type { ConnectColumnOptions, ConnectedBoardSummary, ConnectItemOption, ConnectSettings, LinkedItemDetail, LinkedItemField, LinkedItemRef } from "@/components/board/table/types";
+import type { ConnectColumnOptions, ConnectedBoardSummary, ConnectItemOption, ConnectSettings, DuplicateNodeOptions, LinkedItemDetail, LinkedItemField, LinkedItemRef } from "@/components/board/table/types";
 import {
   buildBoardFilterFields,
   buildBoardGroupByOptions,
@@ -4656,14 +4656,18 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // `parent_id` rather than the caller's `node_id` context, since that's the
   // one place both root-item and subitem duplication are already handled
   // the same way `handleCreateTableItem`/`handleCreateTableSubitem` are. ──
-  const handleDuplicateTableNode = async (node_id: string, with_subs: boolean) => {
+  const handleDuplicateTableNode = async (node_id: string, options: DuplicateNodeOptions) => {
     try {
-      const [duplicate] = await boardContentService.duplicateItems(board_id, [Number(node_id)], with_subs);
+      const [duplicate] = await boardContentService.duplicateItems(board_id, [Number(node_id)], options);
       if (!duplicate) return;
       setItems((current) =>
         duplicate.parent_id == null
           ? [...current, duplicate]
-          : mapItemInTree(current, duplicate.parent_id, (item) => ({ ...item, children: [...item.children, duplicate] }))
+          : mapItemInTree(current, duplicate.parent_id, (item) => ({
+              ...item,
+              subitem_count: item.subitem_count + 1,
+              children: [...item.children, duplicate],
+            }))
       );
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Couldn't duplicate the row. Please try again."));
@@ -4815,7 +4819,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
                 },
               ]
             : []),
-          { key: "duplicate", label: "Duplicate", icon: <DuplicateIcon size={14} />, onClick: () => void handleDuplicateTableNode(row_id, true) },
+          { key: "duplicate", label: "Duplicate", icon: <DuplicateIcon size={14} />, onClick: () => void handleDuplicateTableNode(row_id, { with_subitems: true, with_updates: false }) },
           { key: "copy-link", label: "Copy task link", icon: <LinkIcon size={14} />, onClick: () => void handleCopyKanbanCardLink(row) },
         ],
       },

@@ -38,6 +38,7 @@ import type {
   BoardTableGroup,
   BoardTableItem,
   BoardTableNode,
+  DuplicateNodeOptions,
 } from "./types";
 import { buildInitialGroups } from "./mockData";
 import {
@@ -1515,7 +1516,7 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
   );
 
   const duplicateNode = useCallback(
-    (id: string, with_subs: boolean) => {
+    (id: string, { with_subitems }: DuplicateNodeOptions) => {
       setState((s) => {
         const location = locateNode(s.groups, id);
         if (!location) return s;
@@ -1528,7 +1529,7 @@ export function useBoardTable(config: UseBoardTableConfig = {}) {
             id: nextId("copy"),
             name: `${original.name} (copy)`,
             values: { ...original.values },
-            subs: with_subs ? original.subs.map((sub) => ({ ...sub, id: nextId("copy"), values: { ...sub.values } })) : [],
+            subs: with_subitems ? original.subs.map((sub) => ({ ...sub, id: nextId("copy"), values: { ...sub.values } })) : [],
           };
           return { ...s, groups: insertItemIntoGroup(s.groups, location.group_key, copy, location.item_index + 1), open_row_menu_id: null };
         }

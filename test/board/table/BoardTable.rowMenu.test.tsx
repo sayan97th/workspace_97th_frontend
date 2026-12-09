@@ -273,8 +273,10 @@ describe("Duplicate", () => {
     renderTable({ onDuplicateNode });
     await openMenuOf("Row a");
     await clickMenu("Duplicate");
-    await clickFlyout("Duplicate", "With subitems");
-    expect(onDuplicateNode).toHaveBeenCalledWith("a", true);
+    const panel = screen.getByRole("group", { name: "Duplicate" });
+    expect(within(panel).getByRole("switch", { name: "Subitems" })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(within(panel).getByRole("button", { name: "Duplicate" }));
+    expect(onDuplicateNode).toHaveBeenCalledWith("a", { with_subitems: true, with_updates: false });
   });
 
   test("asks the board to duplicate a subitem", async () => {
@@ -283,7 +285,7 @@ describe("Duplicate", () => {
     await expandSubitemsOf("Row a");
     await openMenuOf("Row a1");
     await clickMenu("Duplicate");
-    expect(onDuplicateNode).toHaveBeenCalledWith("a1", false);
+    expect(onDuplicateNode).toHaveBeenCalledWith("a1", { with_subitems: false, with_updates: false });
   });
 });
 

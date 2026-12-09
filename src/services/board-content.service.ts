@@ -45,6 +45,16 @@ import type {
   UpdateGroupCollapseStatePayload,
 } from "@/types/board-content";
 
+/** What `duplicateItems()` copies along with each row. */
+export interface DuplicateItemsOptions {
+  with_subitems?: boolean;
+  with_updates?: boolean;
+}
+
+/** One id per duplicate click, the API answers a repeat of it with the copies it already made. */
+const createRequestKey = (): string =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `duplicate-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
 /**
  * Talks to the Laravel "table board" engine (`App\Http\Controllers\Board\*`)
  * — the reusable backend for any board's tables (groups), items, columns and
@@ -506,15 +516,18 @@ export const boardContentService = {
   },
 
   /**
-   * POST /api/boards/{board_id}/items/duplicate — selection action bar's
-   * "Duplicate", and the row menu's own single-item "Duplicate" (item or
-   * subitem). `with_subitems` defaults to true server-side, matching
-   * Monday's own "duplicating an item duplicates its subitems" behavior.
+   * POST /api/boards/{board_id}/items/duplicate, the selection action bar's
+   * "Duplicate" and the row menu's own single-item "Duplicate" (item or
+   * subitem). `with_subitems` defaults to true and `with_updates` to false,
+   * like monday.com. Each call sends its own `request_key`, so a retried
+   * request returns the copies already made instead of making new ones.
    */
-  async duplicateItems(board_id: number, item_ids: number[], with_subitems = true): Promise<BoardItemDto[]> {
+  async duplicateItems(board_id: number, item_ids: number[], options: DuplicateItemsOptions = {}): Promise<BoardItemDto[]> {
     const response = await apiClient.post<{ items: BoardItemDto[] }>(`/api/boards/${board_id}/items/duplicate`, {
       item_ids,
-      with_subitems,
+      with_subitems: options.with_subitems ?? true,
+      with_updates: options.with_updates ?? false,
+      request_key: createRequestKey(),
     });
     return response.items;
   },
