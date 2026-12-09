@@ -58,7 +58,7 @@ const EditedMarker: React.FC<EditedMarkerProps> = ({ onLoadRevisions, edited_at 
         <div className="p-3">
           <div className="mb-2 text-[10.5px] font-bold uppercase tracking-wide text-shell-text-faint">Earlier versions</div>
           {state.status === "loading" && <p className="text-[12.5px] text-shell-text-muted">Loading…</p>}
-          {state.status === "error" && <p className="text-[12.5px] font-semibold text-[#e2445c]">Couldn&apos;t load the history. Please try again.</p>}
+          {state.status === "error" && <p className="text-[12.5px] font-semibold text-[#e53e2e]">Couldn&apos;t load the history. Please try again.</p>}
           {state.status === "ready" && state.revisions.length === 0 && (
             <p className="text-[12.5px] text-shell-text-muted">No earlier versions were saved for this edit.</p>
           )}

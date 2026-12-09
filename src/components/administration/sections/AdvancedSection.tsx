@@ -40,7 +40,7 @@ const AdvancedSection: React.FC<AdvancedSectionProps> = ({ advanced }) => {
         </div>
       ) : null}
 
-      <div className="mb-7 rounded-xl border border-[#e2445c]/25 bg-shell-panel-alt p-5">
+      <div className="mb-7 rounded-xl border border-[#e53e2e]/25 bg-shell-panel-alt p-5">
         <div className="flex items-start justify-between gap-5">
           <div>
             <div className="mb-1.5 text-[16px] font-semibold text-shell-text">Panic mode</div>
@@ -55,7 +55,7 @@ const AdvancedSection: React.FC<AdvancedSectionProps> = ({ advanced }) => {
             <button
               type="button"
               onClick={advanced.openPanicConfirm}
-              className="flex-none whitespace-nowrap rounded-[4px] bg-[#d83a52] px-4 py-[10px] text-[14px] font-medium text-white transition-colors hover:bg-[#c22d45]"
+              className="flex-none whitespace-nowrap rounded-[4px] bg-[#e53e2e] px-4 py-[10px] text-[14px] font-medium text-white transition-colors hover:bg-[#c22d45]"
             >
               Activate panic mode
             </button>
@@ -79,7 +79,7 @@ const AdvancedSection: React.FC<AdvancedSectionProps> = ({ advanced }) => {
         </div>
 
         {advanced.panic_stage === "confirm" ? (
-          <div className="mt-5 flex flex-col gap-3 border-t border-[#e2445c]/25 pt-5">
+          <div className="mt-5 flex flex-col gap-3 border-t border-[#e53e2e]/25 pt-5">
             {advanced.panic_error ? (
               <div className="admin-notice admin-notice-error">
                 {advanced.panic_error}
@@ -118,7 +118,7 @@ const AdvancedSection: React.FC<AdvancedSectionProps> = ({ advanced }) => {
                 type="button"
                 onClick={() => void advanced.confirmActivatePanic()}
                 disabled={!can_confirm_panic || advanced.is_submitting_panic}
-                className="rounded-[4px] bg-[#d83a52] px-3.5 py-[10px] text-[14px] font-medium text-white hover:bg-[#c22d45] disabled:cursor-default disabled:opacity-50"
+                className="rounded-[4px] bg-[#e53e2e] px-3.5 py-[10px] text-[14px] font-medium text-white hover:bg-[#c22d45] disabled:cursor-default disabled:opacity-50"
               >
                 {advanced.is_submitting_panic ? "Activating…" : "Activate panic mode"}
               </button>

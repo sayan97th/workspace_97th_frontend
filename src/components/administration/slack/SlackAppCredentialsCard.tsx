@@ -152,7 +152,7 @@ const AppRow: React.FC<AppRowProps> = ({ app, admin, is_confirming_remove, onEdi
       </div>
 
       {is_confirming_remove ? (
-        <div className="ml-7 mt-3 rounded-[9px] border border-[#e2445c]/25 bg-[#e2445c]/[0.06] p-3.5">
+        <div className="ml-7 mt-3 rounded-[9px] border border-[#e53e2e]/25 bg-[#e53e2e]/[0.06] p-3.5">
           <div className="text-[13px] font-bold text-shell-text">Remove {app.name}?</div>
           <p className="mt-1 text-[12.5px] leading-relaxed text-shell-text-muted">
             {app.is_active
@@ -164,7 +164,7 @@ const AppRow: React.FC<AppRowProps> = ({ app, admin, is_confirming_remove, onEdi
               type="button"
               onClick={onRemove}
               disabled={is_busy}
-              className="rounded-[4px] bg-[#d83a52] px-4 py-[9px] text-[14px] font-medium text-white transition-colors hover:bg-[#c22d45] disabled:cursor-default disabled:opacity-50"
+              className="rounded-[4px] bg-[#e53e2e] px-4 py-[9px] text-[14px] font-medium text-white transition-colors hover:bg-[#c22d45] disabled:cursor-default disabled:opacity-50"
             >
               {admin.busy_key === "credentials" ? "Removing…" : "Remove"}
             </button>

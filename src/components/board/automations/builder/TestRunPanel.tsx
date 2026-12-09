@@ -23,7 +23,7 @@ export type TestRunPanelProps = {
 };
 
 const STATUS_STYLES: Record<BoardAutomationRunStatus, { icon: React.ReactNode; label: string; className: string }> = {
-  success: { icon: <CheckCircle2 size={15} />, label: "Would run", className: "text-[#00854d]" },
+  success: { icon: <CheckCircle2 size={15} />, label: "Would run", className: "text-[#567460]" },
   skipped: { icon: <CircleSlash size={15} />, label: "Skipped", className: "text-boardtree-text-muted" },
   failed: { icon: <XCircle size={15} />, label: "Would fail", className: "text-boardtree-danger" },
 };
@@ -126,14 +126,14 @@ export default function TestRunPanel({ context, items, conditions, groups = [], 
               <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-boardtree-text-faint">Conditions</div>
               <ul className="flex flex-col gap-1">
                 {result.conditions.map((entry) => (
-                  <li key={entry.index} className={`flex items-center gap-2 text-[13px] ${entry.passes ? "text-[#00854d]" : "text-boardtree-danger"}`}>
+                  <li key={entry.index} className={`flex items-center gap-2 text-[13px] ${entry.passes ? "text-[#567460]" : "text-boardtree-danger"}`}>
                     {entry.passes ? <CheckCircle2 size={15} /> : <XCircle size={15} />}
                     <span className="text-boardtree-text">{conditions[entry.index] ? conditionFieldLabel(context, conditions[entry.index].column_id) : `Condition ${entry.index + 1}`}</span>
                     <span>{entry.passes ? "passes" : "does not pass"}</span>
                   </li>
                 ))}
                 {(result.groups ?? []).map((entry) => (
-                  <li key={`group_${entry.index}`} className={`flex items-center gap-2 text-[13px] ${entry.passes ? "text-[#00854d]" : "text-boardtree-danger"}`}>
+                  <li key={`group_${entry.index}`} className={`flex items-center gap-2 text-[13px] ${entry.passes ? "text-[#567460]" : "text-boardtree-danger"}`}>
                     {entry.passes ? <CheckCircle2 size={15} /> : <XCircle size={15} />}
                     <span className="text-boardtree-text">Group {entry.index + 1}{groups[entry.index] ? ` (${groups[entry.index].rules.length} conditions)` : ""}</span>
                     <span>{entry.passes ? "matches" : "does not match"}</span>

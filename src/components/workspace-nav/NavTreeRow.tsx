@@ -104,7 +104,7 @@ const RenameInput: React.FC<{ node: WorkspaceNavNode; onSubmit: (label: string) 
         if (event.key === "Enter") finish(true);
         if (event.key === "Escape") finish(false);
       }}
-      className="relative z-2 h-7 min-w-0 flex-1 rounded-md border border-[#2B76E5] bg-shell-panel px-2 text-sm text-shell-text outline-none"
+      className="relative z-2 h-7 min-w-0 flex-1 rounded-md border border-accent-500 bg-shell-panel px-2 text-sm text-shell-text outline-none"
     />
   );
 };
@@ -113,7 +113,7 @@ const HighlightedLabel: React.FC<{ label: string; query: string }> = ({ label, q
   <>
     {splitByMatch(label, query).map((part, index) =>
       part.is_match ? (
-        <mark key={index} className="rounded-[3px] bg-[#fdab3d]/35 text-inherit">
+        <mark key={index} className="rounded-[3px] bg-[#e29703]/35 text-inherit">
           {part.text}
         </mark>
       ) : (
@@ -184,9 +184,9 @@ const NavTreeRow: React.FC<NavTreeRowProps> = ({
   };
 
   const state_class = is_selected
-    ? "bg-[#2B76E5]/[0.16] ring-1 ring-inset ring-[#2B76E5]/45"
+    ? "bg-accent-500/[0.16] ring-1 ring-inset ring-accent-500/45"
     : drop_position === "inside"
-      ? "bg-[#2B76E5]/[0.12] ring-2 ring-inset ring-[#2B76E5]"
+      ? "bg-accent-500/[0.12] ring-2 ring-inset ring-accent-500"
       : is_active
         ? ""
         : is_menu_open
@@ -209,10 +209,10 @@ const NavTreeRow: React.FC<NavTreeRowProps> = ({
       {drop_position === "before" || drop_position === "after" ? (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute right-2 z-3 h-[2px] rounded-full bg-[#2B76E5] ${drop_position === "before" ? "-top-px" : "-bottom-px"}`}
+          className={`pointer-events-none absolute right-2 z-3 h-[2px] rounded-full bg-accent-500 ${drop_position === "before" ? "-top-px" : "-bottom-px"}`}
           style={{ left: padding_left }}
         >
-          <span className="absolute -left-1 -top-[3px] h-2 w-2 rounded-full border-2 border-[#2B76E5] bg-shell-surface" />
+          <span className="absolute -left-1 -top-[3px] h-2 w-2 rounded-full border-2 border-accent-500 bg-shell-surface" />
         </span>
       ) : null}
 

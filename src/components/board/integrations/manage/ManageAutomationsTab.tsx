@@ -306,7 +306,7 @@ export default function ManageAutomationsTab(props: ManageAutomationsTabProps) {
     return (
       <>
         {action_error && <InlineAlert message={action_error} onDismiss={() => setActionError(null)} />}
-        {notice && <div role="status" className="mb-3 rounded-[8px] border border-[#00c875]/30 bg-[#00c875]/[0.08] px-3 py-2 text-[12.5px] text-boardtree-text-secondary">{notice}</div>}
+        {notice && <div role="status" className="mb-3 rounded-[8px] border border-[#60943f]/30 bg-[#60943f]/[0.08] px-3 py-2 text-[12.5px] text-boardtree-text-secondary">{notice}</div>}
         <ManageEmptyState
           title={source === "integrations" ? "Connect your first integration" : "Create your first automation to save time"}
           description={source === "integrations" ? "Send what happens on this board to email, Slack or Google Calendar, or turn incoming emails into items." : "Start from a template, build your own sentence, or import automations exported from another table."}
@@ -394,7 +394,7 @@ export default function ManageAutomationsTab(props: ManageAutomationsTabProps) {
       )}
       {action_error && <InlineAlert message={action_error} onDismiss={() => setActionError(null)} />}
       {notice && (
-        <div role="status" className="mb-3 rounded-[8px] border border-[#00c875]/30 bg-[#00c875]/[0.08] px-3 py-2 text-[12.5px] text-boardtree-text-secondary">
+        <div role="status" className="mb-3 rounded-[8px] border border-[#60943f]/30 bg-[#60943f]/[0.08] px-3 py-2 text-[12.5px] text-boardtree-text-secondary">
           {notice}
         </div>
       )}

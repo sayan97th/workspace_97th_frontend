@@ -9,9 +9,9 @@
 .progress-cell,
 .progress-summary,
 .progress-tooltip {
-  --progress-accent: #00854d;
-  --progress-fill: #00854d;
-  --progress-fill-complete: #00c875;
+  --progress-accent: #567460;
+  --progress-fill: #567460;
+  --progress-fill-complete: #60943f;
   --progress-track: #ffffff;
   --progress-text: #323338;
   --progress-text-muted: #676879;
@@ -22,7 +22,7 @@ html.dark .progress-summary,
 html.dark .progress-tooltip {
   --progress-accent: #2fb979;
   --progress-fill: #2fb979;
-  --progress-fill-complete: #33d391;
+  --progress-fill-complete: #a3c98c;
   --progress-track: transparent;
   --progress-text: #d5d8df;
   --progress-text-muted: #9699a6;

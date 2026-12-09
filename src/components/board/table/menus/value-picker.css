@@ -12,14 +12,14 @@
   --value-picker-muted: #676879;
   --value-picker-faint: #9699a6;
   --value-picker-hover: #dcdfec;
-  --value-picker-selected: #cce5ff;
+  --value-picker-selected: var(--color-accent-100);
   --value-picker-divider: #e7e9ef;
   --value-picker-field-border: #c3c6d4;
   --value-picker-field-hover: #323338;
-  --value-picker-focus: #0073ea;
-  --value-picker-primary: #0073ea;
-  --value-picker-primary-hover: #0060b9;
-  --value-picker-week-hover: #f0f3ff;
+  --value-picker-focus: var(--color-accent-500);
+  --value-picker-primary: var(--color-accent-500);
+  --value-picker-primary-hover: var(--color-accent-600);
+  --value-picker-week-hover: var(--color-accent-25);
   --value-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 
   display: flex;
@@ -43,14 +43,14 @@ html.dark .value-picker {
   --value-picker-muted: #9aa4a5;
   --value-picker-faint: #6f7a7b;
   --value-picker-hover: rgba(255, 255, 255, 0.08);
-  --value-picker-selected: rgba(77, 156, 255, 0.24);
+  --value-picker-selected: rgba(82, 156, 209, 0.24);
   --value-picker-divider: rgba(255, 255, 255, 0.12);
   --value-picker-field-border: rgba(255, 255, 255, 0.18);
   --value-picker-field-hover: rgba(255, 255, 255, 0.45);
-  --value-picker-focus: #4d9cff;
-  --value-picker-primary: #0073ea;
+  --value-picker-focus: var(--color-accent-400);
+  --value-picker-primary: var(--color-accent-500);
   --value-picker-primary-hover: #1f86ff;
-  --value-picker-week-hover: rgba(77, 156, 255, 0.14);
+  --value-picker-week-hover: rgba(82, 156, 209, 0.14);
   --value-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 
   border: 1px solid rgba(255, 255, 255, 0.08);

@@ -349,14 +349,14 @@ export default function ConnectedRecipeEditor({ connected, columns, groups, peop
 
   return (
     <div className="flex flex-1 flex-col items-center px-6 pb-10 pt-6">
-      <div role="status" className="flex items-center gap-2 rounded-[6px] bg-[#1f3c88] px-5 py-3 text-[13.5px] text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)]">
+      <div role="status" className="flex items-center gap-2 rounded-[6px] bg-accent-800 px-5 py-3 text-[13.5px] text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)]">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M8 7.2 V11.2 M8 4.8 V5.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
         This is a pre-built template.
       </div>
 
       <div className="mt-4 text-center text-[13px] text-white/80">
         {kind === "email_to_item" ? "Reading new emails of" : kind === "calendar_sync" ? "Adding events with" : "Sending from"} your <span className="font-semibold text-white">{account.email ?? app.label}</span> {app.label} account.{" "}
-        <button type="button" onClick={onChangeAccount} className="font-medium text-white underline underline-offset-2 hover:text-[#4ba7ff]">Change account</button>
+        <button type="button" onClick={onChangeAccount} className="font-medium text-white underline underline-offset-2 hover:text-accent-400">Change account</button>
         {kind === "email_to_item" && <div className="mt-1 text-white/70">The subject names the item and the email is added as its first update. The inbox is checked every minute.</div>}
       </div>
 
@@ -370,7 +370,7 @@ export default function ConnectedRecipeEditor({ connected, columns, groups, peop
             type="button"
             disabled={missing.length > 0 || is_saving}
             onClick={() => onCreate(buildPayload())}
-            className="h-10 rounded-[4px] bg-[#0073ea] px-4 text-[15px] text-white hover:bg-[#0060c2] disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-10 rounded-[4px] bg-accent-500 px-4 text-[15px] text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {is_saving ? "Creating..." : "Create automation"}
           </button>

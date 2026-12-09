@@ -24,13 +24,13 @@
   --linked-item-text-secondary: #676879;
   --linked-item-box: var(--color-surface-sunken);
   --linked-item-box-hover: #ecedf5;
-  --linked-item-link: #1f76c2;
+  --linked-item-link: var(--color-accent-600);
   --linked-item-hover: #dcdfec;
-  --linked-item-focus: #0073ea;
+  --linked-item-focus: var(--color-accent-500);
   --linked-item-chip: #ffffff;
   --linked-item-chip-border: #d0d4e4;
   --linked-item-empty-pill: #c4c4c4;
-  --linked-item-danger: #d83a52;
+  --linked-item-danger: #e53e2e;
   --linked-item-notice: #ffebef;
 
   position: relative;
@@ -54,14 +54,14 @@ html.dark .linked-item {
   --linked-item-text-secondary: #b7c0c1;
   --linked-item-box: rgba(255, 255, 255, 0.06);
   --linked-item-box-hover: rgba(255, 255, 255, 0.1);
-  --linked-item-link: #69a7ef;
+  --linked-item-link: var(--color-accent-400);
   --linked-item-hover: rgba(255, 255, 255, 0.08);
-  --linked-item-focus: #4d9cff;
+  --linked-item-focus: var(--color-accent-400);
   --linked-item-chip: #1c2525;
   --linked-item-chip-border: rgba(255, 255, 255, 0.16);
   --linked-item-empty-pill: var(--color-gray-500);
   --linked-item-danger: #f27a8c;
-  --linked-item-notice: rgba(216, 58, 82, 0.18);
+  --linked-item-notice: rgba(229, 62, 46, 0.18);
 
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -108,8 +108,8 @@ html.dark .linked-item {
 }
 
 .linked-item__icon-button[aria-expanded="true"] {
-  background: #cce5ff;
-  color: #0073ea;
+  background: var(--color-accent-100);
+  color: var(--color-accent-500);
 }
 
 .linked-item__icon-button:focus-visible {
@@ -288,7 +288,7 @@ button.linked-item__pill:hover {
   bottom: 0;
   left: 0;
   width: 4px;
-  background: var(--linked-item-chip-color, #579bfc);
+  background: var(--linked-item-chip-color, var(--color-accent-400));
 }
 
 /* A Dependency field's items, the light blue chips of the table cell. */
@@ -299,14 +299,14 @@ button.linked-item__pill:hover {
   padding: 2px 8px;
   overflow: hidden;
   border-radius: 4px;
-  background: #cce5ff;
+  background: var(--color-accent-100);
   color: #323338;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 html.dark .linked-item__dependency-chip {
-  background: rgba(77, 156, 255, 0.26);
+  background: rgba(82, 156, 209, 0.26);
   color: #e9eded;
 }
 
@@ -350,8 +350,8 @@ html.dark .linked-item__dependency-chip {
 }
 
 .linked-item__checkbox[aria-checked="true"] {
-  border-color: #0073ea;
-  background: #0073ea;
+  border-color: var(--color-accent-500);
+  background: var(--color-accent-500);
 }
 
 .linked-item__notice {

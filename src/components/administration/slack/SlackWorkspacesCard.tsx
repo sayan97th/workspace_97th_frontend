@@ -63,7 +63,7 @@ const WorkspaceRow: React.FC<WorkspaceRowProps> = ({ workspace, slack, admin }) 
               <span className="rounded-md bg-shell-hover px-2 py-0.5 text-[11px] font-bold text-shell-text-secondary">{workspace.app.name} app</span>
             ) : null}
             {workspace.missing_scopes.length > 0 ? (
-              <span className="rounded-md bg-[#fdab3d]/[0.14] px-2 py-0.5 text-[11px] font-bold text-[#fdab3d]" title={`Missing ${workspace.missing_scopes.join(", ")}`}>
+              <span className="rounded-md bg-[#e29703]/[0.14] px-2 py-0.5 text-[11px] font-bold text-[#e29703]" title={`Missing ${workspace.missing_scopes.join(", ")}`}>
                 Needs reconnect
               </span>
             ) : null}
@@ -108,7 +108,7 @@ const WorkspaceRow: React.FC<WorkspaceRowProps> = ({ workspace, slack, admin }) 
       ) : null}
 
       {is_confirming ? (
-        <div className="ml-[52px] mt-3 rounded-[9px] border border-[#e2445c]/25 bg-[#e2445c]/[0.06] p-3.5">
+        <div className="ml-[52px] mt-3 rounded-[9px] border border-[#e53e2e]/25 bg-[#e53e2e]/[0.06] p-3.5">
           <div className="text-[13px] font-bold text-shell-text">Disconnect {workspace.team_name}?</div>
           <p className="mt-1 text-[12.5px] leading-relaxed text-shell-text-muted">
             {is_last
@@ -123,7 +123,7 @@ const WorkspaceRow: React.FC<WorkspaceRowProps> = ({ workspace, slack, admin }) 
               type="button"
               onClick={() => void confirmDisconnect()}
               disabled={is_busy}
-              className="rounded-[4px] bg-[#d83a52] px-4 py-[9px] text-[14px] font-medium text-white transition-colors hover:bg-[#c22d45] disabled:cursor-default disabled:opacity-50"
+              className="rounded-[4px] bg-[#e53e2e] px-4 py-[9px] text-[14px] font-medium text-white transition-colors hover:bg-[#c22d45] disabled:cursor-default disabled:opacity-50"
             >
               {is_busy ? "Disconnecting…" : "Disconnect"}
             </button>

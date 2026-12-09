@@ -146,7 +146,7 @@ const WorkspaceAvatarEditor: React.FC<WorkspaceAvatarEditorProps> = ({
           const file = event.dataTransfer.files?.[0];
           if (file && !is_uploading) void uploadFile(file);
         }}
-        className={`group relative cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#0073ea] focus-visible:ring-offset-2 focus-visible:ring-offset-shell-bg disabled:cursor-wait ${TILE_CLASS_NAME}`}
+        className={`group relative cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-shell-bg disabled:cursor-wait ${TILE_CLASS_NAME}`}
         style={tile_style}
       >
         {tile_content}

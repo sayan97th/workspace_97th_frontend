@@ -8,18 +8,18 @@
 .files-cell {
   /* The upload status and the "Uploaded" mark shorten themselves in narrow columns. */
   container: files-cell / inline-size;
-  --files-cell-accent: #0073ea;
-  --files-cell-drop-bg: rgba(0, 115, 234, 0.1);
-  --files-cell-drop-text: #0060b9;
+  --files-cell-accent: var(--color-accent-500);
+  --files-cell-drop-bg: rgba(39, 131, 197, 0.1);
+  --files-cell-drop-text: var(--color-accent-600);
   --files-cell-thumb-border: #d0d4e4;
   --files-cell-thumb-bg: #f0f1f5;
   --files-cell-fresh-bg: #e3f6ec;
-  --files-cell-fresh-text: #00854d;
-  --files-cell-fresh-glow: rgba(0, 200, 117, 0.45);
+  --files-cell-fresh-text: #567460;
+  --files-cell-fresh-glow: rgba(96, 148, 63, 0.45);
 }
 
 html.dark .files-cell {
-  --files-cell-accent: #69a7ef;
+  --files-cell-accent: var(--color-accent-400);
   --files-cell-drop-bg: rgba(105, 167, 239, 0.16);
   --files-cell-drop-text: #a8cbf6;
   --files-cell-thumb-border: rgba(255, 255, 255, 0.16);

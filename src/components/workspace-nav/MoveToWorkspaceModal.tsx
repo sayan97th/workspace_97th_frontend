@@ -110,7 +110,7 @@ const MoveToWorkspaceModal: React.FC<MoveToWorkspaceModalProps> = ({ node, curre
         </div>
 
         <div className="flex-none px-[22px] pb-2 pt-2">
-          <label className="flex h-9 items-center gap-2 rounded-lg border border-shell-border bg-shell-bg px-3 text-shell-text-muted focus-within:border-[#2B76E5]">
+          <label className="flex h-9 items-center gap-2 rounded-lg border border-shell-border bg-shell-bg px-3 text-shell-text-muted focus-within:border-accent-500">
             <SearchIcon size={14} />
             <input
               autoFocus
@@ -148,7 +148,7 @@ const MoveToWorkspaceModal: React.FC<MoveToWorkspaceModalProps> = ({ node, curre
                   disabled={is_saving}
                   onClick={() => setSelectedId(workspace.id)}
                   className={`flex w-full items-center gap-3 rounded-[9px] px-2.5 py-2 text-left text-sm transition-colors disabled:opacity-60 ${
-                    is_selected ? "bg-[#2B76E5]/[0.14] text-shell-text" : "hover:bg-shell-hover"
+                    is_selected ? "bg-accent-500/[0.14] text-shell-text" : "hover:bg-shell-hover"
                   }`}
                 >
                   <WorkspaceBadge
@@ -156,7 +156,7 @@ const MoveToWorkspaceModal: React.FC<MoveToWorkspaceModalProps> = ({ node, curre
                     size={28}
                   />
                   <span className="min-w-0 flex-1 truncate">{workspace.name}</span>
-                  {is_selected && <CheckIcon size={14} className="flex-none text-[#2B76E5]" />}
+                  {is_selected && <CheckIcon size={14} className="flex-none text-accent-500" />}
                 </button>
               );
             })
@@ -176,7 +176,7 @@ const MoveToWorkspaceModal: React.FC<MoveToWorkspaceModalProps> = ({ node, curre
             type="button"
             onClick={() => void handleSubmit()}
             disabled={!selected_workspace || is_saving}
-            className="h-9 rounded-lg bg-[#0073ea] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0060b9] disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-9 rounded-lg bg-accent-500 px-4 text-sm font-medium text-white transition-colors hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {is_saving ? "Moving..." : "Move"}
           </button>

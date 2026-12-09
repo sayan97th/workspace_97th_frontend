@@ -109,7 +109,7 @@ function FilterRuleValueInput<TRow>({ field, rule, persons, current_person_id, o
       const base_options: BoardQuickFilterFacetOption[] =
         field.options ?? persons.map((person) => ({ id: person.id, label: person.name, person_id: person.id }));
       const options: BoardQuickFilterFacetOption[] = [
-        { id: BOARD_FILTER_ME_VALUE, label: "Me", person_id: current_person_id ?? undefined, dot_color: "#579bfc" },
+        { id: BOARD_FILTER_ME_VALUE, label: "Me", person_id: current_person_id ?? undefined, dot_color: "#2783c5" },
         ...base_options.filter((option) => option.id !== current_person_id),
       ];
       return (

@@ -22,15 +22,15 @@ $tokens: (
   "text-faint": (#9699a6, var(--color-shell-text-faint)),
   "hover": (#dcdfec, var(--color-shell-hover)),
   "hover-soft": (rgba(103, 104, 121, 0.08), var(--color-shell-hover)),
-  "primary": (#0073ea, #3d8ff0),
-  "primary-hover": (#0060b9, #69a7ff),
-  "primary-soft": (#cce5ff, rgba(61, 143, 240, 0.2)),
-  "liked": (#0073ea, #69a7ff),
-  "liked-soft": (rgba(0, 115, 234, 0.08), rgba(61, 143, 240, 0.16)),
-  "focus": (#0073ea, #69a7ff),
+  "primary": (#2783c5, #2783c5),
+  "primary-hover": (#2270a6, #7db5dc),
+  "primary-soft": (#d4e6f3, rgba(82, 156, 209, 0.2)),
+  "liked": (#2783c5, #7db5dc),
+  "liked-soft": (rgba(39, 131, 197, 0.08), rgba(82, 156, 209, 0.16)),
+  "focus": (#2783c5, #7db5dc),
   "pill": (#ffffff, var(--color-shell-panel-alt)),
   "shadow": (0 4px 8px rgba(0, 0, 0, 0.06), 0 6px 16px rgba(0, 0, 0, 0.35)),
-  "check-shadow": (0 4px 10px rgba(0, 115, 234, 0.32), 0 4px 12px rgba(0, 0, 0, 0.45)),
+  "check-shadow": (0 4px 10px rgba(39, 131, 197, 0.32), 0 4px 12px rgba(0, 0, 0, 0.45)),
 );
 
 @mixin token-set($index) {

@@ -20,7 +20,7 @@ $player-radius: 12px;
   --media-font-size: 12.5px;
   --media-font-weight: 600;
   --media-text-color: #ffffff;
-  --media-range-bar-color: var(--color-brand-500, #0073ea);
+  --media-range-bar-color: var(--color-brand-500, #2783c5);
   --media-range-track-background: rgba(255, 255, 255, 0.28);
   --media-range-track-height: 4px;
   --media-range-track-border-radius: 999px;
@@ -115,7 +115,7 @@ $player-radius: 12px;
 // Big round play button in the middle while paused, it fades away once playback starts.
 .video-player__big-play {
   --media-control-background: rgba(15, 17, 23, 0.55);
-  --media-control-hover-background: var(--color-brand-500, #0073ea);
+  --media-control-hover-background: var(--color-brand-500, #2783c5);
   --media-button-icon-width: 30px;
   --media-button-icon-height: 30px;
   --media-control-padding: 18px;

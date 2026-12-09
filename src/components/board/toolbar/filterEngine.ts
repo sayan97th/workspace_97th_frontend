@@ -146,7 +146,7 @@ export const BOARD_FILTER_DATE_BUCKETS: BoardQuickFilterFacetOption[] = [
   { id: "overdue", label: "Overdue", dot_color: "#e2445c" },
   { id: "today", label: "Today", dot_color: "#00c875" },
   { id: "tomorrow", label: "Tomorrow", dot_color: "#9cd326" },
-  { id: "this_week", label: "This week", dot_color: "#579bfc" },
+  { id: "this_week", label: "This week", dot_color: "#2783c5" },
   { id: "next_week", label: "Next week", dot_color: "#a25ddc" },
   { id: "this_month", label: "This month", dot_color: "#0086c0" },
   { id: "upcoming", label: "Upcoming", dot_color: "#fdab3d" },
@@ -562,7 +562,7 @@ export function buildQuickFilterFacets<TRow>(
       case "number":
         return {
           ...base,
-          options: [...(field.options ?? [{ id: "has_value", label: "Has value", dot_color: "#579bfc" }]), BLANK_OPTION],
+          options: [...(field.options ?? [{ id: "has_value", label: "Has value", dot_color: "#2783c5" }]), BLANK_OPTION],
           getOptionIds: (row) => {
             const number = field.getNumber?.(row) ?? null;
             if (number === null) return [BOARD_FILTER_BLANK_OPTION_ID];

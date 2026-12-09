@@ -6,10 +6,10 @@
 
 .vote-cell,
 .rating-cell {
-  --vote-accent: #1f76c2;
-  --vote-accent-hover: #0060b9;
-  --vote-track: #cce5ff;
-  --vote-track-hover: #b8daff;
+  --vote-accent: var(--color-accent-600);
+  --vote-accent-hover: var(--color-accent-600);
+  --vote-track: var(--color-accent-100);
+  --vote-track-hover: var(--color-accent-100);
   --vote-ring: #a9cff3;
   --vote-count: #323338;
   --rating-empty: #c5c7d0;
@@ -17,7 +17,7 @@
   --rating-clear-bg: #e7e9ef;
   --rating-clear-bg-hover: #d0d4e4;
   --rating-clear-icon: #323338;
-  --rating-focus: #1f76c2;
+  --rating-focus: var(--color-accent-600);
 
   display: flex;
   flex: 1;
@@ -209,19 +209,19 @@ html.dark .rating-cell {
 
 /* Each icon keeps its own filled color, like monday's Rating column. */
 .rating-cell--star .rating-cell__step.is-filled {
-  color: #fdab3d;
+  color: #e29703;
 }
 
 .rating-cell--heart .rating-cell__step.is-filled {
-  color: #e2445c;
+  color: #e53e2e;
 }
 
 .rating-cell--thumbs_up .rating-cell__step.is-filled {
-  color: #1f76c2;
+  color: var(--color-accent-600);
 }
 
 .rating-cell--smiley .rating-cell__step.is-filled {
-  color: #00c875;
+  color: #60943f;
 }
 
 .rating-cell__step.is-preview {
@@ -293,7 +293,7 @@ html.dark .rating-cell {
   flex: none;
   width: 16px;
   height: 16px;
-  color: #fdab3d;
+  color: #e29703;
 }
 
 .vote-rating-summary.is-compact .vote-rating-summary__glyph {
@@ -302,15 +302,15 @@ html.dark .rating-cell {
 }
 
 .vote-rating-summary.rating-cell--heart .vote-rating-summary__glyph {
-  color: #e2445c;
+  color: #e53e2e;
 }
 
 .vote-rating-summary.rating-cell--thumbs_up .vote-rating-summary__glyph {
-  color: #1f76c2;
+  color: var(--color-accent-600);
 }
 
 .vote-rating-summary.rating-cell--smiley .vote-rating-summary__glyph {
-  color: #00c875;
+  color: #60943f;
 }
 
 /* Read only rating (shared views, linked item cards) */
@@ -335,7 +335,7 @@ html.dark .rating-display {
   color: var(--rating-empty);
 }
 
-.rating-display.rating-cell--star .rating-display__glyph.is-filled { color: #fdab3d; }
-.rating-display.rating-cell--heart .rating-display__glyph.is-filled { color: #e2445c; }
-.rating-display.rating-cell--thumbs_up .rating-display__glyph.is-filled { color: #1f76c2; }
-.rating-display.rating-cell--smiley .rating-display__glyph.is-filled { color: #00c875; }
+.rating-display.rating-cell--star .rating-display__glyph.is-filled { color: #e29703; }
+.rating-display.rating-cell--heart .rating-display__glyph.is-filled { color: #e53e2e; }
+.rating-display.rating-cell--thumbs_up .rating-display__glyph.is-filled { color: var(--color-accent-600); }
+.rating-display.rating-cell--smiley .rating-display__glyph.is-filled { color: #60943f; }

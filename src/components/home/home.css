@@ -1,13 +1,13 @@
 /*
  * Home, the page every user lands on after signing in. It follows the monday
- * look the rest of the app uses (Manrope text, #323338 grays, #0073ea links,
+ * look the rest of the app uses (Manrope text, #323338 grays, var(--color-accent-500) links,
  * the group palette) and adds a warmer welcome: a hero card tinted with the
  * organization's primary color, stat tiles, board cards with a live snapshot
  * of each board's groups, and collapsible sections like monday's own Home.
  *
  * Every color is a `--home-*` token declared on the page root (`home-theme`),
  * so dark mode only swaps the tokens, never the rules below. Buttons use the
- * organization's primary color (client rule), links stay monday blue.
+ * organization's primary color (client rule), links stay Tonk blue.
  */
 
 .home-theme {
@@ -20,8 +20,8 @@
   --home-border-soft: #e7e9ef;
   --home-hover: #f5f6f8;
   --home-hover-strong: #dcdfec;
-  --home-accent: #0073ea;
-  --home-accent-soft: #cce5ff;
+  --home-accent: var(--color-accent-500);
+  --home-accent-soft: var(--color-accent-100);
   --home-brand: var(--color-brand-500);
   --home-brand-hover: var(--color-brand-600);
   --home-thumb-bg: var(--color-surface-sunken);
@@ -32,7 +32,7 @@
   --home-card-shadow-hover: var(--shadow-box-hover);
   --home-hero-from: color-mix(in srgb, var(--color-brand-500) 13%, #ffffff);
   --home-hero-via: #ffffff;
-  --home-hero-to: #e5f0ff;
+  --home-hero-to: var(--color-accent-50);
   --home-art-card: #ffffff;
   --home-art-line: #e6e9ef;
 
@@ -51,14 +51,14 @@ html.dark .home-theme {
   --home-border-soft: rgba(255, 255, 255, 0.08);
   --home-hover: rgba(255, 255, 255, 0.05);
   --home-hover-strong: rgba(255, 255, 255, 0.1);
-  --home-accent: #4d9cff;
-  --home-accent-soft: rgba(77, 156, 255, 0.22);
+  --home-accent: var(--color-accent-400);
+  --home-accent-soft: rgba(82, 156, 209, 0.22);
   --home-thumb-bg: rgba(255, 255, 255, 0.04);
   --home-empty: #5a6162;
   --home-kbd-bg: rgba(255, 255, 255, 0.08);
   --home-hero-from: color-mix(in srgb, var(--color-brand-500) 22%, var(--color-shell-panel));
   --home-hero-via: var(--color-shell-panel);
-  --home-hero-to: color-mix(in srgb, #4d9cff 16%, var(--color-shell-panel));
+  --home-hero-to: color-mix(in srgb, var(--color-accent-400) 16%, var(--color-shell-panel));
   --home-art-card: rgba(255, 255, 255, 0.08);
   --home-art-line: rgba(255, 255, 255, 0.14);
 }
@@ -614,7 +614,7 @@ html.dark .home-hero-customize:hover {
 }
 
 .home-board-card .home-icon-button[aria-pressed="true"] {
-  color: #ffcb00;
+  color: #e29703;
 }
 
 .home-board-meta {
@@ -756,13 +756,13 @@ html.dark .home-hero-customize:hover {
 }
 
 .home-date-pill[data-overdue="true"] {
-  background: color-mix(in srgb, #e2445c 16%, transparent);
-  color: #d83a52;
+  background: color-mix(in srgb, #e53e2e 16%, transparent);
+  color: var(--color-brand-600);
   font-weight: 600;
 }
 
 html.dark .home-date-pill[data-overdue="true"] {
-  color: #ff8a94;
+  color: #f08a80;
 }
 
 /* Date column of a row: the pill, then the timeline bar or "Due in 9 days". */
@@ -805,7 +805,7 @@ html.dark .home-date-pill[data-overdue="true"] {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #784bd1;
+  background: #9a7ab6;
 }
 
 .home-due-in {
@@ -820,8 +820,8 @@ html.dark .home-date-pill[data-overdue="true"] {
   flex: none;
   padding: 0 6px;
   border-radius: 4px;
-  background: color-mix(in srgb, #784bd1 12%, transparent);
-  color: #6a3fc4;
+  background: color-mix(in srgb, #9a7ab6 14%, transparent);
+  color: #7f2b81;
   font-size: 11.5px;
   line-height: 18px;
   font-weight: 500;
@@ -829,16 +829,16 @@ html.dark .home-date-pill[data-overdue="true"] {
 }
 
 .home-start-chip[data-phase="in_progress"] {
-  background: color-mix(in srgb, #00c875 14%, transparent);
-  color: #037f4c;
+  background: color-mix(in srgb, #60943f 14%, transparent);
+  color: #567460;
 }
 
 html.dark .home-start-chip {
-  color: #c5a8ff;
+  color: #c3add6;
 }
 
 html.dark .home-start-chip[data-phase="in_progress"] {
-  color: #5fe0a4;
+  color: #a3c98c;
 }
 
 /* ── Upcoming tab ────────────────────────────────────────────────────────── */

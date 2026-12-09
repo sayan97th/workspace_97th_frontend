@@ -3,7 +3,7 @@
  * inside `CommentComposer`, `FeedReplyComposer`, `CommentEditForm`) and the
  * read-only body (`RichTextContent`). Follows the app wide monday.com look:
  * Manrope 14px copy, monday's grays, the brand color for focus and the send
- * button, and monday's blue for links and mentions.
+ * button, and Tonk's blue for links and mentions.
  *
  * Every color is a `--rt-*` token declared on `:root`, so the composer, the
  * posted body and the portaled link dialog all read the same values and dark
@@ -22,21 +22,21 @@
   --rt-border-soft: #e7e9ef;
   --rt-border-hover: #676879;
   --rt-hover: rgba(103, 104, 121, 0.1);
-  --rt-active: #e5f4ff;
-  --rt-active-text: #0073ea;
+  --rt-active: var(--color-accent-50);
+  --rt-active-text: var(--color-accent-500);
   --rt-accent: var(--color-brand-500);
   --rt-accent-hover: var(--color-brand-600);
   --rt-accent-text: #ffffff;
   --rt-focus-ring: color-mix(in srgb, var(--color-brand-500) 16%, transparent);
-  --rt-link: #0073ea;
-  --rt-link-hover: #0060b9;
-  --rt-mention: #0073ea;
-  --rt-mention-bg: rgba(0, 115, 234, 0.1);
-  --rt-mention-bg-hover: rgba(0, 115, 234, 0.18);
-  --rt-code: #d83a52;
+  --rt-link: var(--color-accent-500);
+  --rt-link-hover: var(--color-accent-600);
+  --rt-mention: var(--color-accent-500);
+  --rt-mention-bg: rgba(39, 131, 197, 0.1);
+  --rt-mention-bg-hover: rgba(39, 131, 197, 0.18);
+  --rt-code: #e53e2e;
   --rt-code-bg: var(--color-surface-sunken);
   --rt-quote-bar: #c3c6d4;
-  --rt-danger: #d83a52;
+  --rt-danger: #e53e2e;
   --rt-disabled-bg: #ecedf5;
   --rt-disabled-text: #9699a6;
   --rt-kbd-bg: var(--color-surface-sunken);
@@ -56,14 +56,14 @@ html.dark {
   --rt-border-soft: var(--color-shell-border);
   --rt-border-hover: var(--color-shell-text-faint);
   --rt-hover: var(--color-shell-hover);
-  --rt-active: rgba(61, 143, 240, 0.2);
-  --rt-active-text: #69a7ff;
+  --rt-active: rgba(82, 156, 209, 0.2);
+  --rt-active-text: var(--color-accent-300);
   --rt-focus-ring: color-mix(in srgb, var(--color-brand-500) 28%, transparent);
-  --rt-link: #69a7ff;
-  --rt-link-hover: #8dbcff;
-  --rt-mention: #69a7ff;
-  --rt-mention-bg: rgba(61, 143, 240, 0.18);
-  --rt-mention-bg-hover: rgba(61, 143, 240, 0.28);
+  --rt-link: var(--color-accent-300);
+  --rt-link-hover: var(--color-accent-300);
+  --rt-mention: var(--color-accent-300);
+  --rt-mention-bg: rgba(82, 156, 209, 0.18);
+  --rt-mention-bg-hover: rgba(82, 156, 209, 0.28);
   --rt-code: #ff8599;
   --rt-code-bg: rgba(255, 255, 255, 0.06);
   --rt-quote-bar: var(--color-shell-border-strong);

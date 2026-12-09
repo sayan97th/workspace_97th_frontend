@@ -40,7 +40,7 @@ const renderLinkedText = (text: string): React.ReactNode =>
         href={part}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-[#1f76c2] hover:underline"
+        className="text-accent-600 hover:underline"
       >
         {part}
       </a>

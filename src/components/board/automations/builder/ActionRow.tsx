@@ -799,7 +799,7 @@ export default function ActionRow({ action, context, only_itemless, scopes, has_
           {params.slack_connection_id ? (
             <span className="ml-1 text-[12px] text-boardtree-text-faint">Posts with the Slack account it was created with.</span>
           ) : params.slack_team_id && context.slack_team_id && params.slack_team_id !== context.slack_team_id ? (
-            <span className="ml-1 text-[12px] font-semibold text-[#fdab3d]">
+            <span className="ml-1 text-[12px] font-semibold text-[#e29703]">
               This channel belongs to another Slack workspace, pick a channel from {context.slack_team_name ?? "the active workspace"}.
             </span>
           ) : null}

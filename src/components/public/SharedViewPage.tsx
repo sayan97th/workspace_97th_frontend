@@ -63,7 +63,7 @@ const SharedCell: React.FC<{ column: SharedViewColumnDto; value: unknown; people
       return start ? <span>{formatDate(start)}{end && end !== start ? ` to ${formatDate(end)}` : ""}</span> : null;
     }
     case "checkbox":
-      return value === true ? <span className="font-bold text-[#00c875]" aria-label="Checked">✓</span> : null;
+      return value === true ? <span className="font-bold text-[#60943f]" aria-label="Checked">✓</span> : null;
     case "rating":
       return <RatingDisplay value={value} rating_max={column.rating_max ?? undefined} icon={column.rating_icon ?? undefined} />;
     case "progress":

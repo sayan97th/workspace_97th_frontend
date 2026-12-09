@@ -9,7 +9,7 @@
   --sab-text-muted: #676879;
   --sab-divider: #d0d4e4;
   --sab-hover: #dcdfec;
-  --sab-accent: #0073ea;
+  --sab-accent: #2783c5;
   --sab-disabled: #c3c6d4;
   --sab-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 
@@ -209,7 +209,7 @@
     transition: border-color 120ms ease;
 
     &:focus {
-      border-color: #0073ea;
+      border-color: #2783c5;
     }
   }
 
@@ -283,13 +283,13 @@
     margin: 0 4px 2px;
     padding: 0 14px;
     border-radius: 6px;
-    background: #0073ea;
+    background: #2783c5;
     color: #fff;
     font-size: 14px;
     transition: background-color 120ms ease;
 
     &:hover {
-      background: #0060c2;
+      background: #2270a6;
     }
   }
 }

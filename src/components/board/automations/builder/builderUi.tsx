@@ -24,7 +24,7 @@ export type TokenProps = {
   disabled?: boolean;
   /** Points at something that was deleted, drawn in red until it is chosen again. */
   is_invalid?: boolean;
-  /** "link" draws monday's blue call to action words, such as the Button builder's "Then do this". */
+  /** "link" draws Tonk's blue call to action words, such as the Button builder's "Then do this". */
   tone?: "default" | "link";
   /** Opens the popover on mount, for a row the user just added. */
   default_open?: boolean;

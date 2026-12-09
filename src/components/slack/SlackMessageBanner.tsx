@@ -13,7 +13,7 @@ const SlackMessageBanner: React.FC<SlackMessageBannerProps> = ({ error, notice, 
 
   const tone_class = error
     ? "border-brand-500/30 bg-brand-500/[0.1] text-brand-200"
-    : "border-[#00c875]/30 bg-[#00c875]/[0.1] text-[#3ddc97]";
+    : "border-[#60943f]/30 bg-[#60943f]/[0.1] text-[#a3c98c]";
 
   return (
     <div

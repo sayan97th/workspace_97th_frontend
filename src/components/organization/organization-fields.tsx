@@ -59,11 +59,11 @@ export const Field: React.FC<FieldProps> = ({ label, hint, error, counter, is_op
       {children({ id, "aria-invalid": Boolean(error), "aria-describedby": message ? message_id : undefined })}
       {message || counter ? (
         <div className="mt-1.5 flex items-start justify-between gap-3 text-[12px] leading-snug">
-          <span id={message_id} className={error ? "text-[#d83a52]" : "text-shell-text-muted"}>
+          <span id={message_id} className={error ? "text-[#e53e2e]" : "text-shell-text-muted"}>
             {message}
           </span>
           {counter ? (
-            <span className={`flex-none tabular-nums ${counter.length > counter.max ? "text-[#d83a52]" : "text-shell-text-faint"}`}>
+            <span className={`flex-none tabular-nums ${counter.length > counter.max ? "text-[#e53e2e]" : "text-shell-text-faint"}`}>
               {counter.length}/{counter.max}
             </span>
           ) : null}
@@ -74,7 +74,7 @@ export const Field: React.FC<FieldProps> = ({ label, hint, error, counter, is_op
 };
 
 export const input_class =
-  "h-10 w-full rounded-[4px] border border-[var(--admin-border)] bg-shell-panel px-3 text-[14px] text-shell-text outline-none transition-colors placeholder:text-shell-text-faint hover:border-shell-text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:bg-shell-panel-alt disabled:text-shell-text-muted aria-[invalid=true]:border-[#d83a52]";
+  "h-10 w-full rounded-[4px] border border-[var(--admin-border)] bg-shell-panel px-3 text-[14px] text-shell-text outline-none transition-colors placeholder:text-shell-text-faint hover:border-shell-text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:bg-shell-panel-alt disabled:text-shell-text-muted aria-[invalid=true]:border-[#e53e2e]";
 
 export const textarea_class = `${input_class} h-auto min-h-[88px] resize-y py-2.5 leading-relaxed`;
 

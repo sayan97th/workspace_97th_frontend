@@ -3,7 +3,7 @@
 // from the drawer's `--bd-*` tokens (light and dark mode) with the record
 // red kept constant, it is the universal "you are being recorded" signal.
 
-$record-red: #e2445c;
+$record-red: #e53e2e;
 $record-red-hover: #c9354c;
 $pill-dark: rgba(22, 24, 33, 0.94);
 $ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -78,7 +78,7 @@ $ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   width: 3px;
   height: 100%;
   border-radius: 999px;
-  background: #00c875;
+  background: #60943f;
   transform: scaleY(calc(0.18 + var(--level) * 0.82));
   transform-origin: center;
   transition: transform 60ms linear;
@@ -870,7 +870,7 @@ $setup-pad: 24px;
   font-weight: 800;
   letter-spacing: 0.02em;
   color: #ffffff;
-  background: #00c875;
+  background: #60943f;
 }
 
 // ---------------------------------------------------------------------------
@@ -1037,7 +1037,7 @@ $setup-pad: 24px;
   animation: screen-recorder-pulse 1.6s ease-out infinite;
 
   [data-state="paused"] & {
-    background: #fdab3d;
+    background: #e29703;
     animation: none;
   }
 
@@ -1063,7 +1063,7 @@ $setup-pad: 24px;
   font-size: 11px;
   font-weight: 700;
   color: #1b1d26;
-  background: #fdab3d;
+  background: #e29703;
   white-space: nowrap;
 }
 

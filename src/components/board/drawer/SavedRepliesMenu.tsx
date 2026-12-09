@@ -130,7 +130,7 @@ const SavedRepliesMenu: React.FC<SavedRepliesMenuProps> = ({ draft, onInsert, ic
                 Save
               </button>
             </div>
-            {error && <p className="mt-1.5 text-[11.5px] font-semibold text-[#e2445c]">{error}</p>}
+            {error && <p className="mt-1.5 text-[11.5px] font-semibold text-[#e53e2e]">{error}</p>}
           </form>
         </div>
       </BoardPopover>

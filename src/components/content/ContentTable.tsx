@@ -148,7 +148,7 @@ const ContentTable: React.FC<ContentTableProps> = ({
                 <AssetTypeIcon asset={asset} />
                 <span className="truncate text-[15px]">{asset.name}</span>
                 {asset.is_favorite && (
-                  <span className="flex flex-none text-[#ffcb00]">
+                  <span className="flex flex-none text-[#e29703]">
                     <StarIcon filled size={16} />
                   </span>
                 )}

@@ -22,9 +22,9 @@
   --kanban-track: #e6e9ef;
   --kanban-selected: var(--color-brand-500);
   --kanban-success: #00a35c;
-  --kanban-success-strong: #00c875;
-  --kanban-danger: #d83a52;
-  --kanban-today: #00854d;
+  --kanban-success-strong: #60943f;
+  --kanban-danger: #e53e2e;
+  --kanban-today: #567460;
   --kanban-composer-border: #c3c6d4;
   --kanban-shadow-rest: var(--shadow-box);
   --kanban-shadow-hover: 0 8px 18px -6px rgba(15, 23, 42, 0.16), 0 2px 4px rgba(15, 23, 42, 0.05);

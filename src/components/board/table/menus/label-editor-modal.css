@@ -15,14 +15,14 @@
   --label-editor-text-secondary: #676879;
   --label-editor-border: #c3c6d4;
   --label-editor-border-hover: #323338;
-  --label-editor-focus: #0073ea;
+  --label-editor-focus: var(--color-accent-500);
   --label-editor-hover: #dcdfec;
   --label-editor-divider: #e7e9ef;
-  --label-editor-primary: #0073ea;
-  --label-editor-primary-hover: #0060b9;
-  --label-editor-danger: #d83a52;
-  --label-editor-danger-hover: rgba(216, 58, 82, 0.1);
-  --label-editor-ring: #0073ea;
+  --label-editor-primary: var(--color-accent-500);
+  --label-editor-primary-hover: var(--color-accent-600);
+  --label-editor-danger: #e53e2e;
+  --label-editor-danger-hover: rgba(229, 62, 46, 0.1);
+  --label-editor-ring: var(--color-accent-500);
   --label-editor-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
 
   position: fixed;
@@ -42,14 +42,14 @@ html.dark .label-editor {
   --label-editor-text-secondary: #b7c0c1;
   --label-editor-border: rgba(255, 255, 255, 0.18);
   --label-editor-border-hover: rgba(255, 255, 255, 0.45);
-  --label-editor-focus: #4d9cff;
+  --label-editor-focus: var(--color-accent-400);
   --label-editor-hover: rgba(255, 255, 255, 0.08);
   --label-editor-divider: rgba(255, 255, 255, 0.12);
-  --label-editor-primary: #2f7de1;
-  --label-editor-primary-hover: #4d9cff;
+  --label-editor-primary: var(--color-accent-500);
+  --label-editor-primary-hover: var(--color-accent-400);
   --label-editor-danger: #ff7085;
   --label-editor-danger-hover: rgba(255, 112, 133, 0.14);
-  --label-editor-ring: #4d9cff;
+  --label-editor-ring: var(--color-accent-400);
   --label-editor-shadow: 0 15px 50px rgba(0, 0, 0, 0.6);
 }
 

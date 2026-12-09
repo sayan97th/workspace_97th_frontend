@@ -40,12 +40,12 @@ export function SentenceToken({ label, is_set, is_optional = false, aria_label, 
   }, [is_open, width]);
 
   const tone = is_open
-    ? "border-[#4ba7ff] text-[#4ba7ff]"
+    ? "border-accent-400 text-accent-400"
     : is_set
-      ? "border-white text-white hover:border-[#4ba7ff] hover:text-[#4ba7ff]"
+      ? "border-white text-white hover:border-accent-400 hover:text-accent-400"
       : is_optional
-        ? "border-white/45 text-white/55 hover:border-[#4ba7ff] hover:text-[#4ba7ff]"
-        : "border-white/80 text-white/80 hover:border-[#4ba7ff] hover:text-[#4ba7ff]";
+        ? "border-white/45 text-white/55 hover:border-accent-400 hover:text-accent-400"
+        : "border-white/80 text-white/80 hover:border-accent-400 hover:text-accent-400";
 
   return (
     <span ref={ref} className="relative inline-block">

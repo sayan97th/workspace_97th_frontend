@@ -3,6 +3,7 @@ import BoardDashboardView from "@/components/dashboard/board-view/BoardDashboard
 import { reorderByIds } from "@/components/board/cells/optionOrder";
 import { countryName, docCellTitle, formatHour, formatWeekRange, timeZoneCity } from "@/components/board/table/columnValueFormats";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PALETTE } from "@/lib/color-palette";
 import { format, parseISO } from "date-fns";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -404,7 +405,7 @@ const toTableColumnDef = (column: BoardColumnDto): TableColumnDef | null => {
     ...(column.type === "connect_board" ? toConnectSettings(column) : {}),
     linkage: column.linkage ? toColumnLinkage(column.linkage) : undefined,
     description: column.config?.description?.trim() || undefined,
-    button: column.type === "button" ? { label: column.config?.button_label || "Click me", color: column.config?.button_color ?? "#579bfc" } : undefined,
+    button: column.type === "button" ? { label: column.config?.button_label || "Click me", color: column.config?.button_color ?? "#2783c5" } : undefined,
     validation: column.config?.validation,
     aggregation: column.config?.aggregation,
     hide_summary: column.config?.hide_summary === true || undefined,
@@ -3281,7 +3282,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   const ACTIVITY_ACCENT_COLOR_BY_ACTION: Record<string, string> = {
     item_restored: "#00c875",
     item_deleted: "#e2445c",
-    automation_ran: "#579bfc",
+    automation_ran: "#2783c5",
   };
 
   const getActivityLog = useCallback(
@@ -5083,10 +5084,10 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       const priority_type = ADDABLE_COLUMN_TYPES.find((type) => type.kind === "status");
       if (priority_type) {
         const priority_options = [
-          { label: "Low", color: "#579bfc" },
-          { label: "Medium", color: "#fdab3d" },
-          { label: "High", color: "#ff642e" },
-          { label: "Urgent", color: "#e2445c" },
+          { label: "Low", color: PALETTE.blue },
+          { label: "Medium", color: PALETTE.amber },
+          { label: "High", color: PALETTE.orange },
+          { label: "Urgent", color: PALETTE.red },
         ].map((option, index) => ({ id: `opt_${Date.now()}_${index}`, ...option }));
         void handleAddColumn({ ...priority_type, label: "Priority" }, "item", { options: priority_options });
       }

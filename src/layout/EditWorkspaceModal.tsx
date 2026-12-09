@@ -223,7 +223,7 @@ const EditWorkspaceModal: React.FC<EditWorkspaceModalProps> = ({
               if (file) handleAvatarFile(file);
             }}
             className={`group relative flex h-[72px] w-[72px] flex-none cursor-pointer items-center justify-center overflow-hidden rounded-2xl text-[28px] font-extrabold text-white outline-none transition-colors duration-150 ${
-              is_dragging_avatar ? "ring-2 ring-[#2B76E5] ring-offset-2 ring-offset-shell-panel" : ""
+              is_dragging_avatar ? "ring-2 ring-accent-500 ring-offset-2 ring-offset-shell-panel" : ""
             }`}
             style={displayed_avatar_url ? undefined : { backgroundColor: preview_color }}
           >
@@ -254,7 +254,7 @@ const EditWorkspaceModal: React.FC<EditWorkspaceModalProps> = ({
             <button
               type="button"
               onClick={() => avatar_input_ref.current?.click()}
-              className="text-[#2B76E5] hover:underline"
+              className="text-accent-500 hover:underline"
             >
               {displayed_avatar_url ? "Change photo" : "Upload photo"}
             </button>
@@ -282,7 +282,7 @@ const EditWorkspaceModal: React.FC<EditWorkspaceModalProps> = ({
             onChange={(event) => setName(event.target.value)}
             placeholder="Workspace name"
             autoFocus
-            className="w-full rounded-[9px] border border-shell-border-strong bg-shell-panel px-[13px] py-[11px] text-sm text-shell-text outline-none focus:border-[#2B76E5]"
+            className="w-full rounded-[9px] border border-shell-border-strong bg-shell-panel px-[13px] py-[11px] text-sm text-shell-text outline-none focus:border-accent-500"
           />
         </div>
 

@@ -21,7 +21,7 @@ const ITEM_NAME_ACCENT = "#fdab3d";
 /** A column type's colored icon, the same one the board's "+ Add column" gallery shows. */
 export function ImportColumnIcon({ type, size = 20 }: { type: BoardColumnType; size?: number }) {
   const kind = ENGINE_TYPE_TO_TABLE_KIND.get(type) ?? "text";
-  return <ColumnTypeIcon kind={kind} accent={KIND_ACCENTS.get(kind) ?? "#579bfc"} size={size} />;
+  return <ColumnTypeIcon kind={kind} accent={KIND_ACCENTS.get(kind) ?? "#2783c5"} size={size} />;
 }
 
 /** The item name's icon. */

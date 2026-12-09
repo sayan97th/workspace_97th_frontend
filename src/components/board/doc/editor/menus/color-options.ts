@@ -7,7 +7,7 @@ export const DOC_COLORS: DocColorOption[] = [
   { label: "Orange", text: "#e2733b", highlight: "#fdeee3" },
   { label: "Yellow", text: "#c29400", highlight: "#fff4cc" },
   { label: "Green", text: "#00854d", highlight: "#e1f7ec" },
-  { label: "Blue", text: "#0073ea", highlight: "#dceeff" },
+  { label: "Blue", text: "#2783c5", highlight: "#e9f3f9" },
   { label: "Purple", text: "#784bd1", highlight: "#efe7ff" },
   { label: "Pink", text: "#d12f8b", highlight: "#fde8f4" },
 ];

@@ -127,7 +127,7 @@ const CalendarRow: React.FC<CalendarRowProps> = ({ row, mode, segments, color_by
 
       <div className="my-work-calendar-events my-work-scroll" style={columns_style}>
         {shown_segments.map((segment) => (
-          <CalendarEventPill key={`${segment.event.item.id}-${segment.first_column}`} segment={segment} color={color_by_source.get(segment.event.source_key) ?? "#579bfc"} />
+          <CalendarEventPill key={`${segment.event.item.id}-${segment.first_column}`} segment={segment} color={color_by_source.get(segment.event.source_key) ?? "#2783c5"} />
         ))}
         {hidden_by_day.map((count, index) =>
           count > 0 ? (

@@ -58,7 +58,7 @@ button.mirror-cell__pill:not([aria-disabled="true"]):hover {
 button.mirror-cell__pill:focus-visible,
 .mirror-cell__segment:focus-visible,
 .mirror-cell__text:focus-visible {
-  outline: 2px solid #0073ea;
+  outline: 2px solid var(--color-accent-500);
   outline-offset: 1px;
 }
 
@@ -194,7 +194,7 @@ html.dark .mirror-items {
   bottom: 0;
   left: 0;
   width: 6px;
-  background: var(--mirror-items-color, #579bfc);
+  background: var(--mirror-items-color, var(--color-accent-400));
 }
 
 button.mirror-items__row:hover {

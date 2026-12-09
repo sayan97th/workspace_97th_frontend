@@ -282,7 +282,7 @@ function PersonAvatar({ person, user, size = 28 }: { person?: PersonDef; user?: 
   return (
     <AvatarBadge
       initials={initials || "?"}
-      color={person?.color ?? "#579bfc"}
+      color={person?.color ?? "#2783c5"}
       avatar_url={person?.avatar_url ?? user?.avatar_url}
       name={name}
       size={size}

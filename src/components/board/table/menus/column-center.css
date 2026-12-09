@@ -14,8 +14,8 @@
   --column-center-border: #d0d4e4;
   --column-center-card-border: #c3c6d4;
   --column-center-hover: #dcdfec;
-  --column-center-selected: #cce5ff;
-  --column-center-focus: #0073ea;
+  --column-center-selected: var(--color-accent-100);
+  --column-center-focus: var(--color-accent-500);
   --column-center-overlay: rgba(41, 47, 76, 0.7);
   --column-center-card-hover-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   --column-center-heading-font: var(--font-heading);
@@ -38,8 +38,8 @@ html.dark .column-center {
   --column-center-border: rgba(255, 255, 255, 0.12);
   --column-center-card-border: rgba(255, 255, 255, 0.16);
   --column-center-hover: rgba(255, 255, 255, 0.08);
-  --column-center-selected: rgba(77, 156, 255, 0.24);
-  --column-center-focus: #4d9cff;
+  --column-center-selected: rgba(82, 156, 209, 0.24);
+  --column-center-focus: var(--color-accent-400);
   --column-center-overlay: rgba(0, 0, 0, 0.65);
   --column-center-card-hover-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }

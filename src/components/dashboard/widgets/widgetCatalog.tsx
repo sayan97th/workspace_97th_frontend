@@ -40,7 +40,7 @@ export const WIDGET_CATALOG: WidgetCatalogEntry[] = [
     w: 3,
     h: 4,
     is_featured: true,
-    default_settings: { unit_position: "left", decimals: 0, accent: "#0073ea" },
+    default_settings: { unit_position: "left", decimals: 0, accent: "#2783c5" },
   },
   {
     kind: "battery",
@@ -152,7 +152,7 @@ export const WidgetThumbnail: React.FC<{ kind: DashboardWidgetKind; size?: numbe
     case "chart":
       return (
         <svg {...common}>
-          <rect x="4" y="18" width="6" height="14" rx="1.5" fill="#579bfc" />
+          <rect x="4" y="18" width="6" height="14" rx="1.5" fill="#2783c5" />
           <rect x="12" y="10" width="6" height="22" rx="1.5" fill="#fdab3d" />
           <rect x="20" y="14" width="6" height="18" rx="1.5" fill="#a25ddc" />
           <rect x="28" y="4" width="4" height="28" rx="1.5" fill="#00c875" />
@@ -161,8 +161,8 @@ export const WidgetThumbnail: React.FC<{ kind: DashboardWidgetKind; size?: numbe
     case "numbers":
       return (
         <svg {...common}>
-          <rect x="2" y="7" width="32" height="22" rx="5" fill="#e6f0ff" />
-          <text x="18" y="23" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0073ea" fontFamily="inherit">
+          <rect x="2" y="7" width="32" height="22" rx="5" fill="#e9f3f9" />
+          <text x="18" y="23" textAnchor="middle" fontSize="12" fontWeight="700" fill="#2783c5" fontFamily="inherit">
             $378k
           </text>
         </svg>
@@ -182,14 +182,14 @@ export const WidgetThumbnail: React.FC<{ kind: DashboardWidgetKind; size?: numbe
           <rect x="3" y="5" width="30" height="27" rx="4" fill="#fff" stroke="#c3c6d4" />
           <rect x="3" y="5" width="30" height="7" rx="4" fill="#e2445c" />
           <rect x="7" y="16" width="10" height="3" rx="1.5" fill="#ff7575" />
-          <rect x="19" y="21" width="10" height="3" rx="1.5" fill="#579bfc" />
+          <rect x="19" y="21" width="10" height="3" rx="1.5" fill="#2783c5" />
           <rect x="7" y="26" width="13" height="3" rx="1.5" fill="#a25ddc" />
         </svg>
       );
     case "gantt":
       return (
         <svg {...common}>
-          <rect x="3" y="6" width="14" height="5" rx="2.5" fill="#579bfc" />
+          <rect x="3" y="6" width="14" height="5" rx="2.5" fill="#2783c5" />
           <rect x="11" y="15" width="16" height="5" rx="2.5" fill="#00c875" />
           <rect x="19" y="24" width="14" height="5" rx="2.5" fill="#fdab3d" />
           <path d="M17 8.5 H20 V17.5 H23" stroke="#676879" strokeWidth="1" />
@@ -209,7 +209,7 @@ export const WidgetThumbnail: React.FC<{ kind: DashboardWidgetKind; size?: numbe
       return (
         <svg {...common}>
           <rect x="3" y="5" width="30" height="26" rx="3" fill="#fff" stroke="#c3c6d4" />
-          <rect x="3" y="5" width="3" height="26" rx="1.5" fill="#579bfc" />
+          <rect x="3" y="5" width="3" height="26" rx="1.5" fill="#2783c5" />
           <path d="M6 13 H33 M6 19 H33 M6 25 H33 M17 5 V31" stroke="#d0d4e4" />
           <rect x="22" y="15" width="8" height="2.5" rx="1" fill="#00c875" />
           <rect x="22" y="21" width="8" height="2.5" rx="1" fill="#fdab3d" />
@@ -235,8 +235,8 @@ export const WidgetThumbnail: React.FC<{ kind: DashboardWidgetKind; size?: numbe
     case "clock":
       return (
         <svg {...common}>
-          <circle cx="18" cy="18" r="14" fill="#e6f0ff" />
-          <path d="M4 18 H32 M18 4 C12 10 12 26 18 32 M18 4 C24 10 24 26 18 32" stroke="#579bfc" strokeWidth="1.3" />
+          <circle cx="18" cy="18" r="14" fill="#e9f3f9" />
+          <path d="M4 18 H32 M18 4 C12 10 12 26 18 32 M18 4 C24 10 24 26 18 32" stroke="#2783c5" strokeWidth="1.3" />
           <circle cx="26" cy="26" r="7" fill="#fff" stroke="#323338" strokeWidth="1.5" />
           <path d="M26 22.5 V26 H28.5" stroke="#323338" strokeWidth="1.5" strokeLinecap="round" />
         </svg>

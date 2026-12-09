@@ -20,13 +20,13 @@
   --vt-divider: #e7e9ef;
   --vt-hover: #dcdfec;
   --vt-row-hover: #f5f6f8;
-  --vt-selected: #e5f1ff;
-  --vt-accent: #0073ea;
-  --vt-accent-soft: #cce5ff;
+  --vt-selected: #e9f3f9;
+  --vt-accent: #2783c5;
+  --vt-accent-soft: #d4e6f3;
   --vt-primary: var(--color-brand-500);
   --vt-primary-hover: var(--color-brand-600);
   --vt-primary-soft: color-mix(in srgb, var(--color-brand-500) 10%, transparent);
-  --vt-danger: #d83a52;
+  --vt-danger: #e53e2e;
   --vt-danger-soft: #fbe9ec;
   --vt-overlay: rgba(41, 47, 76, 0.7);
   --vt-card-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
@@ -34,17 +34,17 @@
   --vt-card-border: transparent;
   --vt-neutral-bg: #ecedf5;
   --vt-neutral-text: #323338;
-  --vt-info-bg: #e5f1ff;
-  --vt-info-text: #0060b9;
-  --vt-success-bg: #d6f2e4;
-  --vt-success-text: #00854d;
+  --vt-info-bg: #e9f3f9;
+  --vt-info-text: #2270a6;
+  --vt-success-bg: #e3eedc;
+  --vt-success-text: #567460;
   --vt-warning-bg: #ffe9c4;
   --vt-warning-text: #9d5e00;
-  --vt-unsaved: #fdab3d;
-  --vt-primary-tab: #00c875;
-  --vt-filter-bg: #ede7ff;
-  --vt-filter-text: #5034b8;
-  --vt-filter-accent: #784bd1;
+  --vt-unsaved: #e29703;
+  --vt-primary-tab: #60943f;
+  --vt-filter-bg: #e9f3f9;
+  --vt-filter-text: #1d5c86;
+  --vt-filter-accent: #2783c5;
 }
 
 html.dark {
@@ -57,27 +57,27 @@ html.dark {
   --vt-divider: rgba(255, 255, 255, 0.1);
   --vt-hover: rgba(255, 255, 255, 0.08);
   --vt-row-hover: rgba(255, 255, 255, 0.04);
-  --vt-selected: rgba(77, 156, 255, 0.14);
-  --vt-accent: #4d9cff;
-  --vt-accent-soft: rgba(77, 156, 255, 0.24);
+  --vt-selected: rgba(82, 156, 209, 0.14);
+  --vt-accent: #529cd1;
+  --vt-accent-soft: rgba(82, 156, 209, 0.24);
   --vt-primary-soft: color-mix(in srgb, var(--color-brand-500) 18%, transparent);
   --vt-danger: #ff8a94;
-  --vt-danger-soft: rgba(226, 68, 92, 0.14);
+  --vt-danger-soft: rgba(229, 62, 46, 0.14);
   --vt-overlay: rgba(0, 0, 0, 0.65);
   --vt-card-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
   --vt-modal-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
   --vt-card-border: rgba(255, 255, 255, 0.08);
   --vt-neutral-bg: rgba(255, 255, 255, 0.08);
   --vt-neutral-text: #e9eded;
-  --vt-info-bg: rgba(87, 155, 252, 0.14);
-  --vt-info-text: #8cbcff;
-  --vt-success-bg: rgba(0, 200, 117, 0.14);
-  --vt-success-text: #3ddc97;
-  --vt-warning-bg: rgba(253, 171, 61, 0.14);
+  --vt-info-bg: rgba(82, 156, 209, 0.14);
+  --vt-info-text: #7db5dc;
+  --vt-success-bg: rgba(96, 148, 63, 0.14);
+  --vt-success-text: #a3c98c;
+  --vt-warning-bg: rgba(226, 151, 3, 0.14);
   --vt-warning-text: #ffc46b;
-  --vt-filter-bg: rgba(160, 120, 255, 0.16);
-  --vt-filter-text: #c9b4ff;
-  --vt-filter-accent: #a98bff;
+  --vt-filter-bg: rgba(82, 156, 209, 0.16);
+  --vt-filter-text: #a9cde8;
+  --vt-filter-accent: #529cd1;
 }
 
 // ── Shared pieces ────────────────────────────────────────────────────────────

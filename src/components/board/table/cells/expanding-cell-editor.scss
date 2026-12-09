@@ -149,16 +149,16 @@ $lift:
       inset: 0 auto 0 0;
       width: var(--counter-fill, 0%);
       border-radius: inherit;
-      background: #fdab3d;
+      background: #e29703;
       transition: width 120ms ease;
     }
   }
 
   &--full {
-    color: #e2445c;
+    color: #e53e2e;
 
     .expanding-cell-editor__counter-bar::after {
-      background: #e2445c;
+      background: #e53e2e;
     }
   }
 }

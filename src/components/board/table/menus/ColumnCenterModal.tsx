@@ -278,7 +278,7 @@ function FeatureIllustration({ kind }: { kind: ColumnCenterFeature["illustration
     <svg viewBox="0 0 262 140" className="column-center__art" role="img" aria-label="A running timer at 12 hours 17 minutes">
       <rect width="262" height="140" fill="#f65f7c" />
       <rect x="28" y="39" width="206" height="62" rx="6" fill="#ffffff" />
-      <circle cx="58" cy="70" r="15" fill="#0073ea" />
+      <circle cx="58" cy="70" r="15" fill="#2783c5" />
       <path d="M54 62v16l12-8z" fill="#ffffff" />
       <text x="88" y="79" fill="#323338" fontSize="24" fontWeight="500" fontFamily="inherit">
         12<tspan fontSize="17">h</tspan> 17<tspan fontSize="17">m</tspan> 4<tspan fontSize="17">s</tspan>

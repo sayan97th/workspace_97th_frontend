@@ -22,11 +22,11 @@
   --kim-icon-hover-bg: rgba(103, 104, 121, 0.12);
   --kim-accent: var(--color-brand-500);
   --kim-accent-soft: color-mix(in srgb, var(--color-brand-500) 12%, transparent);
-  --kim-success: #00c875;
-  --kim-success-text: #00854d;
-  --kim-success-soft: rgba(0, 200, 117, 0.12);
-  --kim-danger: #d83a52;
-  --kim-danger-soft: rgba(216, 58, 82, 0.1);
+  --kim-success: #60943f;
+  --kim-success-text: #567460;
+  --kim-success-soft: rgba(96, 148, 63, 0.12);
+  --kim-danger: #e53e2e;
+  --kim-danger-soft: rgba(229, 62, 46, 0.1);
   --kim-track: #e6e9ef;
   --kim-shadow: 0 32px 72px -16px rgba(15, 23, 42, 0.38), 0 10px 28px -10px rgba(15, 23, 42, 0.2);
   --kim-radius: 16px;

@@ -63,7 +63,7 @@ const buildPrintStyles = (font_stack: string) => `
   ul[data-type="taskList"] { list-style: none; padding-left: 4px; }
   ul[data-type="taskList"] li { display: flex; gap: 8px; }
   .doc-callout { background: #f1f1ef; border-radius: 6px; padding: 12px 16px; }
-  .doc-mention { color: #0073ea; }
+  .doc-mention { color: #2783c5; }
 `;
 
 /**

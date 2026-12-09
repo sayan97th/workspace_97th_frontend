@@ -7,21 +7,21 @@
  */
 
 .action-menu.group-menu {
-  --group-menu-priority: #fdab3d;
+  --group-menu-priority: #e29703;
 }
 
 html.dark .action-menu.group-menu {
-  --group-menu-priority: #ffcb00;
+  --group-menu-priority: #e29703;
 }
 
 /* The "..." trigger keeps monday's light blue fill while its menu is open. */
 .group-menu-trigger[data-open="true"] {
-  background: #cce5ff;
-  color: #0060b9;
+  background: var(--color-accent-100);
+  color: var(--color-accent-600);
 }
 
 html.dark .group-menu-trigger[data-open="true"] {
-  background: rgba(77, 156, 255, 0.24);
+  background: rgba(82, 156, 209, 0.24);
   color: #9ccaff;
 }
 

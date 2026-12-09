@@ -95,7 +95,7 @@ export default function VersionHistoryPanel({ board_id, automation, context, onR
             <li key={version.id} className="rounded-[8px] border border-boardtree-border-soft bg-boardtree-surface px-3 py-2.5">
               <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
                 <span className="font-semibold text-boardtree-text">Version {version.version}</span>
-                {is_current && <span className="rounded-full bg-[#00c875]/[0.14] px-2 py-0.5 text-[11px] font-semibold text-[#0a9a5c]">Current</span>}
+                {is_current && <span className="rounded-full bg-[#60943f]/[0.14] px-2 py-0.5 text-[11px] font-semibold text-[#0a9a5c]">Current</span>}
                 <span className="text-boardtree-text-faint" title={formatDateTime(version.created_at)}>
                   {version.changed_by?.name ?? "Someone"}, {formatRelativeTime(version.created_at)}
                 </span>

@@ -43,7 +43,7 @@ export const RecentBoardRow: React.FC<RecentBoardRowProps> = ({ board, is_active
         aria-label={is_favorite ? `Remove ${board.label} from favorites` : `Add ${board.label} to favorites`}
         title={is_favorite ? "Remove from favorites" : "Add to favorites"}
         className={`flex h-7 w-7 flex-none items-center justify-center rounded-md transition-colors hover:bg-sidebar-hover ${
-          is_favorite ? "text-[#ffcb00]" : "text-sidebar-text hover:text-[#ffcb00]"
+          is_favorite ? "text-[#e29703]" : "text-sidebar-text hover:text-[#e29703]"
         }`}
       >
         <StarIcon filled={is_favorite} size={15} />

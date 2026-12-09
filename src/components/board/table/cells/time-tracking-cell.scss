@@ -5,8 +5,8 @@
  */
 
 .time-tracking-cell {
-  --time-cell-primary: #0073ea;
-  --time-cell-primary-hover: #0060b9;
+  --time-cell-primary: #2783c5;
+  --time-cell-primary-hover: #2270a6;
   --time-cell-text: var(--color-boardtree-text, #323338);
 
   position: relative;
@@ -20,8 +20,8 @@
 }
 
 html.dark .time-tracking-cell {
-  --time-cell-primary: #4d9cff;
-  --time-cell-primary-hover: #73b2ff;
+  --time-cell-primary: #529cd1;
+  --time-cell-primary-hover: #7db5dc;
 }
 
 .time-tracking-cell__toggle {

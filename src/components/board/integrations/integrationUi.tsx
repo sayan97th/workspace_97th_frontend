@@ -14,7 +14,7 @@ export const EnvelopeIcon = ({ size = 20 }: { size?: number }) => (
 
 export function StatusPill({ label, is_positive }: { label: string; is_positive: boolean }) {
   return (
-    <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${is_positive ? "bg-[#00c875]/[0.14] text-[#0a9a5c] dark:text-[#3ddc97]" : "bg-boardtree-track text-boardtree-text-muted"}`}>
+    <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${is_positive ? "bg-[#60943f]/[0.14] text-[#0a9a5c] dark:text-[#a3c98c]" : "bg-boardtree-track text-boardtree-text-muted"}`}>
       {label}
     </span>
   );
@@ -28,7 +28,7 @@ export function MessageBanner({ error, notice, onDismiss }: { error: string | nu
   return (
     <div
       role={error ? "alert" : "status"}
-      className={`mb-4 flex items-start justify-between gap-3 rounded-[8px] border px-3 py-2 text-[12.5px] ${error ? "border-boardtree-danger/30 bg-boardtree-danger-hover text-boardtree-danger" : "border-[#00c875]/30 bg-[#00c875]/[0.1] text-[#0a9a5c] dark:text-[#3ddc97]"}`}
+      className={`mb-4 flex items-start justify-between gap-3 rounded-[8px] border px-3 py-2 text-[12.5px] ${error ? "border-boardtree-danger/30 bg-boardtree-danger-hover text-boardtree-danger" : "border-[#60943f]/30 bg-[#60943f]/[0.1] text-[#0a9a5c] dark:text-[#a3c98c]"}`}
     >
       <span>{message}</span>
       <button type="button" onClick={onDismiss} className="flex-none text-[12px] font-medium opacity-70 hover:opacity-100">Dismiss</button>

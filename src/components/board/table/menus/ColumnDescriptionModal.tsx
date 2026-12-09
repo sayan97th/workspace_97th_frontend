@@ -43,7 +43,7 @@ export default function ColumnDescriptionModal({ title, description, onSave, onC
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Describe what this column is for"
           rows={5}
-          className="w-full resize-none rounded-[4px] border border-boardtree-border bg-transparent px-3 py-2 text-[14px] leading-5 text-boardtree-text outline-none hover:border-boardtree-text focus:border-[#0073ea]"
+          className="w-full resize-none rounded-[4px] border border-boardtree-border bg-transparent px-3 py-2 text-[14px] leading-5 text-boardtree-text outline-none hover:border-boardtree-text focus:border-accent-500"
         />
         <div className="mt-1 text-right text-[12px] text-boardtree-text-faint">
           {draft.length}/{MAX_DESCRIPTION_LENGTH}
@@ -68,7 +68,7 @@ export default function ColumnDescriptionModal({ title, description, onSave, onC
             type="button"
             onClick={save}
             disabled={trimmed === description.trim()}
-            className="flex h-8 items-center rounded-[4px] bg-[#0073ea] px-4 text-[14px] font-medium text-white hover:bg-[#0060b9] disabled:opacity-40"
+            className="flex h-8 items-center rounded-[4px] bg-accent-500 px-4 text-[14px] font-medium text-white hover:bg-accent-600 disabled:opacity-40"
           >
             Save
           </button>

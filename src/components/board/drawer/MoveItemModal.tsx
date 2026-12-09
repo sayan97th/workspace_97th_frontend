@@ -205,7 +205,7 @@ const MoveItemModal: React.FC<MoveItemModalProps> = ({
           )}
 
           {error_message && (
-            <div className="rounded-[10px] border border-[#e2445c] bg-[rgba(226,68,92,0.12)] px-3.5 py-2.5 text-[12.5px] font-semibold text-[#e2445c]">
+            <div className="rounded-[10px] border border-[#e53e2e] bg-[rgba(226,68,92,0.12)] px-3.5 py-2.5 text-[12.5px] font-semibold text-[#e53e2e]">
               {error_message}
             </div>
           )}

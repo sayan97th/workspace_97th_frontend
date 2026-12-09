@@ -21,7 +21,7 @@ export const workspace_create_color_palette = PALETTE_COLORS;
 export const workspace_create_empty_color = "#6E7B7D";
 
 /** Accent used by this dialog's input focus ring, radios, and primary button. */
-export const workspace_create_accent_color = "#2B76E5";
+export const workspace_create_accent_color = "#2783c5";
 
 export const default_new_workspace_name = "New Workspace";
 

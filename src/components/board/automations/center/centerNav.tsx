@@ -180,7 +180,7 @@ export const INTEGRATION_APPS: IntegrationAppMeta[] = [
     label: "Email",
     category: "communication",
     description: "Email people when an item is created, a status changes or a date arrives. Built in, nothing to connect.",
-    brand_color: "#0073ea",
+    brand_color: "#2783c5",
   }),
   withEvents({
     key: "slack",

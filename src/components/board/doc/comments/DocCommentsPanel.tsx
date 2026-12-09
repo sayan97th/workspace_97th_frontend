@@ -17,8 +17,8 @@ const TYPING_WHISPER_THROTTLE_MS = 2000;
 /** monday's empty comments art: a gray note card and a blue update card with a smiley. */
 const EmptyCommentsArt: React.FC = () => (
   <svg width="128" height="116" viewBox="0 0 128 116" fill="none" aria-hidden="true" className="doc-comments-art">
-    <rect x="34" y="4" width="92" height="52" rx="6" fill="#cce5ff" />
-    <path d="M100 56 L108 68 L110 56 Z" fill="#cce5ff" />
+    <rect x="34" y="4" width="92" height="52" rx="6" fill="#d4e6f3" />
+    <path d="M100 56 L108 68 L110 56 Z" fill="#d4e6f3" />
     <rect x="46" y="22" width="26" height="3" rx="1.5" fill="#323338" />
     <rect x="46" y="32" width="26" height="3" rx="1.5" fill="#323338" />
     <rect x="84" y="14" width="30" height="26" rx="3" fill="#ffffff" />

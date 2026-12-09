@@ -255,7 +255,7 @@ function KanbanItemActivityPanel({ board_id, item_id, refresh_key, columns, grou
                 </span>
                 <span title={actor_name}>
                   {entry.automation ? (
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#fdab3d] text-white">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#e29703] text-white">
                       <Zap size={13} aria-hidden="true" />
                     </span>
                   ) : (

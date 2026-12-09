@@ -10,7 +10,7 @@ const SAMPLE_COLUMNS = ["status", "people", "date"];
 
 /** Drawn when a board has no groups yet. */
 const SAMPLE_GROUPS = [
-  { id: -1, color: "#579bfc", rows: 2 },
+  { id: -1, color: "#2783c5", rows: 2 },
   { id: -2, color: "#a25ddc", rows: 1 },
 ];
 

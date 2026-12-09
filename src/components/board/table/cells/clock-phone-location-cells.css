@@ -9,12 +9,12 @@
  */
 
 .value-cell {
-  --value-cell-link-hover: #0060b9;
+  --value-cell-link-hover: var(--color-accent-600);
   --value-cell-remove-bg: #e7e9ef;
   --value-cell-remove-bg-hover: #d0d4e4;
   --value-cell-remove-icon: #323338;
   --value-cell-add: #676879;
-  --value-cell-day: #fdab3d;
+  --value-cell-day: #e29703;
   --value-cell-night: #5559df;
   --value-cell-pin: #f65f7c;
 
@@ -30,7 +30,7 @@
 }
 
 html.dark .value-cell {
-  --value-cell-link-hover: #8fbdf4;
+  --value-cell-link-hover: var(--color-accent-300);
   --value-cell-remove-bg: rgba(255, 255, 255, 0.12);
   --value-cell-remove-bg-hover: rgba(255, 255, 255, 0.2);
   --value-cell-remove-icon: #e9eded;

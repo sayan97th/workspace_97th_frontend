@@ -60,7 +60,7 @@ export default function SlackConnectAccountDialog({ slack, onClose, return_path 
   if (link) {
     body = (
       <>
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#00c875]/[0.14] text-[#0a9a5c] dark:text-[#3ddc97]">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#60943f]/[0.14] text-[#0a9a5c] dark:text-[#a3c98c]">
           <CheckIcon size={22} />
         </div>
         <h2 id={title_id} className="mt-4 text-center text-boardtree-text font-heading text-dialog-title">Your Slack account is connected</h2>

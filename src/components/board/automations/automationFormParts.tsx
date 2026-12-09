@@ -21,7 +21,7 @@ export function ToggleSwitch({ checked, onToggle, label = "Enable automation", d
       aria-label={label}
       disabled={disabled}
       onClick={onToggle}
-      className={`flex h-5 w-9 flex-none items-center rounded-full px-0.5 transition-colors disabled:opacity-50 ${checked ? "justify-end bg-boardtree-accent" : "justify-start bg-boardtree-track"}`}
+      className={`flex h-5 w-9 flex-none items-center rounded-full px-0.5 transition-colors disabled:opacity-50 ${checked ? "justify-end bg-[#60943f]" : "justify-start bg-boardtree-track"}`}
     >
       <span className="h-4 w-4 rounded-full bg-white" />
     </button>

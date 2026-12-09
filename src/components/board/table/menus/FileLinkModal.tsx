@@ -216,7 +216,7 @@ function LinkIllustration() {
       <path d="M153 98 L162 86 L168 93 L172 88 L178 98 Z" fill="#fff" />
       <circle cx="173" cy="78" r="3.5" fill="#fff" />
 
-      <circle cx="120" cy="30" r="16" fill="#4f6bed" />
+      <circle cx="120" cy="30" r="16" fill="#2783c5" />
       <path
         d="M116 34 L124 26 M117.5 24.5 l2.3-2.3 a3.8 3.8 0 0 1 5.4 5.4 L122.9 29.9 M122.5 35.5 l-2.3 2.3 a3.8 3.8 0 0 1-5.4-5.4 L117.1 30.1"
         fill="none"

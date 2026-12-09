@@ -12,7 +12,7 @@
   --connect-cell-chip-border: #d0d4e4;
   --connect-cell-chip-border-hover: #c3c6d4;
   --connect-cell-chip-text: #323338;
-  --connect-cell-chip-text-hover: #1f76c2;
+  --connect-cell-chip-text-hover: var(--color-accent-600);
   --connect-cell-count-bg: var(--color-tooltip-bg);
   --connect-cell-count-text: var(--color-tooltip-text);
   --connect-cell-add: #676879;
@@ -33,7 +33,7 @@ html.dark .connect-cell {
   --connect-cell-chip-border: rgba(255, 255, 255, 0.16);
   --connect-cell-chip-border-hover: rgba(255, 255, 255, 0.3);
   --connect-cell-chip-text: #e9eded;
-  --connect-cell-chip-text-hover: #69a7ef;
+  --connect-cell-chip-text-hover: var(--color-accent-400);
   --connect-cell-add: #9aa4a5;
   --connect-cell-add-hover-bg: rgba(255, 255, 255, 0.1);
   --connect-cell-skeleton: rgba(255, 255, 255, 0.1);
@@ -48,7 +48,7 @@ html.dark .connect-cell {
 }
 
 .connect-cell__hit-area:focus-visible {
-  outline: 2px solid #0073ea;
+  outline: 2px solid var(--color-accent-500);
   outline-offset: -2px;
 }
 
@@ -123,7 +123,7 @@ html.dark .connect-cell {
   left: 3px;
   width: 4px;
   border-radius: 2px;
-  background: var(--connect-cell-chip-color, #579bfc);
+  background: var(--connect-cell-chip-color, var(--color-accent-400));
 }
 
 .connect-cell__chip:hover,
@@ -164,7 +164,7 @@ html.dark .connect-cell {
 }
 
 .connect-cell__count:focus-visible {
-  outline: 2px solid #0073ea;
+  outline: 2px solid var(--color-accent-500);
   outline-offset: 1px;
 }
 

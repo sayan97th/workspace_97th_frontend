@@ -22,13 +22,13 @@
   --cal-hover: #dcdfec;
   --cal-cell-hover: #ececef;
   --cal-off-range: #ffffff;
-  --cal-accent: #0073ea;
-  --cal-accent-hover: #0060b9;
+  --cal-accent: var(--color-accent-500);
+  --cal-accent-hover: var(--color-accent-600);
   --cal-accent-text: #ffffff;
-  --cal-selected: #cce5ff;
+  --cal-selected: var(--color-accent-100);
   --cal-chevron-active: #e6e9ef;
   --cal-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
-  --cal-now: #e2445c;
+  --cal-now: #e53e2e;
 }
 
 html.dark .board-calendar,
@@ -43,9 +43,9 @@ html.dark .rbc-overlay:has(.board-calendar-event) {
   --cal-hover: var(--color-shell-hover);
   --cal-cell-hover: var(--color-shell-hover);
   --cal-off-range: var(--color-shell-panel);
-  --cal-accent: #0073ea;
-  --cal-accent-hover: #1f87f5;
-  --cal-selected: color-mix(in srgb, #0073ea 35%, transparent);
+  --cal-accent: var(--color-accent-500);
+  --cal-accent-hover: var(--color-accent-500);
+  --cal-selected: color-mix(in srgb, var(--color-accent-500) 35%, transparent);
   --cal-chevron-active: var(--color-shell-hover);
   --cal-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }

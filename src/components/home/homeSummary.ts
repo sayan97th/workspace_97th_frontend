@@ -1,4 +1,5 @@
 import { addDays, bucketFor, toDateKey } from "@/components/my-work/myWorkBuckets";
+import { PALETTE } from "@/lib/color-palette";
 import type { MyWorkItemDto } from "@/types/personal";
 
 /**
@@ -8,11 +9,14 @@ import type { MyWorkItemDto } from "@/types/personal";
 export type HomeWorkTab = "past_dates" | "today" | "this_week" | "upcoming";
 
 export const HOME_WORK_TABS: { key: HomeWorkTab; label: string; color: string }[] = [
-  { key: "past_dates", label: "Overdue", color: "#e2445c" },
-  { key: "today", label: "Due today", color: "#00c875" },
-  { key: "this_week", label: "This week", color: "#579bfc" },
-  { key: "upcoming", label: "Upcoming", color: "#784bd1" },
+  { key: "past_dates", label: "Overdue", color: PALETTE.red },
+  { key: "today", label: "Due today", color: PALETTE.green },
+  { key: "this_week", label: "This week", color: PALETTE.blue },
+  { key: "upcoming", label: "Upcoming", color: PALETTE.lavender },
 ];
+
+/** Tonk color of the unread notifications tile, next to the My work tab colors above. */
+export const HOME_UNREAD_COLOR = PALETTE.plum;
 
 /** How many items a My work tab lists before linking to the full page. */
 export const HOME_WORK_LIMIT = 6;

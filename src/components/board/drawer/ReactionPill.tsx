@@ -34,8 +34,8 @@ const ReactionPill: React.FC<ReactionPillProps> = ({ reaction, source, current_u
         aria-label={`${reaction.emoji} ${reaction.count}, ${formatReactorNames(reaction.reactor_names)} reacted. ${reaction.reacted_by_me ? "Click to remove your reaction." : "Click to add your reaction."}`}
         className="flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold text-shell-text-secondary transition-colors"
         style={{
-          background: reaction.reacted_by_me ? "rgba(87,155,252,0.18)" : "var(--color-shell-hover)",
-          borderColor: reaction.reacted_by_me ? "#579bfc" : "var(--color-shell-border-strong)",
+          background: reaction.reacted_by_me ? "rgba(82, 156, 209,0.18)" : "var(--color-shell-hover)",
+          borderColor: reaction.reacted_by_me ? "#2783c5" : "var(--color-shell-border-strong)",
         }}
       >
         <span className="text-sm">{reaction.emoji}</span>

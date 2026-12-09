@@ -216,7 +216,7 @@ export default function ButtonAutomationBuilder({ context, initial_draft, is_loa
             </Line>
           ))}
 
-          <div className="my-4 text-[#00854d]" aria-hidden="true">
+          <div className="my-4 text-[#567460]" aria-hidden="true">
             <ArrowDown size={34} strokeWidth={1.5} />
           </div>
 

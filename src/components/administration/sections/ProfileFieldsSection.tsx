@@ -61,7 +61,7 @@ const FieldRow: React.FC<{
               key={option.id}
               className="inline-flex items-center gap-1 rounded-md border border-shell-border px-1.5 py-px text-[11.5px] text-shell-text-secondary"
             >
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: option.color ?? "#579bfc" }} />
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: option.color ?? "#2783c5" }} />
               {option.label}
             </span>
           ))

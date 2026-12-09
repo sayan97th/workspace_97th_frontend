@@ -587,11 +587,11 @@ const ProgressArt: React.FC = () => (
 /** A small sheet with two colored group blocks, each with a header row and a tucked in subitem row. */
 const GroupedPreview: React.FC = () => (
   <svg viewBox="0 0 220 96" className="bx-sheet">
-    <rect x="12" y="10" width="54" height="6" rx="3" fill="#579bfc" />
+    <rect x="12" y="10" width="54" height="6" rx="3" fill="#2783c5" />
     <rect x="12" y="20" width="196" height="7" rx="2" className="bx-sheet__header" />
     {[30, 39].map((y) => (
       <g key={y}>
-        <rect x="12" y={y} width="3" height="7" fill="#579bfc" />
+        <rect x="12" y={y} width="3" height="7" fill="#2783c5" />
         <rect x="17" y={y} width="56" height="7" rx="2" className="bx-sheet__cell" />
         <rect x="77" y={y} width="40" height="7" rx="2" fill={y === 30 ? "#00c875" : "#fdab3d"} />
         <rect x="121" y={y} width="87" height="7" rx="2" className="bx-sheet__cell" />

@@ -15,8 +15,8 @@
   @include toast-tokens;
   @include toast-stack(left, bottom);
 
-  --aa-success: #00c875;
-  --aa-failed: #e2445c;
+  --aa-success: #60943f;
+  --aa-failed: #e53e2e;
   --aa-accent: var(--color-boardtree-accent);
   --aa-accent-surface: var(--color-boardtree-accent-surface);
 

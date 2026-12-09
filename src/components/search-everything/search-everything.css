@@ -26,9 +26,9 @@
   --se-border-strong: #c3c6d4;
   --se-hover: #dcdfec;
   --se-hover-soft: #f5f6f8;
-  --se-selected: #cce5ff;
-  --se-primary: #0073ea;
-  --se-primary-hover: #0060b9;
+  --se-selected: var(--color-accent-100);
+  --se-primary: var(--color-accent-500);
+  --se-primary-hover: var(--color-accent-600);
   --se-preview: #5c5c5c;
   --se-toggle-off: #323338;
   --se-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
@@ -59,8 +59,8 @@ html.dark .search-everything {
   --se-hover: rgba(255, 255, 255, 0.1);
   --se-hover-soft: rgba(255, 255, 255, 0.05);
   --se-selected: #133774;
-  --se-primary: #579bfc;
-  --se-primary-hover: #7eb3ff;
+  --se-primary: var(--color-accent-400);
+  --se-primary-hover: var(--color-accent-300);
   --se-preview: #3a3d58;
   --se-toggle-off: #d5d8df;
   --se-shadow: 0 15px 50px rgba(0, 0, 0, 0.6);

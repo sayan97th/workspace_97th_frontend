@@ -3,7 +3,7 @@
  * discussion, board activity log, user details) and the update threads they
  * show. Follows the app wide monday.com look: Manrope 14px copy, bold Manrope for
  * drawer titles (`font-heading`), monday's grays, the brand color for the
- * active tab and primary actions, and monday's blue for links and likes.
+ * active tab and primary actions, and Tonk's blue for links and likes.
  *
  * Every color is a `--bd-*` token declared on `:root`, so the update cards
  * read the same values wherever they render (drawer, Kanban item card) and
@@ -28,19 +28,19 @@
   --bd-accent-soft: color-mix(in srgb, var(--color-brand-500) 12%, transparent);
   --bd-accent-text: #ffffff;
   --bd-focus-ring: color-mix(in srgb, var(--color-brand-500) 18%, transparent);
-  --bd-link: #0073ea;
-  --bd-link-hover: #0060b9;
-  --bd-liked: #0073ea;
-  --bd-liked-soft: rgba(0, 115, 234, 0.08);
-  --bd-success: #00854d;
-  --bd-success-strong: #00c875;
-  --bd-success-soft: rgba(0, 200, 117, 0.12);
-  --bd-danger: #d83a52;
-  --bd-danger-soft: rgba(216, 58, 82, 0.1);
+  --bd-link: var(--color-accent-500);
+  --bd-link-hover: var(--color-accent-600);
+  --bd-liked: var(--color-accent-500);
+  --bd-liked-soft: rgba(39, 131, 197, 0.08);
+  --bd-success: #567460;
+  --bd-success-strong: #60943f;
+  --bd-success-soft: rgba(96, 148, 63, 0.12);
+  --bd-danger: #e53e2e;
+  --bd-danger-soft: rgba(229, 62, 46, 0.1);
   --bd-warning: #c27c0e;
-  --bd-warning-strong: #fdab3d;
-  --bd-warning-soft: rgba(253, 171, 61, 0.14);
-  --bd-highlight: #579bfc;
+  --bd-warning-strong: #e29703;
+  --bd-warning-soft: rgba(226, 151, 3, 0.14);
+  --bd-highlight: var(--color-accent-400);
   --bd-backdrop: rgba(41, 47, 76, 0.32);
   --bd-shadow: -16px 0 48px -12px rgba(15, 23, 42, 0.22), -2px 0 8px rgba(15, 23, 42, 0.06);
   --bd-card-shadow-hover: 0 4px 14px -6px rgba(15, 23, 42, 0.14);
@@ -64,16 +64,16 @@ html.dark {
   --bd-hover-strong: var(--color-shell-hover-strong);
   --bd-accent-soft: color-mix(in srgb, var(--color-brand-500) 22%, transparent);
   --bd-focus-ring: color-mix(in srgb, var(--color-brand-500) 30%, transparent);
-  --bd-link: #69a7ff;
-  --bd-link-hover: #8dbcff;
-  --bd-liked: #69a7ff;
-  --bd-liked-soft: rgba(61, 143, 240, 0.16);
+  --bd-link: var(--color-accent-300);
+  --bd-link-hover: var(--color-accent-300);
+  --bd-liked: var(--color-accent-300);
+  --bd-liked-soft: rgba(82, 156, 209, 0.16);
   --bd-success: #2fd18a;
   --bd-success-soft: rgba(47, 209, 138, 0.14);
   --bd-danger: #ff6b81;
   --bd-danger-soft: rgba(255, 107, 129, 0.14);
   --bd-warning: #ffc266;
-  --bd-warning-soft: rgba(253, 171, 61, 0.16);
+  --bd-warning-soft: rgba(226, 151, 3, 0.16);
   --bd-backdrop: rgba(0, 0, 0, 0.55);
   --bd-shadow: -24px 0 60px rgba(0, 0, 0, 0.55);
   --bd-card-shadow-hover: 0 6px 18px -8px rgba(0, 0, 0, 0.6);

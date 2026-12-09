@@ -19,14 +19,14 @@
   --dependency-setup-text-secondary: #676879;
   --dependency-setup-border: #c3c6d4;
   --dependency-setup-border-hover: #323338;
-  --dependency-setup-primary: #0073ea;
-  --dependency-setup-primary-hover: #0060b9;
+  --dependency-setup-primary: var(--color-accent-500);
+  --dependency-setup-primary-hover: var(--color-accent-600);
   --dependency-setup-primary-text: #ffffff;
   --dependency-setup-disabled-bg: #ecedf5;
   --dependency-setup-disabled-text: #9699a6;
   --dependency-setup-hover: #dcdfec;
   --dependency-setup-option-active: #ecedf5;
-  --dependency-setup-art-bg: #eef0fe;
+  --dependency-setup-art-bg: var(--color-accent-25);
   --dependency-setup-art-board: #ffffff;
   --dependency-setup-art-line: #e7e9ef;
   --dependency-setup-art-pill: #d0d4e4;
@@ -34,7 +34,7 @@
   --dependency-setup-art-hand: #ffffff;
   --dependency-setup-art-shadow: drop-shadow(0 4px 12px rgba(41, 47, 76, 0.18));
   --dependency-setup-info-bg: var(--color-surface-sunken);
-  --dependency-setup-error: #d83a52;
+  --dependency-setup-error: #e53e2e;
   --dependency-setup-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
 
   position: fixed;
@@ -54,8 +54,8 @@ html.dark .dependency-setup-overlay {
   --dependency-setup-text-secondary: #b7c0c1;
   --dependency-setup-border: rgba(255, 255, 255, 0.2);
   --dependency-setup-border-hover: rgba(255, 255, 255, 0.5);
-  --dependency-setup-primary: #2f7de1;
-  --dependency-setup-primary-hover: #4d9cff;
+  --dependency-setup-primary: var(--color-accent-500);
+  --dependency-setup-primary-hover: var(--color-accent-400);
   --dependency-setup-disabled-bg: rgba(255, 255, 255, 0.08);
   --dependency-setup-disabled-text: #6f7a7b;
   --dependency-setup-hover: rgba(255, 255, 255, 0.08);

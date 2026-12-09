@@ -398,7 +398,7 @@ export default function AutomationBuilder({
               </button>
             )}
 
-            <div className="my-3 text-[#00854d]" aria-hidden="true">
+            <div className="my-3 text-[#567460]" aria-hidden="true">
               <ArrowDown size={34} strokeWidth={1.6} />
             </div>
 

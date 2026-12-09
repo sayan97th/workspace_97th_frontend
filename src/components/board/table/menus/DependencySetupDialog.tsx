@@ -327,7 +327,7 @@ const ILLUSTRATIONS: Record<DependencyMode, { color: string; tasks: Illustration
     cursor: { x: 176, y: 158, motion: "dependency-art__move--drag" },
   },
   none: {
-    color: "#579bfc",
+    color: "#2783c5",
     tasks: [
       { label: "Task 01", x: 102, y: 76, width: 74 },
       { label: "Task 02", x: 160, y: 128, width: 50, motion: "dependency-art__move--free" },

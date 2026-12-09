@@ -21,21 +21,21 @@
   --profile-hover: #dcdfec;
   --profile-row-hover: #f5f6f8;
   --profile-subtle-bg: var(--color-surface-subtle);
-  --profile-selected: #cce5ff;
-  --profile-selected-text: #0060b9;
-  --profile-accent: #0073ea;
+  --profile-selected: #d4e6f3;
+  --profile-selected-text: #2270a6;
+  --profile-accent: #2783c5;
   --profile-primary: var(--color-brand-500);
   --profile-primary-hover: var(--color-brand-600);
   --profile-primary-soft: color-mix(in srgb, var(--color-brand-500) 10%, transparent);
   --profile-cover: linear-gradient(120deg, var(--color-brand-500) 0%, var(--color-brand-700) 100%);
-  --profile-success-bg: #d6f2e4;
-  --profile-success-text: #00854d;
+  --profile-success-bg: #e3eedc;
+  --profile-success-text: #567460;
   --profile-warning-bg: #ffe9c4;
   --profile-warning-text: #9d5e00;
   --profile-danger-bg: #fbe9ec;
-  --profile-danger-text: #d83a52;
-  --profile-info-bg: #e5f1ff;
-  --profile-info-text: #0060b9;
+  --profile-danger-text: #e53e2e;
+  --profile-info-bg: #e9f3f9;
+  --profile-info-text: #2270a6;
   --profile-tooltip-bg: var(--color-tooltip-bg);
 }
 
@@ -51,18 +51,18 @@ html.dark {
   --profile-hover: rgba(255, 255, 255, 0.08);
   --profile-row-hover: rgba(255, 255, 255, 0.04);
   --profile-subtle-bg: rgba(255, 255, 255, 0.03);
-  --profile-selected: rgba(77, 156, 255, 0.24);
+  --profile-selected: rgba(82, 156, 209, 0.24);
   --profile-selected-text: #9cc6ff;
-  --profile-accent: #4d9cff;
+  --profile-accent: #529cd1;
   --profile-primary-soft: color-mix(in srgb, var(--color-brand-500) 18%, transparent);
-  --profile-success-bg: rgba(0, 200, 117, 0.14);
-  --profile-success-text: #3ddc97;
-  --profile-warning-bg: rgba(253, 171, 61, 0.14);
+  --profile-success-bg: rgba(96, 148, 63, 0.14);
+  --profile-success-text: #a3c98c;
+  --profile-warning-bg: rgba(226, 151, 3, 0.14);
   --profile-warning-text: #ffc46b;
-  --profile-danger-bg: rgba(226, 68, 92, 0.14);
+  --profile-danger-bg: rgba(229, 62, 46, 0.14);
   --profile-danger-text: #ff8a94;
-  --profile-info-bg: rgba(87, 155, 252, 0.14);
-  --profile-info-text: #8cbcff;
+  --profile-info-bg: rgba(82, 156, 209, 0.14);
+  --profile-info-text: #7db5dc;
 }
 
 /*
@@ -513,10 +513,10 @@ html:not(.dark) .profile-theme .settings-dropdown-trigger {
   height: 8px;
   flex: none;
   border-radius: 9999px;
-  background: #00c875;
+  background: #60943f;
 
   &[data-away="true"] {
-    background: #fdab3d;
+    background: #e29703;
   }
 }
 

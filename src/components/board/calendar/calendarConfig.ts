@@ -35,7 +35,7 @@ export const CALENDAR_MODES: { key: BoardCalendarMode; label: string }[] = [
 ];
 
 /** Event color when nothing colors it, monday.com's primary blue. */
-export const DEFAULT_EVENT_COLOR = "#579bfc";
+export const DEFAULT_EVENT_COLOR = "#2783c5";
 
 /** How long a timed (Date column with time) event lasts on the Week/Day grid. */
 export const TIMED_EVENT_MINUTES = 60;

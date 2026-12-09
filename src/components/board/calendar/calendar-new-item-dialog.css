@@ -11,8 +11,8 @@
   --cni-empty-status: #c4c4c4;
   --cni-divider: #e7e9ef;
   --cni-hover: #dcdfec;
-  --cni-accent: #0073ea;
-  --cni-accent-hover: #0060b9;
+  --cni-accent: var(--color-accent-500);
+  --cni-accent-hover: var(--color-accent-600);
   --cni-backdrop: rgba(41, 47, 76, 0.7);
   --cni-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
 
@@ -35,7 +35,7 @@ html.dark .calendar-new-item-backdrop {
   --cni-empty-status: #5c5f74;
   --cni-divider: var(--color-shell-border);
   --cni-hover: var(--color-shell-hover);
-  --cni-accent-hover: #1f87f5;
+  --cni-accent-hover: var(--color-accent-500);
   --cni-backdrop: rgba(0, 0, 0, 0.65);
   --cni-shadow: 0 15px 50px rgba(0, 0, 0, 0.6);
 }
@@ -374,8 +374,8 @@ html.dark .calendar-new-item-status-menu {
   --cni-menu-text-faint: #676879;
   --cni-menu-border: #c3c6d4;
   --cni-menu-hover: #dcdfec;
-  --cni-menu-selected: #cce5ff;
-  --cni-menu-accent: #0073ea;
+  --cni-menu-selected: var(--color-accent-100);
+  --cni-menu-accent: var(--color-accent-500);
   --cni-menu-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 
   overflow: hidden;
@@ -392,7 +392,7 @@ html.dark .calendar-new-item-menu {
   --cni-menu-text-faint: var(--color-shell-text-secondary);
   --cni-menu-border: var(--color-shell-border);
   --cni-menu-hover: var(--color-shell-hover);
-  --cni-menu-selected: color-mix(in srgb, #0073ea 35%, transparent);
+  --cni-menu-selected: color-mix(in srgb, var(--color-accent-500) 35%, transparent);
   --cni-menu-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 }
 

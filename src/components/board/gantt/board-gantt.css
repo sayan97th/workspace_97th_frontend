@@ -22,18 +22,18 @@
   --gantt-hover: #dcdfec;
   --gantt-row-hover: rgba(103, 104, 121, 0.1);
   --gantt-row-hover-solid: #f0f0f2;
-  --gantt-row-selected: rgba(0, 115, 234, 0.1);
-  --gantt-row-selected-solid: #e6f1fd;
+  --gantt-row-selected: rgba(39, 131, 197, 0.1);
+  --gantt-row-selected-solid: var(--color-accent-50);
   --gantt-weekend: rgba(103, 104, 121, 0.06);
-  --gantt-accent: #0073ea;
-  --gantt-accent-hover: #0060b9;
+  --gantt-accent: var(--color-accent-500);
+  --gantt-accent-hover: var(--color-accent-600);
   --gantt-accent-text: #ffffff;
-  --gantt-selected: #cce5ff;
+  --gantt-selected: var(--color-accent-100);
   --gantt-chevron-active: #e6e9ef;
   --gantt-arrow: #9699a6;
   --gantt-baseline: #c3c6d4;
   --gantt-collapse-bg: #e6e9ef;
-  --gantt-danger: #d83a52;
+  --gantt-danger: #e53e2e;
   --gantt-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
   --gantt-card-shadow: 0 4px 17px rgba(0, 0, 0, 0.12);
   --gantt-tooltip-bg: var(--color-tooltip-bg);
@@ -55,12 +55,12 @@ html.dark .board-gantt-dependency-picker {
   --gantt-hover: var(--color-shell-hover);
   --gantt-row-hover: rgba(255, 255, 255, 0.06);
   --gantt-row-hover-solid: color-mix(in srgb, var(--color-shell-panel) 92%, #ffffff 8%);
-  --gantt-row-selected: rgba(0, 115, 234, 0.2);
-  --gantt-row-selected-solid: color-mix(in srgb, var(--color-shell-panel) 80%, #0073ea 20%);
+  --gantt-row-selected: rgba(39, 131, 197, 0.2);
+  --gantt-row-selected-solid: color-mix(in srgb, var(--color-shell-panel) 80%, var(--color-accent-500) 20%);
   --gantt-weekend: rgba(255, 255, 255, 0.04);
-  --gantt-accent: #0073ea;
-  --gantt-accent-hover: #1f87f5;
-  --gantt-selected: color-mix(in srgb, #0073ea 35%, transparent);
+  --gantt-accent: var(--color-accent-500);
+  --gantt-accent-hover: var(--color-accent-500);
+  --gantt-selected: color-mix(in srgb, var(--color-accent-500) 35%, transparent);
   --gantt-chevron-active: var(--color-shell-hover);
   --gantt-arrow: var(--color-shell-text-faint);
   --gantt-baseline: #6b6e80;
@@ -821,7 +821,7 @@ html.dark .board-gantt-dependency-picker {
 }
 
 .board-gantt__arrow[data-critical] .board-gantt__arrow-line {
-  stroke: #e2445c;
+  stroke: #e53e2e;
 }
 
 .board-gantt__arrow:hover .board-gantt__arrow-line {

@@ -10,7 +10,7 @@ export type PermissionsRoleListProps = {
 };
 
 /** Active-row tint mixed against the theme's panel color, so it reads correctly in light and dark mode. */
-const ACTIVE_ROLE_BG = "color-mix(in srgb, var(--color-shell-panel-alt) 80%, #0073ea 20%)";
+const ACTIVE_ROLE_BG = "color-mix(in srgb, var(--color-shell-panel-alt) 80%, #2783c5 20%)";
 
 /** Left column of {@link PermissionsPanel}: the selectable list of default workspace roles. */
 const PermissionsRoleList: React.FC<PermissionsRoleListProps> = ({

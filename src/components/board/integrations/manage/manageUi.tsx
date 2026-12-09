@@ -13,7 +13,7 @@ export const MENU_PANEL = "absolute z-20 mt-1 rounded-[8px] border border-boardt
 export const MENU_ITEM = "flex h-8 w-full items-center gap-2.5 px-3 text-left text-[13px] text-boardtree-text hover:bg-boardtree-hover";
 
 const STATUS_STYLES: Record<BoardAutomationRunStatus, string> = {
-  success: "bg-[#00c875]/[0.14] text-[#0a9a5c] dark:text-[#3ddc97]",
+  success: "bg-[#60943f]/[0.14] text-[#0a9a5c] dark:text-[#a3c98c]",
   skipped: "bg-boardtree-track text-boardtree-text-muted",
   failed: "bg-boardtree-danger-hover text-boardtree-danger",
 };

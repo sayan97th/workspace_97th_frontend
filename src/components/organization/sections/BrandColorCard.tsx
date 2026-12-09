@@ -8,21 +8,20 @@ import {
   contrastWithWhite,
   isHexColor,
 } from "@/lib/brand-theme";
+import { PALETTE } from "@/lib/color-palette";
 import { Field, OrganizationCard, input_class } from "../organization-fields";
 import type { OrganizationSectionProps } from "./section-props";
 
-/** Curated colors that all keep white button text readable. */
+/** Curated Tonk palette colors that all keep white button text readable (4:1 or better). */
 const PRESET_COLORS: { label: string; hex: string }[] = [
   { label: "97th Floor red", hex: DEFAULT_BRAND_COLOR },
-  { label: "Ocean blue", hex: "#0073ea" },
-  { label: "Indigo", hex: "#5559df" },
-  { label: "Royal purple", hex: "#784bd1" },
-  { label: "Berry", hex: "#c2255c" },
-  { label: "Sunset orange", hex: "#d9480f" },
-  { label: "Forest green", hex: "#00854d" },
-  { label: "Teal", hex: "#0b7285" },
-  { label: "Navy", hex: "#1f3a8a" },
-  { label: "Graphite", hex: "#323338" },
+  { label: "Blue", hex: PALETTE.blue },
+  { label: "Deep teal", hex: PALETTE.deep_teal },
+  { label: "Moss", hex: PALETTE.moss },
+  { label: "Plum", hex: PALETTE.plum },
+  { label: "Rust", hex: PALETTE.rust },
+  { label: "Crimson", hex: PALETTE.crimson },
+  { label: "Charcoal", hex: PALETTE.charcoal },
 ];
 
 const PALETTE_STEPS = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900"];
@@ -92,7 +91,7 @@ const BrandColorCard: React.FC<OrganizationSectionProps> = ({ draft, field_error
       </div>
 
       <div className="grid gap-5 sm:grid-cols-[minmax(0,240px)_1fr]">
-        <Field label="Custom color" hint="Any hex color, e.g. #0073ea." error={field_errors.brand_color}>
+        <Field label="Custom color" hint="Any hex color, e.g. #2783c5." error={field_errors.brand_color}>
           {(input_props) => (
             <div className="flex items-center gap-2">
               <input

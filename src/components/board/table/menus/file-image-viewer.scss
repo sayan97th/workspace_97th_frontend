@@ -28,14 +28,14 @@ $ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
   --file-viewer-glass-hover: #{$glass-hover};
   --file-viewer-text: #ffffff;
   --file-viewer-text-muted: rgba(255, 255, 255, 0.6);
-  --file-viewer-accent: #579bfc;
+  --file-viewer-accent: #529cd1;
 
   font-family: var(--font-brand-sans, inherit);
 
   // A soft radial glow behind the image, so it does not float on flat black.
   .pswp__bg {
     background:
-      radial-gradient(ellipse at 50% 40%, rgba(87, 155, 252, 0.12), transparent 60%),
+      radial-gradient(ellipse at 50% 40%, rgba(82, 156, 209, 0.12), transparent 60%),
       var(--pswp-bg);
   }
 

@@ -157,7 +157,7 @@ export default function ManageView(props: ManageViewProps) {
       </div>
 
       {settings?.is_paused && (
-        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#fdab3d]/50 bg-[#fdab3d]/[0.12] px-4 py-2.5 text-[13px] text-boardtree-text">
+        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#e29703]/50 bg-[#e29703]/[0.12] px-4 py-2.5 text-[13px] text-boardtree-text">
           <span className="flex items-center gap-2">
             <PauseCircle size={16} className="text-[#d58b12]" />
             Every automation of this board is paused, nothing runs until they are resumed.

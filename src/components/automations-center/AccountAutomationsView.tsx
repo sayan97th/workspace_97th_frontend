@@ -42,7 +42,7 @@ const lastRunLabel = (last_run_at: string | null): string => {
 const SELECT_CLASS = "h-8 rounded-[8px] border border-shell-border-strong bg-shell-panel px-2 text-[12.5px] text-shell-text outline-none focus:border-brand-500";
 
 function SummaryTile({ label, value, tone = "default" }: { label: string; value: number | string; tone?: "default" | "good" | "warn" }) {
-  const color = tone === "good" ? "text-[#00854d]" : tone === "warn" ? "text-[#d83a52]" : "text-shell-text";
+  const color = tone === "good" ? "text-[#567460]" : tone === "warn" ? "text-[#e53e2e]" : "text-shell-text";
   return (
     <div className="rounded-[12px] border border-shell-border bg-shell-panel px-4 py-3">
       <div className={`text-[22px] font-extrabold leading-tight ${color}`}>{value}</div>
@@ -271,7 +271,7 @@ const AccountAutomationsView: React.FC = () => {
                           <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11.5px] text-shell-text-muted">
                             <span className="rounded-full bg-shell-hover px-1.5 py-px">{TRIGGER_LABELS[automation.trigger_type] ?? automation.trigger_type}</span>
                             {attention && (
-                              <span title={attention.detail} className={`flex items-center gap-1 rounded-full px-1.5 py-px font-medium ${attention.label === "Paused" ? "bg-[#fdab3d]/15 text-[#b76e00]" : "bg-[#e2445c]/10 text-[#d83a52]"}`}>
+                              <span title={attention.detail} className={`flex items-center gap-1 rounded-full px-1.5 py-px font-medium ${attention.label === "Paused" ? "bg-[#e29703]/15 text-[#b76e00]" : "bg-[#e53e2e]/10 text-[#e53e2e]"}`}>
                                 {attention.label === "Paused" ? <PauseCircle size={11} /> : <AlertTriangle size={11} />}
                                 {attention.label}
                               </span>
@@ -288,7 +288,7 @@ const AccountAutomationsView: React.FC = () => {
                     <td className="px-3 py-2.5 align-top text-shell-text-secondary">{automation.owner?.name ?? "Nobody"}</td>
                     <td className="px-3 py-2.5 align-top">
                       <span className="text-shell-text">{automation.recent_runs.toLocaleString()}</span>
-                      {automation.recent_failures > 0 && <span className="ml-1.5 text-[11.5px] text-[#d83a52]">{automation.recent_failures} failed</span>}
+                      {automation.recent_failures > 0 && <span className="ml-1.5 text-[11.5px] text-[#e53e2e]">{automation.recent_failures} failed</span>}
                     </td>
                     <td className="px-3 py-2.5 align-top text-shell-text-secondary">{lastRunLabel(automation.last_run_at)}</td>
                     <td className="px-3 py-2.5 align-top">

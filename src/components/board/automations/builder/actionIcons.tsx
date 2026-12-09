@@ -58,11 +58,11 @@ import type { ActionPickerId } from "./automationCatalog";
 const ACTION_ICONS: Record<ActionPickerId, { icon: LucideIcon; color: string }> = {
   move_to_group: { icon: ArrowRight, color: "#a25ddc" },
   notify_person: { icon: Bell, color: "#037f4c" },
-  change_status: { icon: CircleDot, color: "#0073ea" },
+  change_status: { icon: CircleDot, color: "#2783c5" },
   create_subitem: { icon: ListPlus, color: "#fdab3d" },
   set_date: { icon: CalendarDays, color: "#00c875" },
-  create_item: { icon: FilePlus, color: "#579bfc" },
-  duplicate_item: { icon: Copy, color: "#579bfc" },
+  create_item: { icon: FilePlus, color: "#2783c5" },
+  duplicate_item: { icon: Copy, color: "#2783c5" },
   archive_item: { icon: Archive, color: "#676879" },
   delete_item: { icon: Trash2, color: "#e2445c" },
   post_update: { icon: MessageSquare, color: "#ff7575" },
@@ -94,7 +94,7 @@ const ACTION_ICONS: Record<ActionPickerId, { icon: LucideIcon; color: string }> 
   set_subitems_value: { icon: ListTree, color: "#fdab3d" },
   set_parent_value: { icon: CornerLeftUp, color: "#fdab3d" },
   add_checklist_items: { icon: ListChecks, color: "#00c875" },
-  rename_item: { icon: TextCursorInput, color: "#579bfc" },
+  rename_item: { icon: TextCursorInput, color: "#2783c5" },
   change_values: { icon: Tags, color: "#0086c0" },
   update_connected_items: { icon: Unplug, color: "#225091" },
   group_items: { icon: Layers, color: "#784bd1" },
@@ -104,7 +104,7 @@ const ACTION_ICONS: Record<ActionPickerId, { icon: LucideIcon; color: string }> 
   clear_subitems: { icon: ListX, color: "#fdab3d" },
   convert_subitem: { icon: SquareArrowOutUpRight, color: "#fdab3d" },
   send_digest: { icon: Newspaper, color: "#bb3354" },
-  move_item_position: { icon: ArrowUpToLine, color: "#579bfc" },
+  move_item_position: { icon: ArrowUpToLine, color: "#2783c5" },
   sort_group: { icon: ArrowUpDown, color: "#784bd1" },
 };
 

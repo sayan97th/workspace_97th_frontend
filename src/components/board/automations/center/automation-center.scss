@@ -25,9 +25,9 @@ $radius: 8px;
   --ac-text-faint: var(--color-boardtree-text-faint);
   --ac-accent: var(--color-boardtree-accent);
   --ac-accent-surface: var(--color-boardtree-accent-surface);
-  --ac-success: #00c875;
+  --ac-success: #60943f;
   --ac-success-text: #0a9a5c;
-  --ac-warning: #fdab3d;
+  --ac-warning: #e29703;
   --ac-warning-text: #b56a00;
   --ac-shadow: 0 24px 60px rgba(30, 34, 55, 0.3);
   --ac-card-shadow: 0 6px 18px rgba(30, 34, 55, 0.1);
@@ -44,7 +44,7 @@ $radius: 8px;
 
 html.dark .automation-center {
   --ac-overlay: rgba(0, 0, 0, 0.6);
-  --ac-success-text: #3ddc97;
+  --ac-success-text: #a3c98c;
   --ac-warning-text: #ffc46b;
   --ac-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   --ac-card-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);

@@ -23,7 +23,7 @@ export function highlightSearchMatches(text: string, query: string, is_active = 
     parts.push(
       <mark
         key={index}
-        className={`rounded-[2px] text-[#1e2237] ${is_active ? "bg-[#fdab3d]" : "bg-[#ffcb00]/60"}`}
+        className={`rounded-[2px] text-[#1e2237] ${is_active ? "bg-[#e29703]" : "bg-[#e29703]/60"}`}
       >
         {text.slice(index, index + needle.length)}
       </mark>

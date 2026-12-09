@@ -577,7 +577,7 @@
 }
 
 /* The shared update composer keeps its structure, the doc panel paints it with monday's doc blue. */
-.doc-comments-composer [class*="focus-within:border-[#00c875]"]:focus-within {
+.doc-comments-composer [class*="focus-within:border-[#60943f]"]:focus-within {
   border-color: var(--doc-accent);
 }
 
@@ -670,13 +670,13 @@
   --doc-border-strong: #d0d4e4;
   --doc-hover: #dcdfec;
   --doc-hover-soft: #f0f1f5;
-  --doc-selected: #cce5ff;
-  --doc-accent: #0073ea;
-  --doc-accent-soft: rgba(0, 115, 234, 0.12);
+  --doc-selected: var(--color-accent-100);
+  --doc-accent: var(--color-accent-500);
+  --doc-accent-soft: rgba(39, 131, 197, 0.12);
   --doc-code-bg: var(--color-surface-sunken);
-  --doc-inline-code: #d83a52;
+  --doc-inline-code: #e53e2e;
   --doc-callout-gray: #f1f1ef;
-  --doc-callout-blue: #e7f3fe;
+  --doc-callout-blue: var(--color-accent-50);
   --doc-callout-green: #e8f6ee;
   --doc-callout-yellow: #fbf3db;
   --doc-callout-red: #fdebec;
@@ -696,14 +696,14 @@
   --doc-border-strong: rgba(255, 255, 255, 0.1);
   --doc-hover: rgba(255, 255, 255, 0.07);
   --doc-hover-soft: rgba(255, 255, 255, 0.07);
-  --doc-selected: rgba(61, 143, 240, 0.28);
-  --doc-accent: #3d8ff0;
-  --doc-accent-soft: rgba(61, 143, 240, 0.18);
+  --doc-selected: rgba(82, 156, 209, 0.28);
+  --doc-accent: var(--color-accent-500);
+  --doc-accent-soft: rgba(82, 156, 209, 0.18);
   --doc-code-bg: rgba(255, 255, 255, 0.06);
   --doc-inline-code: #ff8599;
   --doc-callout-gray: rgba(255, 255, 255, 0.06);
-  --doc-callout-blue: rgba(61, 143, 240, 0.16);
-  --doc-callout-green: rgba(0, 200, 117, 0.14);
+  --doc-callout-blue: rgba(82, 156, 209, 0.16);
+  --doc-callout-green: rgba(96, 148, 63, 0.14);
   --doc-callout-yellow: rgba(255, 203, 0, 0.14);
   --doc-callout-red: rgba(255, 133, 153, 0.14);
   --doc-callout-purple: rgba(162, 93, 220, 0.16);

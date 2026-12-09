@@ -32,10 +32,10 @@ const BoardTypeOption: React.FC<BoardTypeOptionProps> = ({ value, label, is_sele
   >
     <span
       className={`flex h-4 w-4 flex-none items-center justify-center rounded-full border-[1.5px] ${
-        is_selected ? "border-[#2B76E5]" : "border-shell-border-strong"
+        is_selected ? "border-accent-500" : "border-shell-border-strong"
       }`}
     >
-      {is_selected && <span className="h-2 w-2 rounded-full bg-[#2B76E5]" />}
+      {is_selected && <span className="h-2 w-2 rounded-full bg-accent-500" />}
     </span>
     <span className="text-[13.5px] font-medium text-shell-text">{label}</span>
   </button>

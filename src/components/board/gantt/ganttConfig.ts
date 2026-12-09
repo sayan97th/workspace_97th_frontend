@@ -57,7 +57,7 @@ export type GanttGroupOption = { id: number; label: string; color: string };
 export type GanttLegendItem = { key: string; label: string; color: string };
 
 /** Bar color when nothing colors it, monday.com's primary blue. */
-export const DEFAULT_GANTT_BAR_COLOR = "#579bfc";
+export const DEFAULT_GANTT_BAR_COLOR = "#2783c5";
 
 /** The critical path's red, monday.com's "Stuck" color. */
 export const GANTT_CRITICAL_COLOR = "#e2445c";

@@ -6,7 +6,7 @@ export type ProductTagProps = {
 
 /** Blue pill used for the "Product(s)" column tags (SEO, Ads, Content, …). */
 const ProductTag: React.FC<ProductTagProps> = ({ label }) => (
-  <span className="whitespace-nowrap rounded-md border border-[#5878ff]/[0.28] bg-[#5878ff]/[0.14] px-[9px] py-0.5 text-[11.5px] font-semibold text-[#9db8ff]">
+  <span className="whitespace-nowrap rounded-md border border-accent-500/[0.28] bg-accent-500/[0.14] px-[9px] py-0.5 text-[11.5px] font-semibold text-[#9db8ff]">
     {label}
   </span>
 );

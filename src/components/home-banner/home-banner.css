@@ -220,7 +220,7 @@
   --hb-brand: var(--color-brand-500);
   --hb-brand-hover: var(--color-brand-600);
   --hb-brand-soft: color-mix(in srgb, var(--color-brand-500) 9%, #ffffff);
-  --hb-danger: #d83a52;
+  --hb-danger: #e53e2e;
   --hb-danger-soft: #fbe9ec;
   --hb-overlay: rgba(5, 12, 12, 0.5);
   --hb-stage: #0a1717;
@@ -238,7 +238,7 @@ html.dark .home-banner-theme {
   --hb-line-soft: rgba(250, 250, 245, 0.08);
   --hb-hover: rgba(250, 250, 245, 0.07);
   --hb-brand-soft: color-mix(in srgb, var(--color-brand-500) 16%, #0f1d1e);
-  --hb-danger-soft: rgba(216, 58, 82, 0.16);
+  --hb-danger-soft: rgba(229, 62, 46, 0.16);
   --hb-overlay: rgba(0, 0, 0, 0.7);
   --hb-stage: #050c0c;
   --hb-raised: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -1115,7 +1115,7 @@ html.dark .hb-swatch:not([aria-checked="true"]):not([data-has-color]) {
 }
 
 .hb-swatch-custom:not([data-has-color]) {
-  background: conic-gradient(from 0deg, #e53e2e, #ecaa17, #00c875, #579bfc, #a25ddc, #e53e2e);
+  background: conic-gradient(from 0deg, #e53e2e, #ecaa17, #60943f, var(--color-accent-400), #9a7ab6, #e53e2e);
 }
 
 .hb-swatch-custom:focus-within {
@@ -1312,14 +1312,14 @@ html.dark .hb-swatch:not([aria-checked="true"]):not([data-has-color]) {
 
 /* The built in Home gradient, for when no banner is left. */
 .hb-thumb-card[data-default] {
-  background: linear-gradient(115deg, color-mix(in srgb, var(--color-brand-500) 13%, #ffffff) 0%, #ffffff 48%, #e5f0ff 100%);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--color-brand-500) 13%, #ffffff) 0%, #ffffff 48%, var(--color-accent-50) 100%);
   box-shadow:
     inset 0 0 0 1px var(--hb-line-soft),
     0 4px 14px rgba(5, 12, 12, 0.08);
 }
 
 html.dark .hb-thumb-card[data-default] {
-  background: linear-gradient(115deg, color-mix(in srgb, var(--color-brand-500) 22%, #0f1d1e) 0%, #0f1d1e 48%, color-mix(in srgb, #4d9cff 16%, #0f1d1e) 100%);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--color-brand-500) 22%, #0f1d1e) 0%, #0f1d1e 48%, color-mix(in srgb, var(--color-accent-400) 16%, #0f1d1e) 100%);
 }
 
 /* Two bars standing in for the greeting, in the text color the banner uses. */
@@ -1375,7 +1375,7 @@ html.dark .hb-thumb-card[data-default] {
   border-radius: 9999px;
   background: var(--hb-danger);
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(216, 58, 82, 0.4);
+  box-shadow: 0 2px 6px rgba(229, 62, 46, 0.4);
 }
 
 .hb-thumb-label {

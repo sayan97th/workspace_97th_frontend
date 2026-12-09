@@ -15,9 +15,9 @@ export const ANNOUNCEMENT_TONE_OPTIONS: ToneOption[] = [
   {
     id: "info",
     label: "Information",
-    class_name: "bg-[#e5f4ff] text-[#0b3d75] dark:bg-[#0073ea]/20 dark:text-[#cfe6ff]",
-    light_class: "bg-[#e5f4ff] text-[#0b3d75]",
-    dark_class: "bg-[#0073ea]/20 text-[#cfe6ff]",
+    class_name: "bg-accent-50 text-accent-700 dark:bg-accent-500/20 dark:text-accent-100",
+    light_class: "bg-accent-50 text-accent-700",
+    dark_class: "bg-accent-500/20 text-accent-100",
   },
   {
     id: "success",

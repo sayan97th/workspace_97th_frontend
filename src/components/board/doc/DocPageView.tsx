@@ -461,7 +461,7 @@ const DocPageBody: React.FC<DocPageBodyProps> = ({
               />
               <button
                 type="button"
-                className={`doc-icon-button flex-none${is_favorite ? " text-[#ffcb00]" : ""}`}
+                className={`doc-icon-button flex-none${is_favorite ? " text-[#e29703]" : ""}`}
                 aria-label={is_favorite ? "Remove from favorites" : "Add to favorites"}
                 title={is_favorite ? "Remove from favorites" : "Add to favorites"}
                 aria-pressed={is_favorite}
@@ -522,7 +522,7 @@ const DocPageBody: React.FC<DocPageBodyProps> = ({
               <h1 className="doc-presentation-title">{label}</h1>
               <button
                 type="button"
-                className={`doc-icon-button flex-none${is_favorite ? " text-[#ffcb00]" : ""}`}
+                className={`doc-icon-button flex-none${is_favorite ? " text-[#e29703]" : ""}`}
                 aria-label={is_favorite ? "Remove from favorites" : "Add to favorites"}
                 title={is_favorite ? "Remove from favorites" : "Add to favorites"}
                 aria-pressed={is_favorite}

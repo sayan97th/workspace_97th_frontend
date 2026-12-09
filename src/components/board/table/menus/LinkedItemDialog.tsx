@@ -389,11 +389,11 @@ function readOnlyValue(field: LinkedItemField, people: PersonDef[]): ReactNode {
     }
     case "date": {
       const date = asText(value);
-      return <span className="linked-item__date" style={date ? { background: "#579bfc" } : undefined}>{date ? fmtDate(date) : "-"}</span>;
+      return <span className="linked-item__date" style={date ? { background: "#2783c5" } : undefined}>{date ? fmtDate(date) : "-"}</span>;
     }
     case "timeline": {
       const { start_iso, end_iso } = parseRangeValue(value);
-      return <span className="linked-item__date" style={start_iso ? { background: "#579bfc" } : undefined}>{start_iso ? fmtRange(start_iso, end_iso || start_iso) : "-"}</span>;
+      return <span className="linked-item__date" style={start_iso ? { background: "#2783c5" } : undefined}>{start_iso ? fmtRange(start_iso, end_iso || start_iso) : "-"}</span>;
     }
     case "connect_board": {
       const linked = field.linked_items ?? [];

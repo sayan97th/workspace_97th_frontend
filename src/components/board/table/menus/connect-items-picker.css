@@ -20,13 +20,13 @@
   --connect-picker-border: #c3c6d4;
   --connect-picker-border-hover: #323338;
   --connect-picker-row-border: #d0d4e4;
-  --connect-picker-focus: #0073ea;
+  --connect-picker-focus: var(--color-accent-500);
   --connect-picker-hover: #dcdfec;
   --connect-picker-row-hover: #f5f6f8;
-  --connect-picker-active: #cce5ff;
-  --connect-picker-active-hover: #aed4fc;
+  --connect-picker-active: var(--color-accent-100);
+  --connect-picker-active-hover: var(--color-accent-200);
   --connect-picker-checkbox-border: #c3c6d4;
-  --connect-picker-checkbox-on: #0073ea;
+  --connect-picker-checkbox-on: var(--color-accent-500);
   --connect-picker-divider: #e7e9ef;
   --connect-picker-notice: #fff4e5;
   --connect-picker-notice-text: #7a4a00;
@@ -56,15 +56,15 @@ html.dark .connect-picker {
   --connect-picker-border: rgba(255, 255, 255, 0.18);
   --connect-picker-border-hover: rgba(255, 255, 255, 0.45);
   --connect-picker-row-border: rgba(255, 255, 255, 0.14);
-  --connect-picker-focus: #4d9cff;
+  --connect-picker-focus: var(--color-accent-400);
   --connect-picker-hover: rgba(255, 255, 255, 0.08);
   --connect-picker-row-hover: rgba(255, 255, 255, 0.05);
-  --connect-picker-active: rgba(77, 156, 255, 0.24);
-  --connect-picker-active-hover: rgba(77, 156, 255, 0.36);
+  --connect-picker-active: rgba(82, 156, 209, 0.24);
+  --connect-picker-active-hover: rgba(82, 156, 209, 0.36);
   --connect-picker-checkbox-border: rgba(255, 255, 255, 0.3);
-  --connect-picker-checkbox-on: #2f7de1;
+  --connect-picker-checkbox-on: var(--color-accent-500);
   --connect-picker-divider: rgba(255, 255, 255, 0.12);
-  --connect-picker-notice: rgba(253, 171, 61, 0.14);
+  --connect-picker-notice: rgba(226, 151, 3, 0.14);
   --connect-picker-notice-text: #fdd49a;
   --connect-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 
@@ -288,7 +288,7 @@ html.dark .connect-picker {
   flex: none;
   align-self: stretch;
   width: 6px;
-  background: var(--connect-picker-group-color, #579bfc);
+  background: var(--connect-picker-group-color, var(--color-accent-400));
 }
 
 .connect-picker__row:hover,
@@ -412,7 +412,7 @@ html.dark .connect-picker {
 
 .connect-picker__error {
   padding: 4px 0 8px;
-  color: #d83a52;
+  color: #e53e2e;
   font-size: 13px;
   text-align: left;
 }

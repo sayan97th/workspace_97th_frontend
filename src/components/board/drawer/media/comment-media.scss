@@ -307,7 +307,7 @@ $ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   &--danger {
-    background: #e2445c;
+    background: #e53e2e;
 
     &:hover {
       background: #c9354c;
@@ -337,7 +337,7 @@ $ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   background: #a358df;
 
   &[data-kind="video"] {
-    background: #e2445c;
+    background: #e53e2e;
   }
 }
 
@@ -518,7 +518,7 @@ $ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   padding-left: 1px;
   border-radius: 999px;
   color: #ffffff;
-  background: rgba(226, 68, 92, 0.92);
+  background: rgba(229, 62, 46, 0.92);
   transform: translate(-50%, -50%);
 }
 
@@ -642,7 +642,7 @@ $ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   padding-left: 1px;
   border-radius: 999px;
   color: #ffffff;
-  background: #e2445c;
+  background: #e53e2e;
 }
 
 .composer-tray__caption {
@@ -688,7 +688,7 @@ $ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
     background-color 120ms ease;
 
   &:hover {
-    background: #e2445c;
+    background: #e53e2e;
   }
 
   @media (hover: none) {
@@ -749,7 +749,7 @@ $ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   &[data-active="true"] {
-    color: #e2445c;
+    color: #e53e2e;
     opacity: 1;
   }
 }
@@ -761,7 +761,7 @@ $ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: #e2445c;
+  background: #e53e2e;
   box-shadow: 0 0 0 1.5px var(--bd-surface, #ffffff);
 
   [data-active="true"] > & {

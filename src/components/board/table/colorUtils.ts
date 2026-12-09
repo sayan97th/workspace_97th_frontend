@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
-import { glyphColorOn } from "@/lib/color-palette";
+import { pillInkOn } from "@/lib/color-palette";
 import type { StatusDef } from "./types";
 
-/** Fill for an option that has no color of its own. */
-export const DEFAULT_OPTION_COLOR = "#9aa0b6";
+/** Fill for an option that has no color of its own, Tonk's slate gray. */
+export const DEFAULT_OPTION_COLOR = "#7e8889";
 
 /** A stored option color as `#rrggbb` (short `#rgb` expanded), or the default gray when it is missing or not a hex. */
 function normalizeOptionColor(color: string | null | undefined): string {
@@ -16,11 +16,11 @@ function normalizeOptionColor(color: string | null | undefined): string {
 /**
  * CSS variables for a Label or Dropdown pill painted in the option's exact color, like monday.com labels.
  * `--option-pill-color` is the fill as chosen (a brand color stays that color) and `--option-pill-ink` is
- * white or near black, whichever reads better on it (WCAG contrast).
+ * white on mid and dark fills, a deep shade of the same hue on light ones (`pillInkOn`).
  */
 export function optionPillVars(color: string | null | undefined): CSSProperties {
   const fill = normalizeOptionColor(color);
-  return { "--option-pill-color": fill, "--option-pill-ink": glyphColorOn(fill) } as CSSProperties;
+  return { "--option-pill-color": fill, "--option-pill-ink": pillInkOn(fill) } as CSSProperties;
 }
 
 /**
@@ -37,7 +37,7 @@ export function findDef(defs: StatusDef[], value: string): StatusDef | undefined
 /** Lightens a hex color toward white by `mix` (0..1). Mirrors the design's tint formula. */
 export function tintOf(hex: string, mix = 0.72): string {
   const h = String(hex || "").replace("#", "");
-  if (h.length !== 6) return "#c3cef9";
+  if (h.length !== 6) return "#a9cde8";
   const channel = (offset: number) => {
     const v = parseInt(h.slice(offset, offset + 2), 16);
     const out = Math.round(v + (255 - v) * mix);

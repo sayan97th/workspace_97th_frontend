@@ -19,12 +19,12 @@
   --connect-settings-border-hover: #323338;
   --connect-settings-divider: #d0d4e4;
   --connect-settings-hover: #dcdfec;
-  --connect-settings-primary: #0073ea;
-  --connect-settings-primary-hover: #0060b9;
+  --connect-settings-primary: var(--color-accent-500);
+  --connect-settings-primary-hover: var(--color-accent-600);
   --connect-settings-switch-off: #c3c6d4;
-  --connect-settings-notice: #cce5ff;
-  --connect-settings-link: #1f76c2;
-  --connect-settings-danger: #d83a52;
+  --connect-settings-notice: var(--color-accent-100);
+  --connect-settings-link: var(--color-accent-600);
+  --connect-settings-danger: #e53e2e;
   --connect-settings-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 
   display: flex;
@@ -51,11 +51,11 @@ html.dark .connect-settings {
   --connect-settings-border-hover: rgba(255, 255, 255, 0.5);
   --connect-settings-divider: rgba(255, 255, 255, 0.14);
   --connect-settings-hover: rgba(255, 255, 255, 0.08);
-  --connect-settings-primary: #2f7de1;
-  --connect-settings-primary-hover: #4d9cff;
+  --connect-settings-primary: var(--color-accent-500);
+  --connect-settings-primary-hover: var(--color-accent-400);
   --connect-settings-switch-off: rgba(255, 255, 255, 0.24);
-  --connect-settings-notice: rgba(77, 156, 255, 0.2);
-  --connect-settings-link: #69a7ef;
+  --connect-settings-notice: rgba(82, 156, 209, 0.2);
+  --connect-settings-link: var(--color-accent-400);
   --connect-settings-danger: #f27a8c;
   --connect-settings-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 
@@ -197,7 +197,7 @@ html.dark .connect-settings {
   outline: none;
 }
 
-/* monday's blue switch. */
+/* Tonk's blue switch. */
 .connect-settings__switch {
   position: relative;
   flex: none;

@@ -240,7 +240,7 @@ body.dashboard-grid--resizing * {
 
 @keyframes widget-glow {
   0% {
-    box-shadow: 0 0 0 3px $w-accent, 0 12px 30px rgba(0, 115, 234, 0.25);
+    box-shadow: 0 0 0 3px $w-accent, 0 12px 30px rgba(39, 131, 197, 0.25);
   }
 
   100% {
@@ -325,10 +325,10 @@ body.dashboard-grid--resizing * {
 
   // The dashboard filter narrows this widget: a tinted square, like monday.
   &[data-active="true"] {
-    background: var(--color-boardtree-accent-surface, #cce5ff);
+    background: var(--color-boardtree-accent-surface, #d4e6f3);
 
     &:hover {
-      background: var(--color-boardtree-selected-hover, #aed4fc);
+      background: var(--color-boardtree-selected-hover, #a9cde8);
     }
   }
 }
@@ -374,7 +374,7 @@ body.dashboard-grid--resizing * {
   padding: 4px 16px 16px;
 }
 
-// monday's blue resize dot in the corner, a little larger while hovered.
+// Tonk's blue resize dot in the corner, a little larger while hovered.
 .dashboard-widget__resize {
   position: absolute;
   right: 3px;
@@ -1027,7 +1027,7 @@ body.dashboard-grid--resizing * {
   bottom: 0;
   z-index: 1;
   width: 2px;
-  background: #e2445c;
+  background: #e53e2e;
   pointer-events: none;
 
   &::before {
@@ -1037,7 +1037,7 @@ body.dashboard-grid--resizing * {
     height: 8px;
     width: 8px;
     border-radius: 50%;
-    background: #e2445c;
+    background: #e53e2e;
     content: "";
   }
 }
@@ -2102,11 +2102,11 @@ body.dashboard-grid--resizing * {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  background: #fdab3d;
+  background: #e29703;
   color: #fff;
 
   &--count {
-    background: #579bfc;
+    background: #529cd1;
   }
 }
 
@@ -2685,11 +2685,11 @@ body.dashboard-grid--resizing * {
   height: 120px;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #eef3ff 0%, #f7f0ff 100%);
+  background: linear-gradient(135deg, #f4f9fc 0%, #f7f0ff 100%);
 
   &[data-kind="numbers"],
   &[data-kind="battery"] {
-    background: linear-gradient(135deg, #e8fbf3 0%, #eef3ff 100%);
+    background: linear-gradient(135deg, #e8fbf3 0%, #f4f9fc 100%);
   }
 
   &[data-kind="calendar"],
@@ -2929,11 +2929,11 @@ body.dashboard-grid--resizing * {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  background: #579bfc;
+  background: #529cd1;
   color: #fff;
 
   &[data-kind="board"] {
-    background: #a25ddc;
+    background: #9a7ab6;
   }
 
   &[data-kind="count"] {

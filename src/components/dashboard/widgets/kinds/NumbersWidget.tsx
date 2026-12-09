@@ -29,7 +29,7 @@ const NumbersWidget: React.FC<WidgetBodyProps> = ({ widget }) => {
   const font_size = Math.max(22, Math.min(size.height * 0.5, (size.width * 1.6) / Math.max(shown.length, 3), 88));
 
   return (
-    <div ref={attach} className="numbers-widget" style={{ "--numbers-accent": settings.accent ?? "#0073ea" } as React.CSSProperties}>
+    <div ref={attach} className="numbers-widget" style={{ "--numbers-accent": settings.accent ?? "#2783c5" } as React.CSSProperties}>
       <span className="numbers-widget__value" style={{ fontSize: font_size }} title={result.value.toLocaleString()}>
         {shown}
       </span>

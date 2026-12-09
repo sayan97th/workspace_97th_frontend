@@ -21,8 +21,8 @@ const WorkspaceEmptyState: React.FC<WorkspaceEmptyStateProps> = ({
       <span className="absolute bottom-[6px] left-[14px] h-4 w-11 -rotate-[14deg] rounded-lg bg-sunset-200" />
       <span className="absolute bottom-[2px] left-[48px] h-5 w-[26px] rounded-md bg-success-500" />
       <span className="absolute bottom-[6px] left-[74px] h-[22px] w-[22px] rotate-12 rounded-md bg-gray-300" />
-      <span className="absolute left-10 top-0 h-10 w-10 rounded-full border-[5px] border-[#5b6fe8] bg-gray-50" />
-      <span className="absolute left-[74px] top-[34px] h-5 w-[5px] -rotate-[42deg] rounded-[3px] bg-[#5b6fe8]" />
+      <span className="absolute left-10 top-0 h-10 w-10 rounded-full border-[5px] border-accent-500 bg-gray-50" />
+      <span className="absolute left-[74px] top-[34px] h-5 w-[5px] -rotate-[42deg] rounded-[3px] bg-accent-500" />
     </div>
     <div className="text-xl font-semibold text-shell-text">{title}</div>
     <div className="mt-2 text-[13.5px] text-shell-text-muted">{description}</div>

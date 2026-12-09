@@ -34,7 +34,7 @@ const ROW_GAP = 150;
 const BRANCH_OFFSET = 190;
 
 const KIND_STYLES: Record<FlowCardKind, { accent: string; icon: React.ReactNode }> = {
-  trigger: { accent: "#0073ea", icon: <Zap size={14} /> },
+  trigger: { accent: "#2783c5", icon: <Zap size={14} /> },
   conditions: { accent: "#fdab3d", icon: <Filter size={14} /> },
   action: { accent: "#00854d", icon: <Play size={14} /> },
   wait: { accent: "#ff9f1a", icon: <Hourglass size={14} /> },

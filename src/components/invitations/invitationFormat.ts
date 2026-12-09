@@ -10,7 +10,7 @@ export type InvitationStatusValue = "pending" | "expired" | "accepted";
 const EXPIRING_SOON_DAYS = 2;
 
 const AVATAR_GRADIENTS: ReadonlyArray<readonly [string, string]> = [
-  ["#579bfc", "#0073ea"],
+  ["#2783c5", "#2783c5"],
   ["#9d50dd", "#6a2fa8"],
   ["#00c875", "#00854d"],
   ["#fdab3d", "#c47a12"],

@@ -162,7 +162,7 @@ function RatingInput({ value, onApply }: { value: unknown; onApply: (value: numb
           aria-label={`${stars} ${stars === 1 ? "star" : "stars"}`}
           onMouseEnter={() => setHovered(stars)}
           onClick={() => onApply(stars)}
-          className={`text-[22px] leading-none transition-colors ${stars <= shown ? "text-[#fdab3d]" : "text-boardtree-border"}`}
+          className={`text-[22px] leading-none transition-colors ${stars <= shown ? "text-[#e29703]" : "text-boardtree-border"}`}
         >
           ★
         </button>

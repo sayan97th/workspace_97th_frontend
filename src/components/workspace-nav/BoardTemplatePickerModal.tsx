@@ -176,8 +176,8 @@ const BoardTemplatePickerModal: React.FC<BoardTemplatePickerModalProps> = ({ is_
                         selectTemplate(template);
                       }
                     }}
-                    className={`group flex cursor-pointer items-center gap-3 rounded-[9px] px-2.5 py-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#2B76E5] ${
-                      is_selected ? "bg-[#2B76E5]/[0.14]" : "hover:bg-shell-hover"
+                    className={`group flex cursor-pointer items-center gap-3 rounded-[9px] px-2.5 py-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                      is_selected ? "bg-accent-500/[0.14]" : "hover:bg-shell-hover"
                     }`}
                   >
                     <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-shell-bg text-shell-text-secondary">
@@ -219,7 +219,7 @@ const BoardTemplatePickerModal: React.FC<BoardTemplatePickerModalProps> = ({ is_
                 value={label}
                 maxLength={255}
                 onChange={(event) => setLabel(event.target.value)}
-                className="h-9 w-full rounded-lg border border-shell-border bg-shell-bg px-3 text-sm text-shell-text outline-none focus:border-[#2B76E5]"
+                className="h-9 w-full rounded-lg border border-shell-border bg-shell-bg px-3 text-sm text-shell-text outline-none focus:border-accent-500"
               />
             </div>
           )}
@@ -236,7 +236,7 @@ const BoardTemplatePickerModal: React.FC<BoardTemplatePickerModalProps> = ({ is_
             <button
               type="submit"
               disabled={!selected_template || is_saving}
-              className="h-9 rounded-lg bg-[#0073ea] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0060b9] disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-9 rounded-lg bg-accent-500 px-4 text-sm font-medium text-white transition-colors hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {is_saving ? "Creating..." : "Use template"}
             </button>

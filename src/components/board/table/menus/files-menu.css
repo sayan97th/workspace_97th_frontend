@@ -5,24 +5,24 @@
  */
 
 .files-menu {
-  --files-menu-active-bg: #0073ea;
+  --files-menu-active-bg: var(--color-accent-500);
   --files-menu-active-text: #ffffff;
   --files-menu-entry-text: #323338;
   --files-menu-entry-muted: #676879;
   --files-menu-entry-hover: #f0f1f5;
-  --files-menu-error-bg: rgba(226, 68, 92, 0.12);
-  --files-menu-error-text: #d83a52;
+  --files-menu-error-bg: rgba(229, 62, 46, 0.12);
+  --files-menu-error-text: #e53e2e;
   --files-menu-thumb-bg: #f0f1f5;
   --files-menu-thumb-border: #e1e4ec;
-  --files-menu-accent: #0073ea;
-  --files-menu-accent-soft: rgba(0, 115, 234, 0.08);
-  --files-menu-accent-softer: rgba(0, 115, 234, 0.04);
+  --files-menu-accent: var(--color-accent-500);
+  --files-menu-accent-soft: rgba(39, 131, 197, 0.08);
+  --files-menu-accent-softer: rgba(39, 131, 197, 0.04);
   --files-menu-dropzone-border: #c3c6d4;
   --files-menu-input-bg: #ffffff;
   --files-menu-kbd-bg: #ffffff;
   --files-menu-kbd-border: #d0d4e4;
-  --files-menu-fresh-bg: rgba(0, 200, 117, 0.12);
-  --files-menu-fresh-ring: rgba(0, 200, 117, 0.45);
+  --files-menu-fresh-bg: rgba(96, 148, 63, 0.12);
+  --files-menu-fresh-ring: rgba(96, 148, 63, 0.45);
 
   width: 300px;
 }
@@ -36,7 +36,7 @@ html.dark .files-menu {
   --files-menu-error-text: #f0647a;
   --files-menu-thumb-bg: rgba(255, 255, 255, 0.06);
   --files-menu-thumb-border: rgba(255, 255, 255, 0.1);
-  --files-menu-accent: #69a7ef;
+  --files-menu-accent: var(--color-accent-400);
   --files-menu-accent-soft: rgba(105, 167, 239, 0.14);
   --files-menu-accent-softer: rgba(105, 167, 239, 0.06);
   --files-menu-dropzone-border: rgba(255, 255, 255, 0.22);

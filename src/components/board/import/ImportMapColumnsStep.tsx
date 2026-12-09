@@ -286,7 +286,7 @@ const ImportMapColumnsStep: React.FC<ImportMapColumnsStepProps> = ({
             options: groups.map((group) => ({
               value: String(group.id),
               label: group.name,
-              icon: <span className="h-3 w-3 flex-none rounded-full" style={{ background: group.accent_color || "#579bfc" }} />,
+              icon: <span className="h-3 w-3 flex-none rounded-full" style={{ background: group.accent_color || "#2783c5" }} />,
             })),
           },
         ]

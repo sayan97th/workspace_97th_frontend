@@ -19,7 +19,7 @@
   --tags-picker-text-secondary: #676879;
   --tags-picker-text-faint: #9699a6;
   --tags-picker-divider: #e7e9ef;
-  --tags-picker-primary: #0073ea;
+  --tags-picker-primary: var(--color-accent-500);
   --tags-picker-primary-text: #ffffff;
   --tags-picker-create: #ecedf5;
   --tags-picker-create-hover: #dcdfec;
@@ -48,7 +48,7 @@ html.dark .tags-cell-card {
   --tags-picker-text-secondary: #b7c0c1;
   --tags-picker-text-faint: #9aa4a5;
   --tags-picker-divider: rgba(255, 255, 255, 0.12);
-  --tags-picker-primary: #4d9cff;
+  --tags-picker-primary: var(--color-accent-400);
   --tags-picker-create: rgba(255, 255, 255, 0.08);
   --tags-picker-create-hover: rgba(255, 255, 255, 0.14);
   --tags-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);

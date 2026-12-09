@@ -57,13 +57,13 @@ html.dark .label-pill {
   --label-picker-text-faint: #9699a6;
   --label-picker-border: #c3c6d4;
   --label-picker-border-hover: #323338;
-  --label-picker-focus: #0073ea;
+  --label-picker-focus: var(--color-accent-500);
   --label-picker-hover: #dcdfec;
-  --label-picker-selected: #cce5ff;
-  --label-picker-check: #0073ea;
+  --label-picker-selected: var(--color-accent-100);
+  --label-picker-check: var(--color-accent-500);
   --label-picker-divider: #e7e9ef;
-  --label-picker-danger: #d83a52;
-  --label-picker-danger-hover: rgba(216, 58, 82, 0.1);
+  --label-picker-danger: #e53e2e;
+  --label-picker-danger-hover: rgba(229, 62, 46, 0.1);
   --label-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 
   display: flex;
@@ -87,10 +87,10 @@ html.dark .label-picker {
   --label-picker-text-faint: #9aa4a5;
   --label-picker-border: rgba(255, 255, 255, 0.18);
   --label-picker-border-hover: rgba(255, 255, 255, 0.45);
-  --label-picker-focus: #4d9cff;
+  --label-picker-focus: var(--color-accent-400);
   --label-picker-hover: rgba(255, 255, 255, 0.08);
-  --label-picker-selected: rgba(77, 156, 255, 0.2);
-  --label-picker-check: #4d9cff;
+  --label-picker-selected: rgba(82, 156, 209, 0.2);
+  --label-picker-check: var(--color-accent-400);
   --label-picker-divider: rgba(255, 255, 255, 0.12);
   --label-picker-danger: #ff7085;
   --label-picker-danger-hover: rgba(255, 112, 133, 0.14);

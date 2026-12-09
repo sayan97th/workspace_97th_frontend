@@ -130,7 +130,7 @@ const AssetTile: React.FC<AssetTileProps> = (props) => {
               type="button"
               onClick={() => onRemove(asset)}
               disabled={is_inert}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-[#d83a52] transition-colors hover:bg-[#fbe9ec] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#d83a52]/15"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-[#e53e2e] transition-colors hover:bg-[#fbe9ec] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#e53e2e]/15"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Remove

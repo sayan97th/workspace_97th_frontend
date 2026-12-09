@@ -43,7 +43,7 @@ const SectionRow: React.FC<{ section: SidebarSectionPreference; onToggle: () => 
         aria-checked={section.is_visible}
         aria-label={`Show ${label}`}
         onClick={onToggle}
-        className={`relative h-[18px] w-8 flex-none rounded-full transition-colors ${section.is_visible ? "bg-[#2B76E5]" : "bg-shell-border-strong"}`}
+        className={`relative h-[18px] w-8 flex-none rounded-full transition-colors ${section.is_visible ? "bg-accent-500" : "bg-shell-border-strong"}`}
       >
         <span
           className={`absolute left-0 top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-transform duration-150 ${section.is_visible ? "translate-x-[16px]" : "translate-x-[2px]"}`}

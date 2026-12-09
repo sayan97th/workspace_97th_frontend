@@ -15,7 +15,7 @@ const FALLBACK_LINE_HEIGHT = 26;
 /**
  * The writing area: the editor itself plus everything floating over it, the
  * block handle in the left gutter, the "/" and "@" menus and the selection
- * and table bubbles. An empty doc shows monday's blue "+" on its first line.
+ * and table bubbles. An empty doc shows Tonk's blue "+" on its first line.
  */
 const DocEditorSurface: React.FC<{ className?: string }> = ({ className = "" }) => {
   const { editor, editable } = useDocEditor();

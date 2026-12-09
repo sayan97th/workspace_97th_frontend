@@ -117,6 +117,25 @@ export const glyphColorOn = (hex: string): string => {
   return contrast_with_dark > contrast_with_white ? DARK_GLYPH : "#ffffff";
 };
 
+/** White label text needs at least this contrast on the fill (WCAG 3:1, medium weight UI text). */
+const PILL_WHITE_INK_MIN_CONTRAST = 3;
+/** How far a light fill is pulled toward Neutral 700 to get its own deep ink. */
+const PILL_DEEP_INK_MIX = 0.72;
+/** Neutral 700, the darkest brand neutral, light fills borrow their ink from it. */
+const PILL_DEEP_INK_BASE = "#0a1717";
+
+/**
+ * Text color of a label filled with `hex` (Label, Dropdown and Status pills). Mid and dark
+ * colors keep white text like monday.com labels, even where near black would score a hair
+ * higher. Only light fills (amber, sage, aqua, rose, sand...) switch, and they get a deep
+ * shade of their own hue instead of flat black, so the text belongs to the pill (4.3:1+).
+ */
+export const pillInkOn = (hex: string): string => {
+  const contrast_with_white = 1.05 / (relativeLuminance(hex) + 0.05);
+  if (contrast_with_white >= PILL_WHITE_INK_MIN_CONTRAST) return "#ffffff";
+  return rgbToHex(mixRgb(hexToRgb(hex), hexToRgb(PILL_DEEP_INK_BASE), PILL_DEEP_INK_MIX));
+};
+
 /** A color as hue (0 to 360), saturation and value (0 to 1), the axes of the custom color picker. */
 export type Hsv = { hue: number; saturation: number; value: number };
 

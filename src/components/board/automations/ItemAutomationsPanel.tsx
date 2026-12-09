@@ -55,11 +55,11 @@ export default function ItemAutomationsPanel({ board_id, item_id, automations, c
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 text-shell-text">
-      {error && <div role="alert" className="mb-3 text-[13px] text-[#e2445c]">{error}</div>}
+      {error && <div role="alert" className="mb-3 text-[13px] text-[#e53e2e]">{error}</div>}
       {!data && !error && <div className="text-[13px] text-shell-text-muted">Loading automations...</div>}
 
       {data?.is_board_paused && (
-        <div role="status" className="mb-4 flex items-center gap-2 rounded-[10px] border border-[#fdab3d]/50 bg-[#fdab3d]/[0.12] px-3 py-2 text-[13px]">
+        <div role="status" className="mb-4 flex items-center gap-2 rounded-[10px] border border-[#e29703]/50 bg-[#e29703]/[0.12] px-3 py-2 text-[13px]">
           <PauseCircle size={15} className="text-[#d58b12]" />
           Every automation of this board is paused.
         </div>
@@ -91,7 +91,7 @@ export default function ItemAutomationsPanel({ board_id, item_id, automations, c
           <div className="mb-2 flex items-center justify-between">
             <span className={SECTION_TITLE.replace("mb-2 ", "")}>Automations of this table</span>
             {can_edit && (
-              <button type="button" onClick={() => onOpenAutomation()} className="flex h-7 items-center gap-1 rounded-[6px] px-2 text-[12.5px] text-[#579bfc] hover:bg-shell-hover">
+              <button type="button" onClick={() => onOpenAutomation()} className="flex h-7 items-center gap-1 rounded-[6px] px-2 text-[12.5px] text-accent-400 hover:bg-shell-hover">
                 <Plus size={14} />
                 Create automation
               </button>
@@ -107,9 +107,9 @@ export default function ItemAutomationsPanel({ board_id, item_id, automations, c
                 const status = !entry.is_enabled
                   ? { icon: <CircleMinus size={14} />, text: "Turned off", className: "text-shell-text-faint" }
                   : entry.passes_conditions === null
-                    ? { icon: <CheckCircle2 size={14} />, text: "Runs on every item", className: "text-[#00c875]" }
+                    ? { icon: <CheckCircle2 size={14} />, text: "Runs on every item", className: "text-[#60943f]" }
                     : entry.passes_conditions
-                      ? { icon: <CheckCircle2 size={14} />, text: "The item meets its conditions", className: "text-[#00c875]" }
+                      ? { icon: <CheckCircle2 size={14} />, text: "The item meets its conditions", className: "text-[#60943f]" }
                       : { icon: <XCircle size={14} />, text: entry.has_else ? "The item does not meet its conditions, the otherwise actions apply" : "The item does not meet its conditions", className: "text-shell-text-muted" };
                 return (
                   <li key={entry.id} className="rounded-[10px] border border-shell-border bg-shell-panel-alt px-3 py-2.5">

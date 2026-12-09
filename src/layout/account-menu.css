@@ -16,9 +16,9 @@
   --account-menu-hover: #dcdfec;
   --account-menu-divider: #e7e9ef;
   --account-menu-button-border: #c3c6d4;
-  --account-menu-accent: #0073ea;
-  --account-menu-accent-hover: #0060b9;
-  --account-menu-accent-soft: #cce5ff;
+  --account-menu-accent: var(--color-accent-500);
+  --account-menu-accent-hover: var(--color-accent-600);
+  --account-menu-accent-soft: var(--color-accent-100);
   --account-menu-radio-border: #c3c6d4;
   --account-menu-status-icon: #676879;
   --account-menu-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
@@ -37,9 +37,9 @@ html.dark .account-menu-flyout {
   --account-menu-hover: rgba(255, 255, 255, 0.08);
   --account-menu-divider: rgba(255, 255, 255, 0.12);
   --account-menu-button-border: rgba(255, 255, 255, 0.24);
-  --account-menu-accent: #4d9cff;
-  --account-menu-accent-hover: #7ab4ff;
-  --account-menu-accent-soft: rgba(77, 156, 255, 0.24);
+  --account-menu-accent: var(--color-accent-400);
+  --account-menu-accent-hover: var(--color-accent-300);
+  --account-menu-accent-soft: rgba(82, 156, 209, 0.24);
   --account-menu-radio-border: rgba(255, 255, 255, 0.35);
   --account-menu-status-icon: #9aa4a5;
   --account-menu-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);

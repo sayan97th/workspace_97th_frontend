@@ -1,6 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { Check, Settings, X } from "lucide-react";
+import { PALETTE } from "@/lib/color-palette";
 import type { DashboardAggregate, DashboardWidget, DashboardWidgetSettings } from "@/types/dashboard";
 import { useDashboardWidgetContext } from "./DashboardWidgetContext";
 import { getCatalogEntry } from "./widgetCatalog";
@@ -22,8 +23,8 @@ import ChartSettingsSections from "./ChartSettingsSections";
 import DashboardFilterPanel from "../filter/DashboardFilterPanel";
 import { countAllBoardFilterPicks } from "../filter/dashboardFilter";
 
-const ACCENTS = ["#0073ea", "#00c875", "#fdab3d", "#e2445c", "#a25ddc", "#323338"];
-const TEXT_BACKGROUNDS = ["#ffffff", "#fff4cc", "#e6f0ff", "#dcf5e9", "#fde8ec", "#efe6fa"];
+const ACCENTS = [PALETTE.blue, PALETTE.green, PALETTE.amber, PALETTE.red, PALETTE.lavender, PALETTE.charcoal];
+const TEXT_BACKGROUNDS = ["#ffffff", "#fff4cc", "#e9f3f9", "#dcf5e9", "#fde8ec", "#efe6fa"];
 
 const Field: React.FC<{ label: string; children: React.ReactNode; hint?: string }> = ({ label, children, hint }) => (
   <label className="widget-settings__field">

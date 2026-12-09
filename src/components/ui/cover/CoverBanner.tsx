@@ -278,7 +278,7 @@ const CoverBanner: React.FC<CoverBannerProps> = ({
               type="button"
               onClick={() => void saveReposition()}
               disabled={is_busy}
-              className="h-8 rounded-[4px] bg-[#0073ea] px-3 text-[14px] text-white shadow-sm transition-colors hover:bg-[#0060b9] disabled:opacity-60"
+              className="h-8 rounded-[4px] bg-accent-500 px-3 text-[14px] text-white shadow-sm transition-colors hover:bg-accent-600 disabled:opacity-60"
             >
               {is_busy ? "Saving..." : "Save position"}
             </button>
@@ -300,7 +300,7 @@ const CoverBanner: React.FC<CoverBannerProps> = ({
             }`}
           >
             {is_busy ? (
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#c3c6d4] border-t-[#0073ea]" />
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#c3c6d4] border-t-accent-500" />
             ) : (
               <ImageIcon />
             )}

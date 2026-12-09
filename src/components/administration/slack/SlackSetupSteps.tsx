@@ -67,7 +67,7 @@ const SlackSetupSteps: React.FC<SlackSetupStepsProps> = ({ status }) => {
                 aria-hidden="true"
                 className={`flex h-6 w-6 flex-none items-center justify-center rounded-full text-[12px] font-bold ${
                   step.is_done
-                    ? "bg-[#00c875] text-white"
+                    ? "bg-[#60943f] text-white"
                     : is_current
                       ? "bg-[var(--admin-button-primary)] text-white"
                       : "border border-shell-border-strong text-shell-text-faint"

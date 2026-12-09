@@ -20,18 +20,18 @@
 
 .column-info-trigger:hover,
 .column-info-trigger[aria-expanded="true"] {
-  background: #cce5ff;
-  color: #0073ea;
+  background: var(--color-accent-100);
+  color: var(--color-accent-500);
 }
 
 html.dark .column-info-trigger:hover,
 html.dark .column-info-trigger[aria-expanded="true"] {
-  background: rgba(77, 156, 255, 0.24);
-  color: #69a7ef;
+  background: rgba(82, 156, 209, 0.24);
+  color: var(--color-accent-400);
 }
 
 .column-info-trigger:focus-visible {
-  outline: 2px solid #0073ea;
+  outline: 2px solid var(--color-accent-500);
   outline-offset: 1px;
 }
 
@@ -39,9 +39,9 @@ html.dark .column-info-trigger[aria-expanded="true"] {
   --column-info-surface: var(--color-popover-surface);
   --column-info-text: var(--color-popover-text);
   --column-info-text-secondary: var(--color-popover-text-muted);
-  --column-info-link: #1f76c2;
-  --column-info-chip: #cce5ff;
-  --column-info-chip-hover: #aed4fc;
+  --column-info-link: var(--color-accent-600);
+  --column-info-chip: var(--color-accent-100);
+  --column-info-chip-hover: var(--color-accent-200);
   --column-info-shadow: var(--shadow-popover);
 
   position: fixed;
@@ -62,9 +62,9 @@ html.dark .column-info-trigger[aria-expanded="true"] {
 }
 
 html.dark .column-info {
-  --column-info-link: #69a7ef;
-  --column-info-chip: rgba(77, 156, 255, 0.24);
-  --column-info-chip-hover: rgba(77, 156, 255, 0.36);
+  --column-info-link: var(--color-accent-400);
+  --column-info-chip: rgba(82, 156, 209, 0.24);
+  --column-info-chip-hover: rgba(82, 156, 209, 0.36);
 
   border: 1px solid var(--color-popover-border);
 }

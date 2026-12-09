@@ -3,20 +3,20 @@
 // rich-text.css plus three draft tones defined here, with dark variants.
 
 :root {
-  --draft-saved-bg: rgba(0, 200, 117, 0.12);
-  --draft-saved-text: #037f4c;
+  --draft-saved-bg: rgba(96, 148, 63, 0.12);
+  --draft-saved-text: #567460;
   --draft-saving-bg: rgba(103, 104, 121, 0.1);
   --draft-saving-text: #676879;
-  --draft-offline-bg: rgba(253, 171, 61, 0.18);
+  --draft-offline-bg: rgba(226, 151, 3, 0.18);
   --draft-offline-text: #b25e00;
 }
 
 html.dark {
-  --draft-saved-bg: rgba(0, 200, 117, 0.16);
+  --draft-saved-bg: rgba(96, 148, 63, 0.16);
   --draft-saved-text: #4fdc9e;
   --draft-saving-bg: rgba(255, 255, 255, 0.08);
   --draft-saving-text: var(--color-shell-text-secondary);
-  --draft-offline-bg: rgba(253, 171, 61, 0.18);
+  --draft-offline-bg: rgba(226, 151, 3, 0.18);
   --draft-offline-text: #ffc06b;
 }
 
@@ -158,7 +158,7 @@ html.dark {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fdab3d;
+  background: #e29703;
   color: #ffffff;
   box-shadow: 0 0 0 2px var(--color-boardtree-surface, #ffffff);
   pointer-events: none;

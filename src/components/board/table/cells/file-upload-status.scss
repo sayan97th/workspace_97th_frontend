@@ -10,26 +10,26 @@ $thumb-size: 24px;
 $thumb-radius: 4px;
 $ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
 $tones: (
-  pdf: (#fde8eb, #d83a52),
-  sheet: (#e3f6ec, #00854d),
-  doc: (#e5effc, #1f76c2),
+  pdf: (#fde8eb, #e53e2e),
+  sheet: (#e3f6ec, #567460),
+  doc: (#e9f3f9, #2270a6),
   slides: (#fdeee3, #d9590b),
-  image: (#efe9fb, #784bd1),
+  image: (#efe9fb, #9a7ab6),
   other: (#eceef3, #676879),
 );
 $tones-dark: (
   pdf: (rgba(240, 100, 122, 0.18), #f497a6),
   sheet: (rgba(51, 211, 145, 0.16), #6fdcaa),
   doc: (rgba(105, 167, 239, 0.18), #a8cbf6),
-  slides: (rgba(253, 171, 61, 0.16), #fdc27a),
+  slides: (rgba(226, 151, 3, 0.16), #fdc27a),
   image: (rgba(162, 93, 220, 0.2), #c9a6ef),
   other: (rgba(255, 255, 255, 0.1), #c5c7d0),
 );
 
 .file-upload-status {
-  --upload-accent: #0073ea;
-  --upload-accent-soft: rgba(0, 115, 234, 0.1);
-  --upload-danger: #d83a52;
+  --upload-accent: #2783c5;
+  --upload-accent-soft: rgba(39, 131, 197, 0.1);
+  --upload-danger: #e53e2e;
   --upload-danger-soft: #fde8eb;
   --upload-text: #323338;
   --upload-muted: #676879;
@@ -57,7 +57,7 @@ $tones-dark: (
 }
 
 html.dark .file-upload-status {
-  --upload-accent: #69a7ef;
+  --upload-accent: #529cd1;
   --upload-accent-soft: rgba(105, 167, 239, 0.16);
   --upload-danger: #f0647a;
   --upload-danger-soft: rgba(240, 100, 122, 0.16);

@@ -25,7 +25,7 @@ export const favoriteHref = (favorite: FavoriteItemDto): string =>
 const matchesQuery = (label: string, query: string): boolean => label.toLowerCase().includes(query);
 
 const UNSTAR_BUTTON_CLASS =
-  "flex h-7 w-7 flex-none items-center justify-center rounded-md text-[#ffcb00] opacity-0 transition-opacity hover:bg-sidebar-hover focus-visible:opacity-100 group-hover:opacity-100";
+  "flex h-7 w-7 flex-none items-center justify-center rounded-md text-[#e29703] opacity-0 transition-opacity hover:bg-sidebar-hover focus-visible:opacity-100 group-hover:opacity-100";
 
 type FavoriteRowProps = {
   favorite: FavoriteItemDto;

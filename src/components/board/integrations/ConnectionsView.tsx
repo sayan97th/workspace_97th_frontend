@@ -44,7 +44,7 @@ function IntegrationCard({ icon, title, status_pill, description, children }: { 
 }
 
 const STEP_BADGE: Record<StepState, string> = {
-  done: "bg-[#00c875] text-white",
+  done: "bg-[#60943f] text-white",
   current: "bg-boardtree-accent text-white",
   locked: "border border-boardtree-border bg-boardtree-surface text-boardtree-text-faint",
 };
@@ -61,7 +61,7 @@ function SetupStep({ number, state, title, description, action, children, is_las
 }) {
   return (
     <li className="relative flex gap-3" aria-current={state === "current" ? "step" : undefined}>
-      {!is_last && <span aria-hidden="true" className={`absolute bottom-[-12px] left-[11px] top-7 w-px ${state === "done" ? "bg-[#00c875]/50" : "bg-boardtree-border-soft"}`} />}
+      {!is_last && <span aria-hidden="true" className={`absolute bottom-[-12px] left-[11px] top-7 w-px ${state === "done" ? "bg-[#60943f]/50" : "bg-boardtree-border-soft"}`} />}
       <span className={`relative flex h-6 w-6 flex-none items-center justify-center rounded-full text-[11.5px] font-semibold ${STEP_BADGE[state]}`}>
         {state === "done" ? <CheckIcon size={12} /> : number}
         <span className="sr-only">{state === "done" ? ", done" : state === "locked" ? ", not available yet" : ", to do"}</span>

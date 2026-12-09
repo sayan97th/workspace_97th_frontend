@@ -242,7 +242,7 @@ const DateCell: React.FC<{ item: MyWorkItemDto; today_key: string; onChange: (da
     );
   } else {
     content = (
-      <span className={`flex items-center gap-1.5 ${is_overdue ? "text-[#d83a52]" : ""} ${item.is_done ? "line-through opacity-60" : ""}`}>
+      <span className={`flex items-center gap-1.5 ${is_overdue ? "text-[#e53e2e]" : ""} ${item.is_done ? "line-through opacity-60" : ""}`}>
         {is_overdue && <WarningTriangleIcon size={14} />}
         {fmtDateShort(value)}
       </span>

@@ -108,7 +108,7 @@ const DateCalendarPanel = ({ value, has_time = false, onChange }: DateCalendarPa
         <button
           type="button"
           onClick={() => commitDate(new Date())}
-          className="rounded-[6px] border border-[#dfe3ef] px-2.5 py-1 text-[12px] font-medium text-[#4a5068] hover:border-[#4f6bed] hover:text-[#4f6bed]"
+          className="rounded-[6px] border border-[#dfe3ef] px-2.5 py-1 text-[12px] font-medium text-[#4a5068] hover:border-accent-500 hover:text-accent-500"
         >
           Today
         </button>
@@ -117,7 +117,7 @@ const DateCalendarPanel = ({ value, has_time = false, onChange }: DateCalendarPa
           onClick={toggleTime}
           aria-pressed={show_time}
           title="Set time"
-          className={`flex h-6 w-6 items-center justify-center rounded-[6px] ${show_time ? "bg-[#4f6bed] text-white" : "text-[#8b90a6] hover:bg-[#eef1f9] hover:text-[#1e2237]"}`}
+          className={`flex h-6 w-6 items-center justify-center rounded-[6px] ${show_time ? "bg-accent-500 text-white" : "text-[#8b90a6] hover:bg-[#eef1f9] hover:text-[#1e2237]"}`}
         >
           <ClockIcon size={15} />
         </button>
@@ -129,7 +129,7 @@ const DateCalendarPanel = ({ value, has_time = false, onChange }: DateCalendarPa
           value={input_value}
           onChange={(event) => handleInputChange(event.target.value)}
           placeholder="MM/DD/YYYY"
-          className="h-9 min-w-0 flex-1 rounded-[6px] border border-[#dfe3ef] px-2.5 text-[13px] text-[#1e2237] focus:border-[#4f6bed] focus:outline-none"
+          className="h-9 min-w-0 flex-1 rounded-[6px] border border-[#dfe3ef] px-2.5 text-[13px] text-[#1e2237] focus:border-accent-500 focus:outline-none"
         />
         {show_time && (
           <input
@@ -137,7 +137,7 @@ const DateCalendarPanel = ({ value, has_time = false, onChange }: DateCalendarPa
             value={time_text}
             onChange={(event) => handleTimeChange(event.target.value)}
             placeholder="9:00AM"
-            className="h-9 w-[84px] shrink-0 rounded-[6px] border border-[#dfe3ef] px-2.5 text-[13px] text-[#1e2237] focus:border-[#4f6bed] focus:outline-none"
+            className="h-9 w-[84px] shrink-0 rounded-[6px] border border-[#dfe3ef] px-2.5 text-[13px] text-[#1e2237] focus:border-accent-500 focus:outline-none"
           />
         )}
       </div>
@@ -200,7 +200,7 @@ const DateCalendarPanel = ({ value, has_time = false, onChange }: DateCalendarPa
               key={day.toISOString()}
               onClick={() => commitDate(day)}
               className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-[12.5px] ${is_selected
-                ? "bg-[#4f6bed] font-semibold text-white"
+                ? "bg-accent-500 font-semibold text-white"
                 : is_current_month
                   ? "text-[#1e2237] hover:bg-[#eef1f9]"
                   : "text-[#c6cbd8] hover:bg-[#f4f6fb]"

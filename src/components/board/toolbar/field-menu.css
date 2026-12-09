@@ -24,12 +24,12 @@
   --field-menu-border: #c3c6d4;
   --field-menu-border-hover: #323338;
   --field-menu-border-soft: #e7e9ef;
-  --field-menu-focus: #0073ea;
+  --field-menu-focus: var(--color-accent-500);
   --field-menu-hover: #dcdfec;
-  --field-menu-selected: #cce5ff;
-  --field-menu-chip: #cce5ff;
-  --field-menu-chip-hover: #aed4fc;
-  --field-menu-check: #0073ea;
+  --field-menu-selected: var(--color-accent-100);
+  --field-menu-chip: var(--color-accent-100);
+  --field-menu-chip-hover: var(--color-accent-200);
+  --field-menu-check: var(--color-accent-500);
   --field-menu-scroll-thumb: #c3c6d4;
   --field-menu-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 
@@ -46,12 +46,12 @@ html.dark .field-input-range {
   --field-menu-border: rgba(255, 255, 255, 0.18);
   --field-menu-border-hover: rgba(255, 255, 255, 0.45);
   --field-menu-border-soft: rgba(255, 255, 255, 0.1);
-  --field-menu-focus: #4d9cff;
+  --field-menu-focus: var(--color-accent-400);
   --field-menu-hover: rgba(255, 255, 255, 0.08);
-  --field-menu-selected: rgba(77, 156, 255, 0.2);
-  --field-menu-chip: rgba(77, 156, 255, 0.24);
-  --field-menu-chip-hover: rgba(77, 156, 255, 0.36);
-  --field-menu-check: #4d9cff;
+  --field-menu-selected: rgba(82, 156, 209, 0.2);
+  --field-menu-chip: rgba(82, 156, 209, 0.24);
+  --field-menu-chip-hover: rgba(82, 156, 209, 0.36);
+  --field-menu-check: var(--color-accent-400);
   --field-menu-scroll-thumb: rgba(255, 255, 255, 0.2);
   --field-menu-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 }

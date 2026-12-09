@@ -76,7 +76,7 @@ const NotificationQuickReply: React.FC<NotificationQuickReplyProps> = ({ actor_n
         className="w-full resize-none rounded-lg border border-shell-border bg-shell-panel px-2.5 py-2 text-[13px] text-shell-text placeholder:text-shell-text-muted focus:border-brand-500 focus:outline-none disabled:opacity-60"
       />
       {error_message && (
-        <p role="alert" className="mt-1.5 text-[12px] font-semibold text-[#e2445c]">
+        <p role="alert" className="mt-1.5 text-[12px] font-semibold text-[#e53e2e]">
           {error_message}
         </p>
       )}

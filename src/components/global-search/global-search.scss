@@ -25,8 +25,8 @@ $ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
   --gs-chip-bg: #ecedf5;
   --gs-accent: var(--color-brand-500);
   --gs-accent-soft: color-mix(in srgb, var(--color-brand-500) 12%, transparent);
-  --gs-icon-board: #e8f2fd;
-  --gs-icon-board-text: #0073ea;
+  --gs-icon-board: #e9f3f9;
+  --gs-icon-board-text: #2783c5;
   --gs-icon-item: #f1ecfd;
   --gs-icon-item-text: #7e5ae8;
   --gs-skeleton: #eceef4;
@@ -53,8 +53,8 @@ html.dark .global-search {
   --gs-row-active: rgba(255, 255, 255, 0.07);
   --gs-chip-bg: rgba(255, 255, 255, 0.08);
   --gs-accent-soft: color-mix(in srgb, var(--color-brand-500) 22%, transparent);
-  --gs-icon-board: rgba(87, 155, 252, 0.16);
-  --gs-icon-board-text: #7eb3ff;
+  --gs-icon-board: rgba(82, 156, 209, 0.16);
+  --gs-icon-board-text: #7db5dc;
   --gs-icon-item: rgba(157, 128, 255, 0.16);
   --gs-icon-item-text: #b9a5ff;
   --gs-skeleton: rgba(255, 255, 255, 0.08);
@@ -402,8 +402,8 @@ html.dark .global-search {
   color: var(--gs-text-secondary);
 
   &[data-tone="error"] {
-    background: color-mix(in srgb, #e2445c 12%, transparent);
-    color: #e2445c;
+    background: color-mix(in srgb, #e53e2e 12%, transparent);
+    color: #e53e2e;
   }
 }
 

@@ -20,8 +20,8 @@
   --inline-search-border: #d0d4e4;
   --inline-search-divider: #e7e9ef;
   --inline-search-hover: #dcdfec;
-  --inline-search-selected: #cce5ff;
-  --inline-search-primary: #0073ea;
+  --inline-search-selected: var(--color-accent-100);
+  --inline-search-primary: var(--color-accent-500);
   --inline-search-pin: #676879;
   --inline-search-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
   --inline-search-list-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);

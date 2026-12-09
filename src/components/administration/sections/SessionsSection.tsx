@@ -112,7 +112,7 @@ const SessionsSection: React.FC<SessionsSectionProps> = ({ sessions }) => {
                   <button
                     type="button"
                     onClick={() => void sessions.logoutSession(row.id)}
-                    className="rounded-lg border border-shell-border-strong bg-shell-panel-alt px-2.5 py-1.5 text-center text-[11.5px] font-semibold text-shell-text-secondary transition-colors hover:border-[#e2445c]/30 hover:bg-[#e2445c]/[0.14] hover:text-[var(--admin-danger-text)]"
+                    className="rounded-lg border border-shell-border-strong bg-shell-panel-alt px-2.5 py-1.5 text-center text-[11.5px] font-semibold text-shell-text-secondary transition-colors hover:border-[#e53e2e]/30 hover:bg-[#e53e2e]/[0.14] hover:text-[var(--admin-danger-text)]"
                   >
                     Log out
                   </button>

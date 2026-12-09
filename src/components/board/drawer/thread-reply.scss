@@ -16,16 +16,16 @@
 $tokens: (
   "bubble": (var(--color-surface-sunken), color-mix(in srgb, var(--color-shell-text) 6%, var(--color-shell-panel))),
   "bubble-hover": (#eef0f4, color-mix(in srgb, var(--color-shell-text) 9%, var(--color-shell-panel))),
-  "bubble-unread": (#eef5ff, color-mix(in srgb, #69a7ff 13%, var(--color-shell-panel))),
-  "unread-ring": (rgba(0, 115, 234, 0.22), rgba(105, 167, 255, 0.32)),
-  "accent": (#0073ea, #69a7ff),
+  "bubble-unread": (#f4f9fc, color-mix(in srgb, #7db5dc 13%, var(--color-shell-panel))),
+  "unread-ring": (rgba(39, 131, 197, 0.22), rgba(105, 167, 255, 0.32)),
+  "accent": (#2783c5, #7db5dc),
   "text": (#323338, var(--color-shell-text)),
   "text-secondary": (#676879, var(--color-shell-text-secondary)),
   "text-faint": (#9699a6, var(--color-shell-text-faint)),
   "hover": (rgba(103, 104, 121, 0.1), var(--color-shell-hover)),
-  "liked": (#0073ea, #69a7ff),
-  "highlight": (#579bfc, #579bfc),
-  "focus": (#0073ea, #69a7ff),
+  "liked": (#2783c5, #7db5dc),
+  "highlight": (#529cd1, #529cd1),
+  "focus": (#2783c5, #7db5dc),
 );
 
 @mixin token-set($index) {

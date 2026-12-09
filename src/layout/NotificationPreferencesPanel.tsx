@@ -78,7 +78,7 @@ const NotificationPreferencesPanel: React.FC<NotificationPreferencesPanelProps> 
                 <button
                   type="button"
                   onClick={() => unmute(board.board_id)}
-                  className="flex-none text-[11.5px] font-semibold text-[#7fb2ff] hover:text-[#9cc4ff]"
+                  className="flex-none text-[11.5px] font-semibold text-accent-300 hover:text-accent-300"
                 >
                   Unmute
                 </button>
@@ -104,7 +104,7 @@ const NotificationPreferencesPanel: React.FC<NotificationPreferencesPanelProps> 
                 <button
                   type="button"
                   onClick={() => unmuteItem(item)}
-                  className="flex-none text-[11.5px] font-semibold text-[#7fb2ff] hover:text-[#9cc4ff]"
+                  className="flex-none text-[11.5px] font-semibold text-accent-300 hover:text-accent-300"
                 >
                   Unmute
                 </button>

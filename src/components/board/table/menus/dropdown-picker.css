@@ -23,12 +23,12 @@
   --dropdown-picker-text-faint: #9699a6;
   --dropdown-picker-border: #c3c6d4;
   --dropdown-picker-border-hover: #323338;
-  --dropdown-picker-focus: #0073ea;
+  --dropdown-picker-focus: var(--color-accent-500);
   --dropdown-picker-hover: #dcdfec;
-  --dropdown-picker-active: #cce5ff;
+  --dropdown-picker-active: var(--color-accent-100);
   --dropdown-picker-divider: #e7e9ef;
-  --dropdown-picker-primary: #0073ea;
-  --dropdown-picker-primary-hover: #0060b9;
+  --dropdown-picker-primary: var(--color-accent-500);
+  --dropdown-picker-primary-hover: var(--color-accent-600);
   --dropdown-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 
   display: flex;
@@ -52,12 +52,12 @@ html.dark .dropdown-picker {
   --dropdown-picker-text-faint: #9aa4a5;
   --dropdown-picker-border: rgba(255, 255, 255, 0.18);
   --dropdown-picker-border-hover: rgba(255, 255, 255, 0.45);
-  --dropdown-picker-focus: #4d9cff;
+  --dropdown-picker-focus: var(--color-accent-400);
   --dropdown-picker-hover: rgba(255, 255, 255, 0.08);
-  --dropdown-picker-active: rgba(77, 156, 255, 0.2);
+  --dropdown-picker-active: rgba(82, 156, 209, 0.2);
   --dropdown-picker-divider: rgba(255, 255, 255, 0.12);
-  --dropdown-picker-primary: #2f7de1;
-  --dropdown-picker-primary-hover: #4d9cff;
+  --dropdown-picker-primary: var(--color-accent-500);
+  --dropdown-picker-primary-hover: var(--color-accent-400);
   --dropdown-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 
   border: 1px solid rgba(255, 255, 255, 0.08);

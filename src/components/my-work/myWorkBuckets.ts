@@ -1,3 +1,4 @@
+import { PALETTE } from "@/lib/color-palette";
 import type { MyWorkItemDto } from "@/types/personal";
 
 export type MyWorkBucketKey = "past_dates" | "today" | "this_week" | "next_week" | "later" | "no_date";
@@ -32,13 +33,13 @@ export const MY_WORK_BUCKET_LABELS: Record<MyWorkBucketKey, string> = {
   no_date: "Without a date",
 };
 
-/** Title and bar color of each date section, as monday.com shows them. */
+/** Title and bar color of each date section, monday.com's layout in Tonk's palette. */
 export const MY_WORK_BUCKET_COLORS: Record<MyWorkBucketKey, string> = {
-  past_dates: "#9d4b3c",
-  today: "#037f4c",
-  this_week: "#0086c0",
-  next_week: "#5ac4f0",
-  later: "#c9a227",
+  past_dates: PALETTE.rust,
+  today: PALETTE.green,
+  this_week: PALETTE.blue,
+  next_week: PALETTE.teal,
+  later: PALETTE.amber,
   // A theme token, the neutral section has to stay readable in dark mode.
   no_date: "var(--mw-neutral-section)",
 };
@@ -167,7 +168,7 @@ const groupByBoard = (items: MyWorkItemDto[], sort: MyWorkSort): MyWorkSection[]
     .map(([board_id, board_items]) => ({
       key: `board_${board_id}`,
       label: board_items[0].board.label,
-      color: board_items[0].board.workspace?.color ?? "#0073ea",
+      color: board_items[0].board.workspace?.color ?? "#2783c5",
       items: sortMyWorkItems(board_items, sort),
       new_item_date: null,
       new_item_board_id: board_id,

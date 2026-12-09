@@ -202,9 +202,9 @@ const CalendarNewItemDialog: React.FC<CalendarNewItemDialogProps> = ({
                 <React.Fragment key={field.id}>
                   <div className="calendar-new-item__label">
                     {field.icon_kind ? (
-                      <ColumnTypeIcon kind={field.icon_kind} accent={KIND_ACCENTS.get(field.icon_kind) ?? "#579bfc"} size={20} />
+                      <ColumnTypeIcon kind={field.icon_kind} accent={KIND_ACCENTS.get(field.icon_kind) ?? "#2783c5"} size={20} />
                     ) : (
-                      <span className="calendar-new-item__group-chip" style={{ background: "#579bfc" }} aria-hidden />
+                      <span className="calendar-new-item__group-chip" style={{ background: "#2783c5" }} aria-hidden />
                     )}
                     <span className="calendar-new-item__label-text" title={field.label}>
                       {field.label}

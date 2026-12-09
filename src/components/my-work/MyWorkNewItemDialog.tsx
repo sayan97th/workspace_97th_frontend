@@ -438,7 +438,7 @@ const FieldRow: React.FC<{ icon: React.ReactNode; label: string; children: React
 );
 
 const FieldNote: React.FC<{ is_error?: boolean; children: React.ReactNode }> = ({ is_error = false, children }) => (
-  <p className={`text-board-caption ${is_error ? "text-[#d83a52]" : "text-[var(--mw-text-secondary)]"}`}>{children}</p>
+  <p className={`text-board-caption ${is_error ? "text-[#e53e2e]" : "text-[var(--mw-text-secondary)]"}`}>{children}</p>
 );
 
 const GLYPH_COLORS: Record<"group" | "people" | "status" | "date", string> = {

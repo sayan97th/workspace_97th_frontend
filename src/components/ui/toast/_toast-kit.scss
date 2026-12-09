@@ -15,11 +15,11 @@ $toast-ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.2);
 
 // Variant palette: [accent, gradient end]. The accent is also the halo and the countdown color.
 $toast-variants: (
-  "notification": (#6c6cff, #a25ddc),
-  "info": (#4f6bed, #3ba8ff),
+  "notification": (#6c6cff, #9a7ab6),
+  "info": (#2783c5, #3ba8ff),
   "success": (#00b46a, #00c8a0),
   "warning": (#f59a23, #ff7a45),
-  "error": (#e2445c, #ff6b81),
+  "error": (#e53e2e, #ff6b81),
 );
 
 @mixin toast-tokens {

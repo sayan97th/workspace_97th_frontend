@@ -169,7 +169,7 @@ export const PersonCardPopover: React.FC<PersonCardPopoverProps> = ({ target, on
             <span className="text-shell-text-faint">{DEACTIVATED_TOOLTIP}. They can no longer sign in.</span>
           ) : (
             <>
-              <a href={`mailto:${card.email}`} className="truncate text-[#7fb2ff] hover:text-[#9cc4ff]">
+              <a href={`mailto:${card.email}`} className="truncate text-accent-300 hover:text-accent-300">
                 {card.email}
               </a>
               {local_time && <span className="text-shell-text-muted">{local_time} local time</span>}

@@ -257,7 +257,7 @@ export default function CellRenderer({ node_id, column, values, node_name, state
         >
           {has_deadline && <LiveDeadlineIndicator value={iso} is_done={is_deadline_done} owner_names={deadlineOwnerNames(column.deadline, values, state.people)} />}
           {!has_deadline && is_menu_open && isPastDate(iso) && (
-            <svg viewBox="0 0 16 16" width="15" height="15" className="shrink-0 text-[#d83a52]" aria-label="Past date">
+            <svg viewBox="0 0 16 16" width="15" height="15" className="shrink-0 text-[#e53e2e]" aria-label="Past date">
               <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
               <path d="M8 4.75 V8.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               <circle cx="8" cy="11.1" r="0.85" fill="currentColor" />
@@ -591,7 +591,7 @@ export default function CellRenderer({ node_id, column, values, node_name, state
 
   if (column.kind === "button") {
     const label = column.button?.label?.trim() || "Click me";
-    const color = column.button?.color ?? "#579bfc";
+    const color = column.button?.color ?? "#2783c5";
     // monday's flow: until an automation watches the button, a click explains it and offers "Set up".
     // `is_set_up` is unknown while the board's automations load, or on a board without them, so the
     // press then asks the server and opens the same popover when nothing listened.

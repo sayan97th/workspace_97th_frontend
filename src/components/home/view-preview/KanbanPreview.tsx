@@ -4,7 +4,7 @@ import { cssVars, percent } from "./previewHelpers";
 
 /** Drawn for a Kanban that has no lanes yet. */
 const SAMPLE_LANES = [
-  { label: "To do", color: "#579bfc", item_count: 0, cards: [] },
+  { label: "To do", color: "#2783c5", item_count: 0, cards: [] },
   { label: "Working on it", color: "#fdab3d", item_count: 0, cards: [] },
   { label: "Done", color: "#00c875", item_count: 0, cards: [] },
 ];

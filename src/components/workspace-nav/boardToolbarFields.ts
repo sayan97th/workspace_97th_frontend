@@ -521,7 +521,7 @@ export function buildBoardGroupByOptions(sources: BoardToolbarFieldSources): Boa
             return text ? `text:${text}` : BOARD_EMPTY_GROUP_KEY;
           },
           getGroupLabel: (key) => (key === BOARD_EMPTY_GROUP_KEY ? "No value" : key.slice(5)),
-          getGroupColor: () => "#579bfc",
+          getGroupColor: () => "#2783c5",
           getGroupSortValue: (key) => key.slice(5).toLowerCase(),
           order_kind: "text",
         });
@@ -540,7 +540,7 @@ export function buildBoardGroupByOptions(sources: BoardToolbarFieldSources): Boa
               return range ? toDateBucketKey(range.start, bucket) : BOARD_EMPTY_GROUP_KEY;
             },
             getGroupLabel: (key) => (key === BOARD_EMPTY_GROUP_KEY ? "No date" : formatDateBucketLabel(key, bucket)),
-            getGroupColor: () => "#579bfc",
+            getGroupColor: () => "#2783c5",
           });
         }
         break;

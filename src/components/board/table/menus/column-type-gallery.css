@@ -15,7 +15,7 @@
   --column-gallery-divider: #d0d4e4;
   --column-gallery-field-border: #c3c6d4;
   --column-gallery-field-hover: #323338;
-  --column-gallery-focus: #0073ea;
+  --column-gallery-focus: var(--color-accent-500);
   --column-gallery-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
   --column-gallery-scrollbar: rgba(50, 51, 56, 0.2);
 
@@ -45,7 +45,7 @@ html.dark .column-type-gallery {
   --column-gallery-divider: rgba(255, 255, 255, 0.12);
   --column-gallery-field-border: rgba(255, 255, 255, 0.18);
   --column-gallery-field-hover: rgba(255, 255, 255, 0.45);
-  --column-gallery-focus: #4d9cff;
+  --column-gallery-focus: var(--color-accent-400);
   --column-gallery-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
   --column-gallery-scrollbar: rgba(255, 255, 255, 0.18);
 

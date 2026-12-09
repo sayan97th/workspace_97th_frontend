@@ -22,14 +22,14 @@
   --date-picker-text-faint: #b2b4c0;
   --date-picker-border: #c3c6d4;
   --date-picker-border-hover: #323338;
-  --date-picker-focus: #0073ea;
+  --date-picker-focus: var(--color-accent-500);
   --date-picker-hover: #dcdfec;
-  --date-picker-active: #cce5ff;
-  --date-picker-active-text: #0073ea;
-  --date-picker-primary: #0073ea;
-  --date-picker-primary-hover: #0060b9;
+  --date-picker-active: var(--color-accent-100);
+  --date-picker-active-text: var(--color-accent-500);
+  --date-picker-primary: var(--color-accent-500);
+  --date-picker-primary-hover: var(--color-accent-600);
   --date-picker-on-primary: #ffffff;
-  --date-picker-range: #cce5ff;
+  --date-picker-range: var(--color-accent-100);
   --date-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 
   display: flex;
@@ -53,13 +53,13 @@ html.dark .date-picker {
   --date-picker-text-faint: #6f7a7b;
   --date-picker-border: rgba(255, 255, 255, 0.18);
   --date-picker-border-hover: rgba(255, 255, 255, 0.45);
-  --date-picker-focus: #4d9cff;
+  --date-picker-focus: var(--color-accent-400);
   --date-picker-hover: rgba(255, 255, 255, 0.08);
-  --date-picker-active: rgba(77, 156, 255, 0.24);
+  --date-picker-active: rgba(82, 156, 209, 0.24);
   --date-picker-active-text: #8fc1ff;
-  --date-picker-primary: #2f7de1;
-  --date-picker-primary-hover: #4d9cff;
-  --date-picker-range: rgba(77, 156, 255, 0.24);
+  --date-picker-primary: var(--color-accent-500);
+  --date-picker-primary-hover: var(--color-accent-400);
+  --date-picker-range: rgba(82, 156, 209, 0.24);
   --date-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 
   border: 1px solid rgba(255, 255, 255, 0.08);

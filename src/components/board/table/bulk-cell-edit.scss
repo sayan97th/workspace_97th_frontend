@@ -2,7 +2,7 @@
 // changed on a checked row is copied to every checked row, each updated cell
 // glows once in the board accent so the user sees where the change landed.
 
-$bulk-flash-accent: var(--color-boardtree-accent, #4f6bed);
+$bulk-flash-accent: var(--color-boardtree-accent, #2783c5);
 $bulk-flash-duration: 900ms;
 
 @keyframes bulk-cell-flash-glow {

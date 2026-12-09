@@ -7,8 +7,8 @@
  */
 
 .cell-link-host {
-  --cell-link-color: #1f76c2;
-  --cell-link-color-hover: #0060b9;
+  --cell-link-color: var(--color-accent-600);
+  --cell-link-color-hover: var(--color-accent-600);
   --cell-link-remove-bg: #e7e9ef;
   --cell-link-remove-bg-hover: #d0d4e4;
   --cell-link-remove-icon: #323338;
@@ -18,8 +18,8 @@
 }
 
 html.dark .cell-link-host {
-  --cell-link-color: #69a7ef;
-  --cell-link-color-hover: #8fbdf4;
+  --cell-link-color: var(--color-accent-400);
+  --cell-link-color-hover: var(--color-accent-300);
   --cell-link-remove-bg: rgba(255, 255, 255, 0.12);
   --cell-link-remove-bg-hover: rgba(255, 255, 255, 0.2);
   --cell-link-remove-icon: #e9eded;

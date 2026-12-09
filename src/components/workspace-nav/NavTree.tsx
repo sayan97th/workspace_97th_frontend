@@ -680,7 +680,7 @@ const NavTree: React.FC<NavTreeProps> = ({ nav, workspace_slug, search_query = "
           aria-label="Selected items actions"
           className="sticky bottom-2 z-[6] mx-1 mt-2 flex motion-safe:animate-[selection-bar-in_160ms_ease-out] items-center gap-1 rounded-xl border border-shell-border-strong bg-shell-panel px-2 py-1.5 text-shell-text shadow-2xl"
         >
-          <span className="flex h-6 min-w-6 items-center justify-center rounded-md bg-[#2B76E5] px-1.5 text-[12px] font-semibold text-white">
+          <span className="flex h-6 min-w-6 items-center justify-center rounded-md bg-accent-500 px-1.5 text-[12px] font-semibold text-white">
             {selected_nodes.length}
           </span>
           <span className="mr-auto truncate pl-1 text-[12.5px] text-shell-text-secondary">selected</span>

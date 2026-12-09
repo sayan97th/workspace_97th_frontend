@@ -6,7 +6,7 @@
  * Every color is a `--teams-*` token. They live on `:root` so the dialogs and menus the page
  * portals to `document.body` read the same values, and dark mode only swaps the tokens under
  * `html.dark`. Buttons, checkboxes and the primary actions use the organization's primary color
- * (client rule), links, selected rows and the active tab stay monday blue.
+ * (client rule), links, selected rows and the active tab stay Tonk blue.
  */
 
 :root {
@@ -19,14 +19,14 @@
   --teams-table-border: #d0d4e4;
   --teams-hover: #dcdfec;
   --teams-row-hover: #f5f6f8;
-  --teams-selected: #cce5ff;
-  --teams-accent: #0073ea;
-  --teams-accent-hover: #0060b9;
-  --teams-chip-bg: #cce5ff;
+  --teams-selected: var(--color-accent-100);
+  --teams-accent: var(--color-accent-500);
+  --teams-accent-hover: var(--color-accent-600);
+  --teams-chip-bg: var(--color-accent-100);
   --teams-crown-idle: #676879;
   --teams-avatar-bg: #e6e9ef;
   --teams-avatar-ring: #ffffff;
-  --teams-danger: #d83a52;
+  --teams-danger: #e53e2e;
   --teams-danger-bg: #fbe9ec;
   --teams-tooltip-bg: #323338;
   --teams-overlay: rgba(41, 47, 76, 0.7);
@@ -49,15 +49,15 @@ html.dark {
   --teams-table-border: rgba(255, 255, 255, 0.14);
   --teams-hover: rgba(255, 255, 255, 0.08);
   --teams-row-hover: rgba(255, 255, 255, 0.04);
-  --teams-selected: rgba(77, 156, 255, 0.24);
-  --teams-accent: #4d9cff;
-  --teams-accent-hover: #7ab4ff;
-  --teams-chip-bg: rgba(77, 156, 255, 0.24);
+  --teams-selected: rgba(82, 156, 209, 0.24);
+  --teams-accent: var(--color-accent-400);
+  --teams-accent-hover: var(--color-accent-300);
+  --teams-chip-bg: rgba(82, 156, 209, 0.24);
   --teams-crown-idle: #6f7b7c;
   --teams-avatar-bg: rgba(255, 255, 255, 0.1);
   --teams-avatar-ring: #0f1c1c;
   --teams-danger: #ff8a94;
-  --teams-danger-bg: rgba(226, 68, 92, 0.14);
+  --teams-danger-bg: rgba(229, 62, 46, 0.14);
   --teams-tooltip-bg: #2a3838;
   --teams-overlay: rgba(0, 0, 0, 0.7);
   --teams-modal-shadow: 0 15px 50px rgba(0, 0, 0, 0.6);

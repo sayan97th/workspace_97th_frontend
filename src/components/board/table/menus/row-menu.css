@@ -7,29 +7,29 @@
  */
 
 .action-menu.row-menu {
-  --row-menu-priority: #fdab3d;
-  --row-menu-success: #00854d;
-  --row-menu-accent: #0073ea;
-  --row-menu-accent-hover: #0060b9;
+  --row-menu-priority: #e29703;
+  --row-menu-success: #567460;
+  --row-menu-accent: var(--color-accent-500);
+  --row-menu-accent-hover: var(--color-accent-600);
   --row-menu-accent-text: #ffffff;
   --row-menu-field-border: #c3c6d4;
   --row-menu-field-bg: #ffffff;
   --row-menu-segment-bg: var(--color-surface-sunken);
-  --row-menu-segment-active: #cce5ff;
-  --row-menu-segment-active-text: #0060b9;
-  --row-menu-danger-hover: rgba(216, 58, 82, 0.1);
+  --row-menu-segment-active: var(--color-accent-100);
+  --row-menu-segment-active-text: var(--color-accent-600);
+  --row-menu-danger-hover: rgba(229, 62, 46, 0.1);
 }
 
 html.dark .action-menu.row-menu {
-  --row-menu-priority: #ffcb00;
-  --row-menu-success: #33d391;
-  --row-menu-accent: #4d9cff;
+  --row-menu-priority: #e29703;
+  --row-menu-success: #a3c98c;
+  --row-menu-accent: var(--color-accent-400);
   --row-menu-accent-hover: #6aaeff;
   --row-menu-accent-text: #0f1c1c;
   --row-menu-field-border: rgba(255, 255, 255, 0.18);
   --row-menu-field-bg: rgba(255, 255, 255, 0.04);
   --row-menu-segment-bg: rgba(255, 255, 255, 0.06);
-  --row-menu-segment-active: rgba(77, 156, 255, 0.24);
+  --row-menu-segment-active: rgba(82, 156, 209, 0.24);
   --row-menu-segment-active-text: #9ccaff;
   --row-menu-danger-hover: rgba(240, 100, 122, 0.14);
 }

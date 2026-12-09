@@ -7,11 +7,11 @@ import type { User } from "@/types/auth";
 import type { HomeBannerDto } from "@/types/home-banner";
 import { greetingFor } from "./homeSummary";
 
-/** The monday group colors the illustration's board rows use. */
+/** The Tonk group colors the illustration's board rows use. */
 const ART_GROUPS = [
-  { color: "#579bfc", widths: [118, 84] },
-  { color: "#a25ddc", widths: [96, 128] },
-  { color: "#00c875", widths: [132, 70] },
+  { color: "#2783c5", widths: [118, 84] },
+  { color: "#9a7ab6", widths: [96, 128] },
+  { color: "#60943f", widths: [132, 70] },
 ];
 
 /**
@@ -21,7 +21,7 @@ const ART_GROUPS = [
 const HeroArt: React.FC = () => (
   <svg className="home-hero-art" viewBox="0 0 340 190" fill="none" aria-hidden="true">
     <circle cx="300" cy="28" r="40" fill="var(--home-brand)" opacity="0.12" />
-    <circle cx="36" cy="168" r="26" fill="#579bfc" opacity="0.12" />
+    <circle cx="36" cy="168" r="26" fill="#2783c5" opacity="0.12" />
     <g className="home-float">
       <rect x="40" y="18" width="250" height="150" rx="14" fill="var(--home-art-card)" stroke="var(--home-art-line)" />
       <rect x="58" y="34" width="70" height="8" rx="4" fill="var(--home-text)" opacity="0.75" />
@@ -42,7 +42,7 @@ const HeroArt: React.FC = () => (
       })}
     </g>
     <g className="home-float" style={{ "--home-delay": "-2s" } as React.CSSProperties}>
-      <circle cx="292" cy="150" r="20" fill="#00c875" />
+      <circle cx="292" cy="150" r="20" fill="#60943f" />
       <path d="M283 150 l6 6 l11 -12" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
     </g>
     <g className="home-float" style={{ "--home-delay": "-4s" } as React.CSSProperties}>

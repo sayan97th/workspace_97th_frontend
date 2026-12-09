@@ -55,7 +55,7 @@ const CommentAttachmentChip: React.FC<CommentAttachmentChipProps> = ({ attachmen
   );
 
   return (
-    <div className="flex items-center gap-1.5 rounded-[10px] border border-shell-border-strong bg-shell-panel py-2 pl-1.5 pr-2 transition-colors hover:border-[#00c875]">
+    <div className="flex items-center gap-1.5 rounded-[10px] border border-shell-border-strong bg-shell-panel py-2 pl-1.5 pr-2 transition-colors hover:border-[#60943f]">
       {download}
       {onDelete && (
         <button
@@ -63,7 +63,7 @@ const CommentAttachmentChip: React.FC<CommentAttachmentChipProps> = ({ attachmen
           onClick={() => onDelete(attachment)}
           aria-label={`Delete ${attachment.file_name}`}
           title="Delete file"
-          className="flex h-[20px] w-[20px] flex-none items-center justify-center rounded text-shell-text-muted hover:bg-[rgba(226,68,92,0.14)] hover:text-[#e2445c]"
+          className="flex h-[20px] w-[20px] flex-none items-center justify-center rounded text-shell-text-muted hover:bg-[rgba(226,68,92,0.14)] hover:text-[#e53e2e]"
         >
           <CloseIcon size={11} />
         </button>

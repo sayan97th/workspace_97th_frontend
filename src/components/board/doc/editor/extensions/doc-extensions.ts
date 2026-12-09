@@ -64,7 +64,7 @@ export const buildDocExtensions = (config: DocExtensionsConfig): AnyExtension[] 
     blockquote: false,
     codeBlock: false,
     heading: { levels: [1, 2, 3, 4] },
-    dropcursor: { color: "#0073ea", width: 3 },
+    dropcursor: { color: "#2783c5", width: 3 },
     undoRedo: { depth: 200 },
     link: {
       openOnClick: false,

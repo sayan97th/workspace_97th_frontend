@@ -14,8 +14,8 @@
 
 .dependency-cell,
 .dependency-cell-card {
-  --dependency-cell-chip-bg: #cce5ff;
-  --dependency-cell-chip-bg-hover: #aed4fc;
+  --dependency-cell-chip-bg: var(--color-accent-100);
+  --dependency-cell-chip-bg-hover: var(--color-accent-200);
   --dependency-cell-chip-text: #323338;
   --dependency-cell-remove-hover: rgba(50, 51, 56, 0.12);
   --dependency-cell-count-bg: var(--color-tooltip-bg);
@@ -23,19 +23,19 @@
   --dependency-cell-add: #676879;
   --dependency-cell-add-hover-bg: #dcdfec;
   --dependency-cell-card-bg: #ffffff;
-  --dependency-cell-card-border: #0073ea;
+  --dependency-cell-card-border: var(--color-accent-500);
 }
 
 html.dark .dependency-cell,
 html.dark .dependency-cell-card {
-  --dependency-cell-chip-bg: rgba(77, 156, 255, 0.26);
-  --dependency-cell-chip-bg-hover: rgba(77, 156, 255, 0.38);
+  --dependency-cell-chip-bg: rgba(82, 156, 209, 0.26);
+  --dependency-cell-chip-bg-hover: rgba(82, 156, 209, 0.38);
   --dependency-cell-chip-text: #e9eded;
   --dependency-cell-remove-hover: rgba(255, 255, 255, 0.16);
   --dependency-cell-add: #9aa4a5;
   --dependency-cell-add-hover-bg: rgba(255, 255, 255, 0.1);
   --dependency-cell-card-bg: #0f1c1c;
-  --dependency-cell-card-border: #4d9cff;
+  --dependency-cell-card-border: var(--color-accent-400);
 }
 
 .dependency-cell {
@@ -55,7 +55,7 @@ html.dark .dependency-cell-card {
 }
 
 .dependency-cell__hit-area:focus-visible {
-  outline: 2px solid #0073ea;
+  outline: 2px solid var(--color-accent-500);
   outline-offset: -2px;
 }
 
@@ -169,7 +169,7 @@ html.dark .dependency-cell-card {
 }
 
 .dependency-cell__count:focus-visible {
-  outline: 2px solid #0073ea;
+  outline: 2px solid var(--color-accent-500);
   outline-offset: 1px;
 }
 

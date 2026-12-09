@@ -4,11 +4,11 @@
 // row's conversation.
 
 .item-comments-button {
-  // Tones. Gray is monday's #676879, blue is the board accent (#0073ea in the monday palette).
+  // Tones. Gray is monday's #676879, blue is the board accent (#2783c5 in the monday palette).
   --ic-gray: var(--color-boardtree-text-secondary, #676879);
   --ic-gray-badge: #676879;
-  --ic-blue: var(--color-boardtree-accent, #0073ea);
-  --ic-blue-hover: var(--color-boardtree-accent-hover, #0060b9);
+  --ic-blue: var(--color-boardtree-accent, #2783c5);
+  --ic-blue-hover: var(--color-boardtree-accent-hover, #2270a6);
   --ic-hover-bg: var(--color-boardtree-hover-strong, #dcdfec);
   --ic-ring: var(--color-boardtree-surface, #ffffff);
 

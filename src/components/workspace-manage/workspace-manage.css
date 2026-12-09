@@ -21,15 +21,15 @@ html:not(.dark) .workspace-manage-theme {
   --color-shell-text-faint: #9699a6;
 
   --color-workspace-manage-grid: #e7e9ef;
-  --color-workspace-manage-accent: #0073ea;
-  --color-workspace-manage-selected: #cce5ff;
+  --color-workspace-manage-accent: var(--color-accent-500);
+  --color-workspace-manage-selected: var(--color-accent-100);
   --color-workspace-manage-control: #c3c6d4;
 }
 
 html.dark .workspace-manage-theme {
   --color-workspace-manage-grid: rgba(255, 255, 255, 0.06);
-  --color-workspace-manage-accent: #579bfc;
-  --color-workspace-manage-selected: rgba(87, 155, 252, 0.18);
+  --color-workspace-manage-accent: var(--color-accent-400);
+  --color-workspace-manage-selected: rgba(82, 156, 209, 0.18);
   --color-workspace-manage-control: rgba(255, 255, 255, 0.24);
 }
 

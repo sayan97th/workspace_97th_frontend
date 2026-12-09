@@ -79,7 +79,7 @@ const DepartmentMembersModal: React.FC<DepartmentMembersModalProps> = ({ members
               {department.assigned} assigned
               {department.reserved !== null ? `, ${department.reserved} reserved` : ", unlimited seats"}
               {department.over_by > 0 ? (
-                <span className="font-semibold text-[#e2445c]">{`, over by ${department.over_by}`}</span>
+                <span className="font-semibold text-[#e53e2e]">{`, over by ${department.over_by}`}</span>
               ) : null}
             </div>
           </div>
@@ -122,7 +122,7 @@ const DepartmentMembersModal: React.FC<DepartmentMembersModalProps> = ({ members
                         onClick={() => void members.removeOwner(owner.id)}
                         disabled={members.is_saving}
                         aria-label={`Remove ${owner.full_name} as owner`}
-                        className="flex h-4 w-4 items-center justify-center rounded-full text-shell-text-muted hover:bg-shell-hover hover:text-[#e2445c] disabled:opacity-50"
+                        className="flex h-4 w-4 items-center justify-center rounded-full text-shell-text-muted hover:bg-shell-hover hover:text-[#e53e2e] disabled:opacity-50"
                       >
                         <CloseIcon size={10} />
                       </button>
@@ -191,7 +191,7 @@ const DepartmentMembersModal: React.FC<DepartmentMembersModalProps> = ({ members
                       type="button"
                       onClick={() => void members.removeMember(member)}
                       disabled={members.is_saving}
-                      className="rounded-md px-2 py-1 text-[12px] font-semibold text-shell-text-muted hover:bg-[#e2445c]/10 hover:text-[#e2445c] disabled:opacity-50"
+                      className="rounded-md px-2 py-1 text-[12px] font-semibold text-shell-text-muted hover:bg-[#e53e2e]/10 hover:text-[#e53e2e] disabled:opacity-50"
                     >
                       Remove
                     </button>
