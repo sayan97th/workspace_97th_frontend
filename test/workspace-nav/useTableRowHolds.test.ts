@@ -210,4 +210,62 @@ describe("useTableRowHolds", () => {
     });
     expect(result.current.getFilterPrefillValues()).toEqual({ "20": ["301"] });
   });
+
+  test("the table's context exposes Keep and Release", () => {
+    const { result } = renderWiring(toolbarOf({ active_filter_count: 1 }));
+    expect(result.current.wiring.context.pinRow).toBe(result.current.row_holds.pinRow);
+    expect(result.current.wiring.context.unpinRow).toBe(result.current.row_holds.unpinRow);
+  });
+
+  test("a kept new item released while still filtered out runs a fresh countdown and is then reported", () => {
+    const onNewItemHidden = vi.fn();
+    const new_item = { id: 9, name: "PCL test" };
+    const filtered = toolbarOf({ active_filter_count: 1, held_rows: { 9: "filter" } });
+    const { result, rerender } = renderWiring(toolbarOf({ active_filter_count: 1 }), onNewItemHidden, [...ITEMS, new_item]);
+    act(() => result.current.wiring.holdCreatedRow(9));
+    rerender({ toolbar: filtered });
+    act(() => result.current.wiring.context.pinRow("9"));
+    act(() => vi.advanceTimersByTime(60_000));
+    act(() => result.current.wiring.context.unpinRow("9"));
+    // Still filtered out, so the effect never unpins it again on its own.
+    expect(result.current.row_holds.entries["9"].is_pinned).toBe(false);
+    act(() => vi.advanceTimersByTime(ROW_HOLD_CREATED_MS - 100));
+    expect(onNewItemHidden).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(200));
+    expect(onNewItemHidden).toHaveBeenCalledWith(new_item);
+  });
+
+  test("a kept row the sort would now move is released, it is no longer about to be hidden", () => {
+    const { result, rerender } = renderWiring(toolbarOf({ active_filter_count: 1, ...SORTED }));
+    act(() => result.current.wiring.holdCreatedRow(1));
+    rerender({ toolbar: toolbarOf({ active_filter_count: 1, ...SORTED, held_rows: { 1: "filter" } }) });
+    act(() => result.current.wiring.context.pinRow("1"));
+    rerender({ toolbar: toolbarOf({ active_filter_count: 1, ...SORTED, held_rows: { 1: "move" } }) });
+    expect(result.current.row_holds.entries["1"].is_pinned).toBe(false);
+  });
+
+  test("the pill a kept row shows carries its pinned entry", () => {
+    const { result, rerender } = renderWiring(toolbarOf({ active_filter_count: 1 }));
+    act(() => result.current.wiring.holdCreatedRow(1));
+    rerender({ toolbar: toolbarOf({ active_filter_count: 1, held_rows: { 1: "filter" } }) });
+    act(() => result.current.wiring.context.pinRow("1"));
+    expect(result.current.wiring.context.badges["1"]).toMatchObject({ kind: "filter", entry: { is_pinned: true } });
+  });
+
+  test("a legacy Tags filter saved with the client's name prefills through the board's tags", () => {
+    const client = { id: 20, type: "tags", label: "Client", scope: "item", config: null, can_edit_values: true } as BoardColumnDto;
+    const toolbar = toolbarOf({ active_filter_count: 1, advanced_filter_rows: [{ id: "r", column_id: "20", condition: "is", value: "Princess Cruises", values: [] }] });
+    const tags = [{ id: 301, board_id: 1, label: "Princess Cruises", color: "#c4c4c4", position: 0 }];
+    const { result } = renderHook(() => {
+      const expire_ref = useRef<(row_id: string, entry: RowHoldEntry) => void>(() => {});
+      const row_holds = useRowHolds({ onExpire: (row_id, entry) => expire_ref.current(row_id, entry) });
+      return useTableRowHolds({ row_holds, expire_ref, toolbar, items: ITEMS, item_columns: [OWNER, client], tags, current_person_id: "7" });
+    });
+    expect(result.current.getFilterPrefillValues()).toEqual({ "20": ["301"] });
+  });
+
+  test("no filter values gives undefined, so the create request sends none", () => {
+    const { result } = renderWiring(toolbarOf({ active_filter_count: 1 }));
+    expect(result.current.wiring.getFilterPrefillValues()).toBeUndefined();
+  });
 });

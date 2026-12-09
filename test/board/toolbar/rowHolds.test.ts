@@ -614,3 +614,205 @@ describe("buildFilterPrefillValues, client filter views", () => {
     expect(buildFilterPrefillValues({ ...STATE, quick_filter_selections: { "23": ["unchecked"] } }, COLUMNS, "7", TAGS)).toEqual({});
   });
 });
+
+describe("useRowHolds, Keep pin", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  test("a new row gets 15 seconds, an edited one 2 seconds", () => {
+    expect(ROW_HOLD_CREATED_MS).toBe(15000);
+    expect(ROW_HOLD_EDITED_MS).toBe(2000);
+  });
+
+  test("a new hold starts unpinned and running", () => {
+    const { result } = renderHook(() => useRowHolds());
+    act(() => result.current.holdRow("1", "created", NEW_ROW_SLOT));
+    expect(result.current.entries["1"]).toMatchObject({ is_pinned: false, paused_remaining_ms: null, duration_ms: ROW_HOLD_CREATED_MS });
+  });
+
+  test("pin and unpin on a row without a hold change nothing", () => {
+    const { result } = renderHook(() => useRowHolds());
+    const before = result.current.entries;
+    act(() => {
+      result.current.pinRow("missing");
+      result.current.unpinRow("missing");
+    });
+    expect(result.current.entries).toBe(before);
+  });
+
+  test("pinning twice, or unpinning a running row, keeps the same state", () => {
+    const { result } = renderHook(() => useRowHolds());
+    act(() => result.current.holdRow("1", "created", NEW_ROW_SLOT));
+    const running = result.current.entries;
+    act(() => result.current.unpinRow("1"));
+    expect(result.current.entries).toBe(running);
+
+    act(() => result.current.pinRow("1"));
+    const pinned = result.current.entries;
+    act(() => result.current.pinRow("1"));
+    expect(result.current.entries).toBe(pinned);
+  });
+
+  test("a pinned row keeps the time it had left frozen", () => {
+    const { result } = renderHook(() => useRowHolds());
+    act(() => result.current.holdRow("1", "created", NEW_ROW_SLOT));
+    act(() => vi.advanceTimersByTime(5000));
+    act(() => result.current.pinRow("1"));
+    expect(result.current.entries["1"].paused_remaining_ms).toBe(ROW_HOLD_CREATED_MS - 5000);
+  });
+
+  test("pausing a pinned row does nothing, and resuming never starts its countdown", () => {
+    const { result } = renderHook(() => useRowHolds());
+    act(() => result.current.holdRow("1", "created", NEW_ROW_SLOT));
+    act(() => result.current.pinRow("1"));
+    const pinned = result.current.entries;
+    act(() => result.current.pauseRow("1"));
+    act(() => result.current.resumeRow("1"));
+    expect(result.current.entries).toBe(pinned);
+  });
+
+  test("another edit on a pinned row keeps it pinned and paused", () => {
+    const { result } = renderHook(() => useRowHolds());
+    act(() => result.current.holdRow("1", "created", NEW_ROW_SLOT));
+    act(() => result.current.pinRow("1"));
+    act(() => result.current.holdRow("1", "edited", { group_key: "g2", index: 4 }));
+    expect(result.current.entries["1"]).toMatchObject({ is_pinned: true, reason: "created" });
+    expect(result.current.entries["1"].paused_remaining_ms).not.toBeNull();
+    act(() => vi.advanceTimersByTime(ROW_HOLD_CREATED_MS * 3));
+    expect(result.current.row_holds.has("1")).toBe(true);
+  });
+
+  test("releasing a pinned row removes it at once", () => {
+    const onExpire = vi.fn();
+    const { result } = renderHook(() => useRowHolds({ onExpire }));
+    act(() => result.current.holdRow("1", "created", NEW_ROW_SLOT));
+    act(() => result.current.pinRow("1"));
+    act(() => result.current.releaseRow("1"));
+    expect(result.current.row_holds.has("1")).toBe(false);
+    expect(onExpire).not.toHaveBeenCalled();
+  });
+
+  test("unpinning an edited row restarts it with the edited length", () => {
+    const { result } = renderHook(() => useRowHolds());
+    act(() => result.current.holdRow("1", "edited", NEW_ROW_SLOT));
+    act(() => result.current.pinRow("1"));
+    act(() => result.current.unpinRow("1"));
+    expect(result.current.entries["1"].duration_ms).toBe(ROW_HOLD_EDITED_MS);
+    act(() => vi.advanceTimersByTime(ROW_HOLD_EDITED_MS + 100));
+    expect(result.current.row_holds.has("1")).toBe(false);
+  });
+
+  test("a pinned row never blocks the others from running out", () => {
+    const { result } = renderHook(() => useRowHolds());
+    act(() => {
+      result.current.holdRow("1", "created", NEW_ROW_SLOT);
+      result.current.holdRow("2", "edited", NEW_ROW_SLOT);
+    });
+    act(() => result.current.pinRow("1"));
+    act(() => vi.advanceTimersByTime(ROW_HOLD_EDITED_MS + 100));
+    expect(result.current.row_holds.has("2")).toBe(false);
+    expect(result.current.row_holds.has("1")).toBe(true);
+  });
+
+  test("pinning never rebuilds the slots, so the board's rows are not derived again", () => {
+    const { result } = renderHook(() => useRowHolds());
+    act(() => result.current.holdRow("1", "created", NEW_ROW_SLOT));
+    const slots = result.current.row_holds;
+    act(() => result.current.pinRow("1"));
+    expect(result.current.row_holds).toBe(slots);
+  });
+});
+
+describe("buildFilterPrefillValues, edge cases", () => {
+  const column = (id: number, type: BoardColumnDto["type"], extra: Partial<BoardColumnDto> = {}): BoardColumnDto =>
+    ({ id, type, label: `Column ${id}`, scope: "item", config: null, can_edit_values: true, ...extra }) as BoardColumnDto;
+  const COLUMNS = [
+    column(11, "people"),
+    column(20, "tags"),
+    column(21, "text"),
+    column(22, "rating"),
+    column(24, "date"),
+    column(27, "dropdown", { config: { options: [{ id: "web", label: "Web", color: "#579bfc" }] } }),
+    column(28, "long_text"),
+    column(29, "email"),
+    column(30, "timeline"),
+  ];
+  const STATE: FilterPrefillState = {
+    selected_person_ids: [],
+    person_column_ids: null,
+    quick_filter_selections: {},
+    advanced_filter_rows: [],
+    advanced_filter_groups: [],
+    advanced_filter_operator: "and",
+  };
+  const rule = (column_id: string, patch: { value?: string; values?: string[]; is_disabled?: boolean; condition?: "is" | "equals" } = {}) => ({
+    id: `r-${column_id}`,
+    column_id,
+    condition: patch.condition ?? ("is" as const),
+    value: patch.value ?? "",
+    values: patch.values ?? [],
+    is_disabled: patch.is_disabled,
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  test("the Person filter and a Tags rule fill together, like an assigned client view", () => {
+    const state = { ...STATE, selected_person_ids: ["7"], advanced_filter_rows: [rule("20", { values: ["301"] })] };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7")).toEqual({ "11": ["7"], "20": ["301"] });
+  });
+
+  test("a paused rule fills nothing", () => {
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [rule("20", { values: ["301"], is_disabled: true })] }, COLUMNS, "7")).toEqual({});
+  });
+
+  test("a blank Is text, a blank Tags pick and a duplicated Tags id", () => {
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [rule("21", { value: "   " })] }, COLUMNS, "7")).toEqual({});
+    expect(buildFilterPrefillValues({ ...STATE, quick_filter_selections: { "20": ["__blank__"] } }, COLUMNS, "7")).toEqual({});
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [rule("20", { values: ["301", "301"] })] }, COLUMNS, "7")).toEqual({ "20": ["301"] });
+  });
+
+  test("text is written trimmed, to long text and email columns too", () => {
+    const state = {
+      ...STATE,
+      advanced_filter_rows: [rule("21", { value: "  Princess Cruises " }), rule("28", { value: "Notes" }), rule("29", { value: "a@b.co" })],
+    };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7")).toEqual({ "21": "Princess Cruises", "28": "Notes", "29": "a@b.co" });
+  });
+
+  test("Rating takes a number, the legacy equals counts as Is", () => {
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [rule("22", { value: "4", condition: "equals" })] }, COLUMNS, "7")).toEqual({ "22": 4 });
+  });
+
+  test("a date rule set to today fills today's date", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 9, 10, 0));
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [rule("24", { value: "today" })] }, COLUMNS, "7")).toEqual({ "24": "2026-12-09" });
+  });
+
+  test("Timeline columns are never filled, a date range can't come from one day", () => {
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [rule("30", { value: "2026-12-09" })] }, COLUMNS, "7")).toEqual({});
+  });
+
+  test("a legacy Dropdown rule resolves its label to a list with the option id", () => {
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [rule("27", { value: "web" })] }, COLUMNS, "7")).toEqual({ "27": ["web"] });
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [rule("27", { value: "Design" })] }, COLUMNS, "7")).toEqual({});
+  });
+
+  test("two And rules on the same column keep the first value", () => {
+    const state = { ...STATE, advanced_filter_rows: [rule("21", { value: "First" }), { ...rule("21", { value: "Second" }), id: "r2" }] };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7")).toEqual({ "21": "First" });
+  });
+
+  test("Or joined rules on several columns fill nothing", () => {
+    const state = {
+      ...STATE,
+      advanced_filter_operator: "or" as const,
+      advanced_filter_rows: [rule("20", { values: ["301"] }), rule("21", { value: "Princess Cruises" })],
+    };
+    expect(buildFilterPrefillValues(state, COLUMNS, "7")).toEqual({});
+  });
+
+  test("a rule on a column that no longer exists fills nothing", () => {
+    expect(buildFilterPrefillValues({ ...STATE, advanced_filter_rows: [rule("999", { value: "x" })] }, COLUMNS, "7")).toEqual({});
+  });
+});

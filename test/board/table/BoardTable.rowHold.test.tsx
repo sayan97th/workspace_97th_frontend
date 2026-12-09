@@ -25,16 +25,20 @@ const holdOf = (kind: RowHoldBadgeState["kind"], paused_remaining_ms: number | n
   entry: { reason: "created", group_key: null, index: null, duration_ms: 8000, expires_at: Date.now() + 6000, paused_remaining_ms, is_pinned: false },
 });
 
-const renderTable = (badges: Record<string, RowHoldBadgeState> | null) => {
+const renderTable = (badges: Record<string, RowHoldBadgeState> | null, active_row_id: string | null = null, on_open_item = vi.fn()) => {
   const config: UseBoardTableConfig = {
     initial_groups: [{ ...makeGroup("g1", [makeItem("a"), makeItem("b")]), base_columns: columns }] as BoardTableGroup[],
+    onOpenItem: on_open_item,
   };
-  const table = (
+  const tableOf = (next_active_row_id: string | null) => (
     <ThemeProvider>
-      <BoardTable embedded config={config} />
+      <BoardTable embedded config={config} active_row_id={next_active_row_id} />
     </ThemeProvider>
   );
+  let current_badges = badges;
+  let current_active_row_id = active_row_id;
   const ui = (next_badges: Record<string, RowHoldBadgeState> | null) => {
+    const table = tableOf(current_active_row_id);
     if (!next_badges) return table;
     const value: RowHoldContextValue = {
       badges: next_badges,
@@ -46,7 +50,17 @@ const renderTable = (badges: Record<string, RowHoldBadgeState> | null) => {
     return <RowHoldProvider value={value}>{table}</RowHoldProvider>;
   };
   const view = render(ui(badges));
-  return { ...view, setBadges: (next: Record<string, RowHoldBadgeState> | null) => view.rerender(ui(next)) };
+  return {
+    ...view,
+    setBadges: (next: Record<string, RowHoldBadgeState> | null) => {
+      current_badges = next;
+      view.rerender(ui(next));
+    },
+    setActiveRow: (next: string | null) => {
+      current_active_row_id = next;
+      view.rerender(ui(current_badges));
+    },
+  };
 };
 
 const rowOf = (node_id: string) => document.querySelector<HTMLElement>(`[data-row-node-id="${node_id}"]`)!;
@@ -151,5 +165,53 @@ describe("row holds in the table", () => {
     renderTable({ a: holdOf("filter", 4000) });
     expect(rowOf("a").querySelector(".row-hold-badge")?.hasAttribute("data-paused")).toBe(true);
     expect(rowOf("a").querySelector(".row-hold-timer")?.hasAttribute("data-paused")).toBe(true);
+  });
+
+  test("a held row open in the item drawer is paused, closing the drawer resumes it", () => {
+    const { setActiveRow } = renderTable({ a: holdOf("move") });
+    expect(pause_row).not.toHaveBeenCalled();
+    setActiveRow("a");
+    expect(pause_row).toHaveBeenCalledWith("a");
+    setActiveRow(null);
+    expect(resume_row).toHaveBeenCalledWith("a");
+  });
+
+  test("the drawer open on another row never pauses this one", () => {
+    renderTable({ a: holdOf("move") }, "b");
+    expect(pause_row).not.toHaveBeenCalledWith("a");
+  });
+
+  test("releasing a kept row while the pointer rests on it pauses it again", () => {
+    const kept = holdOf("filter", 6000);
+    const { setBadges } = renderTable({ a: { ...kept, entry: { ...kept.entry, is_pinned: true } } });
+    fireEvent.mouseEnter(rowOf("a"));
+    expect(pause_row).not.toHaveBeenCalled();
+    // `unpinRow` restarts the countdown, the row then pauses again because it is still hovered.
+    setBadges({ a: holdOf("filter") });
+    expect(pause_row).toHaveBeenCalledWith("a");
+  });
+
+  test("clicking Keep never opens the item drawer, a click on the row still does", () => {
+    const on_open_item = vi.fn();
+    renderTable({ a: holdOf("filter") }, null, on_open_item);
+    const pin = rowOf("a").querySelector<HTMLButtonElement>(".row-hold-badge__pin")!;
+    fireEvent.mouseDown(pin);
+    fireEvent.click(pin);
+    fireEvent.doubleClick(pin);
+    expect(on_open_item).not.toHaveBeenCalled();
+    expect(pin_row).toHaveBeenCalledTimes(1);
+
+    // The blank space of the same name cell still opens the item.
+    fireEvent.click(document.querySelector<HTMLElement>('[data-item-id="a"][data-column-id="__name"]')!);
+    expect(on_open_item).toHaveBeenCalledWith("a");
+  });
+
+  test("Keep is a labelled, keyboard reachable button", () => {
+    renderTable({ a: holdOf("filter") });
+    const pin = rowOf("a").querySelector<HTMLButtonElement>(".row-hold-badge__pin")!;
+    expect(pin.tagName).toBe("BUTTON");
+    expect(pin.getAttribute("type")).toBe("button");
+    expect(pin.getAttribute("aria-label")).toBe("Keep visible");
+    expect(pin.textContent).toBe("Keep");
   });
 });
