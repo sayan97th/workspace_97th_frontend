@@ -1,6 +1,6 @@
 /*
  * Dropdown column picker, styled after monday.com: a white card with an 8px
- * radius, the selected labels as tinted chips on top, a "Create or find
+ * radius, the selected labels as chips in their own color on top, a "Create or find
  * labels" search field, the list of labels still available, a "+ Create as a
  * new label" button while the typed name is new, and a centered "Edit labels"
  * footer. Edit mode keeps the chips and the search and turns each row into an
@@ -10,8 +10,10 @@
  * Every color is a `--dropdown-picker-*` token declared on `.dropdown-picker`,
  * so dark mode only swaps the tokens, never the rules below. The card is
  * portaled to `document.body` (see `PopoverPanel`), outside the table's scoped
- * palette, which is why it carries its own tokens. A chip's tint comes from
- * its label color through `--dropdown-chip-color`.
+ * palette, which is why it carries its own tokens. A chip is filled with its
+ * label's exact color, so a brand color stays that brand color:
+ * `optionPillVars` (colorUtils.ts) sets `--option-pill-color` and a readable
+ * white or near black `--option-pill-ink`.
  */
 
 .dropdown-picker {
@@ -25,8 +27,6 @@
   --dropdown-picker-hover: #dcdfec;
   --dropdown-picker-active: #cce5ff;
   --dropdown-picker-divider: #e7e9ef;
-  --dropdown-picker-chip-mix: 32%;
-  --dropdown-picker-chip-hover-mix: 48%;
   --dropdown-picker-primary: #0073ea;
   --dropdown-picker-primary-hover: #0060b9;
   --dropdown-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
@@ -56,8 +56,6 @@ html.dark .dropdown-picker {
   --dropdown-picker-hover: rgba(255, 255, 255, 0.08);
   --dropdown-picker-active: rgba(77, 156, 255, 0.2);
   --dropdown-picker-divider: rgba(255, 255, 255, 0.12);
-  --dropdown-picker-chip-mix: 38%;
-  --dropdown-picker-chip-hover-mix: 52%;
   --dropdown-picker-primary: #2f7de1;
   --dropdown-picker-primary-hover: #4d9cff;
   --dropdown-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
@@ -112,8 +110,15 @@ html.dark .dropdown-picker {
   height: 24px;
   padding: 0 3px 0 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--dropdown-chip-color, #579bfc) var(--dropdown-picker-chip-mix), var(--dropdown-picker-surface));
-  color: var(--dropdown-picker-text);
+  background: var(--option-pill-color, #9aa0b6);
+  color: var(--option-pill-ink, #ffffff);
+  font-weight: 500;
+}
+
+/* A faint ring keeps very dark labels visible on the dark surface. */
+html.dark .dropdown-picker__chip,
+html.dark .dropdown-cell__chip {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 .dropdown-picker__chip[data-inactive="true"] {
@@ -135,11 +140,12 @@ html.dark .dropdown-picker {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  color: var(--dropdown-picker-text);
+  color: inherit;
+  transition: background-color 120ms ease;
 }
 
 .dropdown-picker__chip-remove:hover {
-  background: color-mix(in srgb, var(--dropdown-chip-color, #579bfc) var(--dropdown-picker-chip-hover-mix), var(--dropdown-picker-surface));
+  background: color-mix(in srgb, var(--option-pill-ink, #ffffff) 22%, transparent);
 }
 
 .dropdown-picker__clear {
@@ -460,7 +466,7 @@ html.dark .dropdown-picker {
   outline-offset: 1px;
 }
 
-/* Table cell: tinted chips that fit, then a dark "+N" badge for the rest, like monday.com. */
+/* Table cell: chips in their label color that fit, then a dark "+N" badge for the rest, like monday.com. */
 .dropdown-cell {
   position: relative;
   display: flex;
@@ -492,9 +498,10 @@ html.dark .dropdown-picker {
   height: 22px;
   padding: 0 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--dropdown-chip-color, #579bfc) 32%, var(--color-boardtree-surface, #ffffff));
-  color: var(--color-boardtree-text, #323338);
+  background: var(--option-pill-color, #9aa0b6);
+  color: var(--option-pill-ink, #ffffff);
   font-size: 13px;
+  font-weight: 500;
   line-height: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;

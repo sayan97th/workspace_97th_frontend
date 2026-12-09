@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { optionPillVars } from "../colorUtils";
 import type { StatusDef } from "../types";
 import "../menus/dropdown-picker.css";
 
@@ -15,7 +16,7 @@ interface DropdownCellChipsProps {
 }
 
 /**
- * The Dropdown cell's content, monday style: as many tinted label chips as fit
+ * The Dropdown cell's content, monday style: as many label chips, each in its exact color, as fit
  * in the column, then a dark "+N" badge for the rest. The first chip always
  * shows, truncated if it has to. Every chip is rendered once in a hidden
  * measuring row, so the visible count follows the column's width live.
@@ -60,7 +61,7 @@ export default function DropdownCellChips({ labels }: DropdownCellChipsProps) {
     <div ref={container_ref} className="dropdown-cell">
       <div ref={measure_ref} className="dropdown-cell__measure" aria-hidden="true">
         {labels.map((label) => (
-          <span key={label.id} className="dropdown-cell__chip" style={chipStyle(label.color)}>
+          <span key={label.id} className="dropdown-cell__chip" style={optionPillVars(label.color)}>
             {label.label}
           </span>
         ))}
@@ -70,7 +71,7 @@ export default function DropdownCellChips({ labels }: DropdownCellChipsProps) {
           key={label.id}
           title={label.label}
           className={`dropdown-cell__chip ${index === 0 ? "dropdown-cell__chip--shrink" : ""}`}
-          style={chipStyle(label.color)}
+          style={optionPillVars(label.color)}
         >
           {label.label}
         </span>
@@ -82,8 +83,4 @@ export default function DropdownCellChips({ labels }: DropdownCellChipsProps) {
       )}
     </div>
   );
-}
-
-function chipStyle(color: string): CSSProperties {
-  return { "--dropdown-chip-color": color || "#9aa0b6" } as CSSProperties;
 }

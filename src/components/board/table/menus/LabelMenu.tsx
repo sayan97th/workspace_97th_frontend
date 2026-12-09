@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import { CheckIcon, EditPencilIcon, PlusIcon } from "@/icons/board-icons";
 import { DeleteIcon, SearchIcon } from "@/icons/workspace-icons";
 import Tooltip from "@/components/ui/tooltip/Tooltip";
 import { boardTreeFontClassName } from "../../board-tree-font";
 import EditLabelsPanel, { type BoardOptionActions } from "../../cells/EditLabelsPanel";
 import { STATUS_PALETTE } from "../constants";
+import { optionPillVars } from "../colorUtils";
 import type { StatusDef } from "../types";
 import PopoverPanel from "./PopoverPanel";
 import "../../cells/status-label-picker.css";
@@ -30,13 +31,10 @@ interface LabelMenuProps {
   used_option_ids?: ReadonlySet<string>;
 }
 
-/** Sets the tint of a {@link LabelPill}, see `label-picker.css`. */
-export const labelPillStyle = (color: string) => ({ "--label-pill-color": color || "#9699a6" }) as CSSProperties;
-
-/** The Label column's tinted pill, shared by the table cell and the picker rows. */
+/** The Label column's pill in the label's exact color, shared by the table cell and the picker rows. */
 export function LabelPill({ label, color, is_inactive = false }: { label: string; color: string; is_inactive?: boolean }) {
   return (
-    <span className="label-pill" style={labelPillStyle(color)} data-inactive={is_inactive || undefined}>
+    <span className="label-pill" style={optionPillVars(color)} data-inactive={is_inactive || undefined}>
       <span className="label-pill__text">{label}</span>
     </span>
   );

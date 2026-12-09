@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -15,6 +15,7 @@ import type { BoardOptionActions } from "../../cells/EditLabelsPanel";
 import ColorSwatchPicker from "../../toolbar/ColorSwatchPicker";
 import InlineTitleEditor from "../../InlineTitleEditor";
 import { DROPDOWN_OPTION_COLORS } from "../constants";
+import { optionPillVars } from "../colorUtils";
 import type { StatusDef } from "../types";
 import PopoverPanel from "./PopoverPanel";
 import "@/components/ui/dropdown/action-menu.css";
@@ -43,7 +44,6 @@ interface DropdownMenuProps {
   used_option_ids?: ReadonlySet<string>;
 }
 
-const chipStyle = (color: string) => ({ "--dropdown-chip-color": color || "#9aa0b6" }) as CSSProperties;
 
 const normalize = (value: string) => value.trim().toLocaleLowerCase();
 
@@ -292,7 +292,7 @@ export default function DropdownMenu({
                 <span
                   key={option.entry}
                   className="dropdown-picker__chip"
-                  style={chipStyle(option.color)}
+                  style={optionPillVars(option.color)}
                   data-inactive={option.is_active === false || undefined}
                   title={option.is_active === false ? `${option.label} (inactive)` : option.label}
                 >
@@ -379,7 +379,7 @@ export default function DropdownMenu({
                   title={option.description || undefined}
                   className="dropdown-picker__option"
                 >
-                  <span className="dropdown-picker__chip" style={chipStyle(option.color)}>
+                  <span className="dropdown-picker__chip" style={optionPillVars(option.color)}>
                     <span className="dropdown-picker__chip-label">{option.label}</span>
                   </span>
                 </button>

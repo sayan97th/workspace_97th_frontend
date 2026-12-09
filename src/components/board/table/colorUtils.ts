@@ -1,4 +1,27 @@
+import type { CSSProperties } from "react";
+import { glyphColorOn } from "@/lib/color-palette";
 import type { StatusDef } from "./types";
+
+/** Fill for an option that has no color of its own. */
+export const DEFAULT_OPTION_COLOR = "#9aa0b6";
+
+/** A stored option color as `#rrggbb` (short `#rgb` expanded), or the default gray when it is missing or not a hex. */
+function normalizeOptionColor(color: string | null | undefined): string {
+  const value = String(color ?? "").trim();
+  if (/^#[0-9a-f]{6}$/i.test(value)) return value;
+  if (/^#[0-9a-f]{3}$/i.test(value)) return `#${value.slice(1).split("").map((digit) => digit + digit).join("")}`;
+  return DEFAULT_OPTION_COLOR;
+}
+
+/**
+ * CSS variables for a Label or Dropdown pill painted in the option's exact color, like monday.com labels.
+ * `--option-pill-color` is the fill as chosen (a brand color stays that color) and `--option-pill-ink` is
+ * white or near black, whichever reads better on it (WCAG contrast).
+ */
+export function optionPillVars(color: string | null | undefined): CSSProperties {
+  const fill = normalizeOptionColor(color);
+  return { "--option-pill-color": fill, "--option-pill-ink": glyphColorOn(fill) } as CSSProperties;
+}
 
 /**
  * Looks up a status/label/dropdown/tags option by its stored value. Real

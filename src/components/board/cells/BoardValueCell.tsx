@@ -205,9 +205,9 @@ const BoardValueCell: React.FC<BoardValueCellProps> = ({
           pill_style={pill_style}
         />
       );
-    // A single-select colored pill like Status, but always rendered as an
-    // outline badge unless the caller explicitly asks for a filled one — see
-    // `BoardColumn::TYPE_LABEL` on the API side.
+    // A single-select colored pill like Status, rendered as a compact pill in
+    // the label's exact color (like the table) unless the caller asks for
+    // another treatment. See `BoardColumn::TYPE_LABEL` on the API side.
     case "label":
       return (
         <StatusCell
@@ -217,7 +217,7 @@ const BoardValueCell: React.FC<BoardValueCellProps> = ({
           onAddOption={onAddOption}
           onEditOptions={onEditOptions}
           bleed={bleed}
-          pill_style={pill_style ?? "outline"}
+          pill_style={pill_style ?? "label"}
         />
       );
     // "dropdown" is `tags`' sibling kind — same multi-select chip picker, no
@@ -554,7 +554,7 @@ const StatusCell: React.FC<{
   onAddOption?: (option: { label: string; color: string }) => Promise<BoardCellOption | null>;
   onEditOptions?: BoardOptionActions;
   bleed?: boolean;
-  pill_style?: "solid" | "outline";
+  pill_style?: "solid" | "outline" | "label";
 }> = ({ column, value, onCommit, onAddOption, onEditOptions, bleed, pill_style = "solid" }) => {
   const popover = usePopoverAnchor();
   const options = column.options ?? [];

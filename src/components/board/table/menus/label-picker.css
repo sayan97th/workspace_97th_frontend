@@ -9,15 +9,17 @@
  * Every color is a `--label-picker-*` token declared on `.label-picker`, so
  * dark mode only swaps the tokens, never the rules below. The card is
  * portaled to `document.body` (see `PopoverPanel`), outside the table's scoped
- * palette, which is why it carries its own tokens. A pill's tint comes from
- * its label color through `--label-pill-color`.
+ * palette, which is why it carries its own tokens. A pill is filled with
+ * its label color through `--option-pill-color`.
  */
 
-/* The pill, shared by the table cell and the picker rows. */
+/*
+ * The pill, shared by the table cell and the picker rows. It is filled with the
+ * label's exact color, like monday.com, so a brand color reads as that brand
+ * color. `optionPillVars` (colorUtils.ts) sets `--option-pill-color` and picks a
+ * white or near black `--option-pill-ink` with the better contrast.
+ */
 .label-pill {
-  --label-pill-surface: #ffffff;
-  --label-pill-ink: #1f2023;
-
   display: inline-flex;
   align-items: center;
   max-width: 100%;
@@ -25,17 +27,17 @@
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--label-pill-color, #9699a6) 14%, var(--label-pill-surface));
-  color: color-mix(in srgb, var(--label-pill-color, #9699a6) 72%, var(--label-pill-ink));
+  background: var(--option-pill-color, #9aa0b6);
+  color: var(--option-pill-ink, #ffffff);
   font-size: 13px;
   font-weight: 500;
   line-height: 24px;
   white-space: nowrap;
 }
 
+/* A faint ring keeps very dark labels visible on the dark surface. */
 html.dark .label-pill {
-  --label-pill-surface: #0f1c1c;
-  --label-pill-ink: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 .label-pill[data-inactive="true"] {
