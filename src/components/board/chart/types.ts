@@ -1,11 +1,11 @@
 import type { DashboardSettings, DashboardWidgetSettings } from "@/types/dashboard";
 
 /**
- * Types for the Chart board view. The tab runs on the dashboard widget engine: version 2
- * configs keep a Chart widget's settings (`widget`) and the filter the tab opens with
- * (`filter`). Version 1 keys (`group_by_column_id`, `aggregate_fn`...) are what charts saved
- * before carry, `toChartSettings` turns them into widget settings, and they also mirror
- * `App\Services\Board\ChartDataService`'s response for the Home preview.
+ * Types for the Chart board view. A Chart tab is a widgets view (see `BoardDashboardView`
+ * with `variant="chart"`) that starts with one Chart widget, seeded by the API from the
+ * tab's `chart_config`. `BoardChartConfig` is that saved config (version 1 keys, or version 2
+ * `widget` settings), and the `Chart*` DTOs mirror `App\Services\Board\ChartDataService`'s
+ * response for the Home preview.
  */
 
 export type ChartKind = "bar" | "stacked_bar" | "line" | "pie" | "donut" | "funnel";

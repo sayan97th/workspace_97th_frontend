@@ -59,6 +59,11 @@ export type BoardDashboardViewProps = {
   board_label: string;
   board_type: BoardType;
   current_person_id: string | null;
+  /**
+   * `chart`: a Chart tab, monday's chart view. It is the same widgets view, starting with one
+   * Chart widget, and editors can always move, resize and add widgets (no View/Edit switch).
+   */
+  variant?: "dashboard" | "chart";
   /** The board's own Main table, for the Table widget (rendered by the board page, embedded). */
   renderBoardTable: (embed: DashboardBoardEmbed) => React.ReactNode;
 };
@@ -70,7 +75,8 @@ export type BoardDashboardViewProps = {
  * panel with this board's columns) and can save that filter for everyone. Editors switch
  * between View and Edit; widgets move and resize only in Edit.
  */
-const BoardDashboardView: React.FC<BoardDashboardViewProps> = ({ board_id, view_id, board_label, board_type, current_person_id, renderBoardTable }) => {
+const BoardDashboardView: React.FC<BoardDashboardViewProps> = ({ board_id, view_id, board_label, board_type, current_person_id, variant = "dashboard", renderBoardTable }) => {
+  const is_chart_view = variant === "chart";
   const toast = useToast();
   const scope = useMemo<DashboardScope>(() => ({ kind: "board_view", board_id, view_id }), [board_id, view_id]);
   const widgets_state = useDashboardWidgets(scope);
@@ -89,7 +95,7 @@ const BoardDashboardView: React.FC<BoardDashboardViewProps> = ({ board_id, view_
   const [match_count, setMatchCount] = useState<number | null>(null);
   const [stored_mode, setStoredMode] = useState<DashboardMode | null>(() => readMode(scope));
 
-  const mode: DashboardMode = widgets_state.can_edit ? (stored_mode ?? "edit") : "view";
+  const mode: DashboardMode = widgets_state.can_edit ? (is_chart_view ? "edit" : (stored_mode ?? "edit")) : "view";
   const is_editing = mode === "edit";
   const can_save_filter = widgets_state.board_view_settings?.can_save_filter ?? false;
 
@@ -222,7 +228,7 @@ const BoardDashboardView: React.FC<BoardDashboardViewProps> = ({ board_id, view_
 
   const renderBody = () => {
     if (widgets_state.has_error) {
-      return <CenteredMessage title="Something went wrong" detail="We couldn't load this dashboard. Please try again." />;
+      return <CenteredMessage title="Something went wrong" detail={`We couldn't load this ${is_chart_view ? "chart" : "dashboard"}. Please try again.`} />;
     }
     if (!widgets_state.widgets) return <BoardLoadingSpinner />;
 
@@ -245,8 +251,8 @@ const BoardDashboardView: React.FC<BoardDashboardViewProps> = ({ board_id, view_
   };
 
   return (
-    <div className="dashboard-page board-dashboard-view board-chrome-theme">
-      <div className="board-dashboard-view__toolbar" role="toolbar" aria-label="Dashboard filters">
+    <div className="dashboard-page board-dashboard-view board-chrome-theme" data-variant={variant}>
+      <div className="board-dashboard-view__toolbar" role="toolbar" aria-label={is_chart_view ? "Chart filters" : "Dashboard filters"}>
         {widgets_state.can_edit && is_editing && (
           <AddWidgetMenu
             widget_count={widget_count}
@@ -314,7 +320,7 @@ const BoardDashboardView: React.FC<BoardDashboardViewProps> = ({ board_id, view_
 
         <span className="dashboard-toolbar__spacer" aria-hidden="true" />
 
-        {widgets_state.can_edit && (
+        {widgets_state.can_edit && !is_chart_view && (
           <div className="dashboard-mode" role="radiogroup" aria-label="Dashboard mode">
             {(["view", "edit"] as DashboardMode[]).map((option) => (
               <button key={option} type="button" role="radio" aria-checked={mode === option} onClick={() => changeMode(option)}>

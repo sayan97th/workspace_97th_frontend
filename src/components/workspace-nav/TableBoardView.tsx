@@ -10,7 +10,6 @@ import {
   BOARD_DEFAULT_GROUP_BY_ID,
   BOARD_VIEW_TYPES,
   BoardCalendar,
-  BoardChartView,
   BoardComingSoonView,
   BoardFormView,
   BoardDiscussionDrawer,
@@ -5399,7 +5398,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       embed_header={embed?.header}
       embed_is_empty={embed_match_count === 0}
       // A Doc tab lays out its own toolbar and scroll area edge to edge, and can fold the title row away.
-      fill_body={(active_view_type === "doc" && !!active_doc_view) || active_view_type === "dashboard"}
+      fill_body={(active_view_type === "doc" && !!active_doc_view) || active_view_type === "dashboard" || active_view_type === "chart"}
       is_header_collapsed={active_view_type === "doc" && is_doc_header_collapsed}
       header={{
         title: board_label,
@@ -5783,13 +5782,19 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         />
       ) : active_view_type === "file_gallery" && active_doc_view ? (
         <BoardFileGalleryView board_id={board_id} view_id={active_doc_view.id} />
-      ) : active_view_type === "chart" && view_tabs.active_view_id != null ? (
-        <BoardChartView
+      ) : active_view_type === "chart" && view_tabs.active_view_id != null && !is_embedded ? (
+        <BoardDashboardView
+          // monday's chart view: a widgets view that starts with one Chart widget.
           key={view_tabs.active_view_id}
+          variant="chart"
           board_id={board_id}
           view_id={view_tabs.active_view_id}
-          view_name={view_tabs.active_view?.label ?? "Chart"}
+          board_label={board_label}
+          board_type={board_type}
           current_person_id={user ? String(user.id) : null}
+          renderBoardTable={(dashboard_embed) => (
+            <TableBoardView node={node} breadcrumb={breadcrumb} workspace_slug={node.workspace.slug} embed={dashboard_embed} />
+          )}
         />
       ) : active_view_type === "form" && view_tabs.active_view_id != null ? (
         <BoardFormView board_id={board_id} view_id={view_tabs.active_view_id} can_edit={node.can_edit_structure ?? node.can_edit} />

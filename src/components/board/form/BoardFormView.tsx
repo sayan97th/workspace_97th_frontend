@@ -26,7 +26,7 @@ const TEXT_INPUT =
  * The "Form" board view, monday.com's WorkForms: pick which columns become
  * questions, reorder and word them, and share a public link. Every response
  * becomes a new item in the chosen group. Self-contained like
- * `BoardChartView`, `TableBoardView` only mounts it.
+ * `BoardDashboardView`, `TableBoardView` only mounts it.
  */
 const BoardFormView: React.FC<BoardFormViewProps> = ({ board_id, view_id, can_edit }) => {
   const form = useBoardForm(board_id, view_id);

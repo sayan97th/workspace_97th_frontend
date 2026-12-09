@@ -1,17 +1,81 @@
-// A board's Chart tab (monday.com's chart view): a toolbar, the chart on a soft canvas and
-// the Settings panel docked on the right. Search, People, Filter and the settings boxes come
-// from `dashboard.scss` and `widgets.scss`, so the tab looks like a full screen Chart widget.
+// A Chart widget in full screen (`ChartFullScreen.tsx`), monday's chart modal: the widget
+// name and close on top, a toolbar, the chart on a soft canvas and the Widget settings panel
+// docked on the right. Search, People, Filter and the settings boxes come from
+// `dashboard.scss` and `widgets.scss`.
 
 @use "../../../styles/responsive/breakpoints" as *;
 
-$board-gutter: 24px;
+$board-gutter: 20px;
 
-.board-chart-view {
+.chart-full-screen-overlay {
+  padding: 28px 24px 24px;
+}
+
+.chart-full-screen {
+  position: relative;
   display: flex;
-  min-height: 0;
+  min-width: 0;
   flex: 1;
   flex-direction: column;
-  border-top: 1px solid var(--color-shell-border);
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--color-boardtree-surface, #fff);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+  animation: board-chart-modal-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.chart-full-screen__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 12px $board-gutter;
+  border-bottom: 1px solid var(--color-boardtree-border-soft);
+
+  h2 {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    margin: 0;
+    color: var(--color-boardtree-text);
+    font-size: 24px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.chart-full-screen__close {
+  display: flex;
+  height: 36px;
+  width: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--color-boardtree-text-secondary);
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: var(--color-boardtree-hover);
+    color: var(--color-boardtree-text);
+  }
+}
+
+@keyframes board-chart-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+
+// Popovers (People, Filter, "...", label colors) open above the full screen view.
+body:has(.widget-expanded-overlay) {
+  .fixed.z-\[1000\],
+  .fixed.z-\[1001\] {
+    z-index: 9100;
+  }
 }
 
 .board-chart-view__toolbar {
@@ -29,11 +93,6 @@ $board-gutter: 24px;
   height: 20px;
   width: 1px;
   background: var(--color-boardtree-border-soft);
-}
-
-.board-chart-view__status {
-  color: var(--color-boardtree-text-faint);
-  font-size: 12.5px;
 }
 
 .board-chart-view__settings-toggle[aria-pressed="true"] {
@@ -54,18 +113,17 @@ $board-gutter: 24px;
   flex: 1;
   flex-direction: column;
   padding: 16px;
-  background: var(--color-shell-bg);
+  background: var(--color-boardtree-surface, #fff);
 }
 
-// Light theme: the chart sits straight on the white page, like the un-contained
-// Table view, so the card drops its shadow there. Dark keeps the raised card.
+// Light theme: the chart sits flat on the white modal, like monday's. Dark keeps the raised card.
 html:not(.dark) .board-chart-view__card {
   box-shadow: none;
 }
 
-// The docked Settings panel shares the same white page in light theme.
+// The docked Widget settings panel is white too in light theme, split by a hairline.
 html:not(.dark) .board-chart-view__settings {
-  background: var(--color-shell-bg);
+  background: var(--color-boardtree-surface, #fff);
 }
 
 .board-chart-view__card {
@@ -199,6 +257,14 @@ html:not(.dark) .board-chart-view__table {
 }
 
 @include phone {
+  .chart-full-screen-overlay {
+    padding: 8px;
+  }
+
+  .chart-full-screen__head h2 {
+    font-size: 19px;
+  }
+
   .board-chart-view__toolbar {
     padding: 8px $phone-gutter;
     gap: 6px;

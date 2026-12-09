@@ -387,7 +387,7 @@ export type BoardViewDto = {
   source_view_id?: number | null;
   /** Markdown source for a `doc`-type view (see `BoardDocView`) — null/unused for every other kind. */
   doc_content: string | null;
-  /** Chart type/data source/grouping for a `chart`-type view (see `BoardChartView`) — null/unused for every other kind. */
+  /** Chart type/data source/grouping for a `chart`-type view (seeds the tab's Chart widget, see `BoardChartConfigService::starterWidgetSettings`) — null/unused for every other kind. */
   chart_config: BoardChartConfig | null;
   /** Date columns, coloring, group filter and week start for a `calendar`-type view (see `BoardCalendar`), null/unused for every other kind. */
   calendar_config?: BoardCalendarConfig | null;

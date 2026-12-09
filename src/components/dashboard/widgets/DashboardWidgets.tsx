@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import ChartFullScreen from "@/components/board/chart/ChartFullScreen";
 import { Maximize2 } from "lucide-react";
 import type { DashboardWidget, DashboardWidgetKind, DashboardWidgetSettings } from "@/types/dashboard";
 import DashboardGrid from "./DashboardGrid";
@@ -57,13 +58,14 @@ const DashboardWidgets: React.FC<DashboardWidgetsProps> = ({
   }, [last_added_id, onClearLastAdded]);
 
   useEffect(() => {
-    if (!expanded) return;
+    // The Chart full screen handles Escape itself.
+    if (!expanded || widgets.find((widget) => widget.id === expanded.widget_id)?.kind === "chart") return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) setExpanded(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [expanded]);
+  }, [expanded, widgets]);
 
   // A widget deleted while open closes its full screen view.
   const expanded_widget = expanded ? widgets.find((widget) => widget.id === expanded.widget_id) : undefined;
@@ -172,7 +174,17 @@ const DashboardWidgets: React.FC<DashboardWidgetsProps> = ({
         renderWidget={(widget, controls) => renderCard(widget, controls, false)}
       />
 
-      {expanded && expanded_widget &&
+      {expanded && expanded_widget?.kind === "chart" && (
+        <ChartFullScreen
+          key={expanded_widget.id}
+          widget={expanded_widget}
+          is_settings_open_initially={expanded.with_settings}
+          onUpdateSettings={(changes) => onUpdateSettings(expanded_widget.id, changes)}
+          onClose={() => setExpanded(null)}
+        />
+      )}
+
+      {expanded && expanded_widget && expanded_widget.kind !== "chart" &&
         typeof document !== "undefined" &&
         createPortal(
           <div className="widget-expanded-overlay board-chrome-theme" role="dialog" aria-modal="true" aria-label={expanded_widget.title}>
