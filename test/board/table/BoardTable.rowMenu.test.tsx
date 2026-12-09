@@ -5,7 +5,7 @@ import BoardTable, { type BoardTableProps } from "@/components/board/table/Board
 import type { UseBoardTableConfig } from "@/components/board/table/useBoardTable";
 import type { BoardTableGroup } from "@/components/board/table/types";
 import { ThemeProvider } from "@/context/ThemeContext";
-import { makeGroups } from "../../support/tableFixtures";
+import { makeGroup, makeGroups, makeItem, makeNode } from "../../support/tableFixtures";
 
 // The row "..." menu wired through the real table: rows, hover button, menu and the callbacks a real
 // board (TableBoardView) passes in. The server calls themselves are replaced by mocks.
@@ -286,6 +286,81 @@ describe("Duplicate", () => {
     await openMenuOf("Row a1");
     await clickMenu("Duplicate");
     expect(onDuplicateNode).toHaveBeenCalledWith("a1", { with_subitems: false, with_updates: false });
+  });
+});
+
+describe("Duplicate with updates", () => {
+  /** Row a has 3 updates and subitems with 1 and 2, row b has 2 updates, row c has nothing. */
+  const groupsWithUpdates = () => [
+    makeGroup("g1", [
+      makeItem("a", [makeNode("a1", { comment_count: 1 }), makeNode("a2", { comment_count: 2 })], { comment_count: 3 }),
+      makeItem("b", [], { comment_count: 2 }),
+    ]),
+    makeGroup("g2", [makeItem("c")]),
+  ];
+  const panel = () => screen.getByRole("group", { name: "Duplicate" });
+  const option = (name: string) => within(panel()).getByRole("switch", { name });
+
+  test("the panel shows the row's own subitem and update counts", async () => {
+    renderTable({ onDuplicateNode: vi.fn().mockResolvedValue(undefined) }, {}, groupsWithUpdates());
+    await openMenuOf("Row a");
+    await clickMenu("Duplicate");
+    expect(option("Subitems")).toHaveTextContent("2");
+    expect(option("Updates")).toHaveTextContent("6");
+  });
+
+  test("asks the board to duplicate the item with its subitems and updates", async () => {
+    const onDuplicateNode = vi.fn().mockResolvedValue(undefined);
+    renderTable({ onDuplicateNode }, {}, groupsWithUpdates());
+    await openMenuOf("Row a");
+    await clickMenu("Duplicate");
+    await userEvent.click(option("Updates"));
+    await userEvent.click(within(panel()).getByRole("button", { name: "Duplicate" }));
+    expect(onDuplicateNode).toHaveBeenCalledTimes(1);
+    expect(onDuplicateNode).toHaveBeenCalledWith("a", { with_subitems: true, with_updates: true });
+    // The menu closes once the duplicate is asked for.
+    expect(screen.queryByRole("menu", { name: "Item actions" })).toBeNull();
+  });
+
+  test("an item with updates but no subitems only offers Updates as a real choice", async () => {
+    const onDuplicateNode = vi.fn().mockResolvedValue(undefined);
+    renderTable({ onDuplicateNode }, {}, groupsWithUpdates());
+    await openMenuOf("Row b");
+    await clickMenu("Duplicate");
+    expect(option("Subitems")).toBeDisabled();
+    await userEvent.click(option("Updates"));
+    await userEvent.click(within(panel()).getByRole("button", { name: "Duplicate" }));
+    expect(onDuplicateNode).toHaveBeenCalledWith("b", { with_subitems: false, with_updates: true });
+  });
+
+  test("an item with nothing to copy along duplicates straight from the menu", async () => {
+    const onDuplicateNode = vi.fn().mockResolvedValue(undefined);
+    renderTable({ onDuplicateNode }, {}, groupsWithUpdates());
+    await openMenuOf("Row c");
+    await clickMenu("Duplicate");
+    expect(screen.queryByRole("group", { name: "Duplicate" })).toBeNull();
+    expect(onDuplicateNode).toHaveBeenCalledWith("c", { with_subitems: false, with_updates: false });
+  });
+
+  test("a subitem with updates opens the panel with only the Updates option", async () => {
+    const onDuplicateNode = vi.fn().mockResolvedValue(undefined);
+    renderTable({ onDuplicateNode }, {}, groupsWithUpdates());
+    await expandSubitemsOf("Row a");
+    await openMenuOf("Row a2");
+    await clickMenu("Duplicate");
+    expect(within(panel()).queryByRole("switch", { name: "Subitems" })).toBeNull();
+    expect(option("Updates")).toHaveTextContent("2");
+    await userEvent.click(option("Updates"));
+    await userEvent.click(within(panel()).getByRole("button", { name: "Duplicate" }));
+    expect(onDuplicateNode).toHaveBeenCalledWith("a2", { with_subitems: false, with_updates: true });
+  });
+
+  test("without a board behind it, Duplicate copies the row locally", async () => {
+    renderTable({}, {}, groupsWithUpdates());
+    await openMenuOf("Row a");
+    await clickMenu("Duplicate");
+    await userEvent.click(within(panel()).getByRole("button", { name: "Duplicate" }));
+    expect(screen.getByText("Row a (copy)")).toBeInTheDocument();
   });
 });
 

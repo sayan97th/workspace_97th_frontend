@@ -131,6 +131,7 @@ import ConfirmActionModal from "@/components/ui/modal/ConfirmActionModal";
 import ConfirmDeleteDialog from "@/components/ui/modal/ConfirmDeleteDialog";
 import ColumnPermissionsModal from "@/components/board/ColumnPermissionsModal";
 import {
+  addDuplicatesToTree,
   applyGroupOrder,
   copyColumnValuesInTree,
   setColumnValuesInTree,
@@ -2163,19 +2164,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   const handleBulkDuplicate = () =>
     runBulkAction(async (ids) => {
       const duplicates = await boardContentService.duplicateItems(board_id, ids);
-      setItems((current) =>
-        duplicates.reduce(
-          (acc, duplicate) =>
-            duplicate.parent_id == null
-              ? [...acc, duplicate]
-              : mapItemInTree(acc, duplicate.parent_id, (parent) => ({
-                  ...parent,
-                  subitem_count: parent.subitem_count + 1,
-                  children: [...parent.children, duplicate],
-                })),
-          current
-        )
-      );
+      setItems((current) => addDuplicatesToTree(current, duplicates));
     }, "Couldn't duplicate the selected rows. Please try again.");
 
   /** "Move to": a table for items, another parent item for subitems. */
@@ -4658,17 +4647,8 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // the same way `handleCreateTableItem`/`handleCreateTableSubitem` are. ──
   const handleDuplicateTableNode = async (node_id: string, options: DuplicateNodeOptions) => {
     try {
-      const [duplicate] = await boardContentService.duplicateItems(board_id, [Number(node_id)], options);
-      if (!duplicate) return;
-      setItems((current) =>
-        duplicate.parent_id == null
-          ? [...current, duplicate]
-          : mapItemInTree(current, duplicate.parent_id, (item) => ({
-              ...item,
-              subitem_count: item.subitem_count + 1,
-              children: [...item.children, duplicate],
-            }))
-      );
+      const duplicates = await boardContentService.duplicateItems(board_id, [Number(node_id)], options);
+      setItems((current) => addDuplicatesToTree(current, duplicates));
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Couldn't duplicate the row. Please try again."));
     }

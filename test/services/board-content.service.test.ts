@@ -77,6 +77,18 @@ describe("row menu requests", () => {
     expect(calls[0].url).toMatch(/\/api\/boards\/5\/items\/duplicate$/);
   });
 
+  test("Duplicate without options keeps the selection bar behavior: subitems, no updates", async () => {
+    stubFetch(201, { items: [{ id: 9 }, { id: 10 }] });
+    const items = await boardContentService.duplicateItems(5, [7, 8]);
+    expect(calls[0]).toMatchObject({ method: "POST", body: { item_ids: [7, 8], with_subitems: true, with_updates: false } });
+    expect(items.map((item) => item.id)).toEqual([9, 10]);
+  });
+
+  test("Duplicate surfaces a server error to the caller", async () => {
+    stubFetch(500, { message: "Server Error" });
+    await expect(boardContentService.duplicateItems(5, [7], { with_updates: true })).rejects.toBeTruthy();
+  });
+
   test("Duplicate with updates sends with_updates and a request key per call", async () => {
     stubFetch(201, { items: [{ id: 9 }] });
     await boardContentService.duplicateItems(5, [7], { with_updates: true });

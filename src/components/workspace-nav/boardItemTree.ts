@@ -143,6 +143,25 @@ export const insertItemBelowInTree = (items: BoardItemDto[], reference: BoardIte
       }));
 
 /**
+ * Adds the copies a Duplicate returned: a root copy at the end of the list
+ * (the server appended it to its group), a subitem copy at the end of its
+ * parent's subitems, keeping that parent's `subitem_count` in step. The copies'
+ * own counters (updates, files, subitems) come from the response as they are.
+ */
+export const addDuplicatesToTree = (items: BoardItemDto[], duplicates: BoardItemDto[]): BoardItemDto[] =>
+  duplicates.reduce(
+    (acc, duplicate) =>
+      duplicate.parent_id == null
+        ? [...acc, duplicate]
+        : mapItemInTree(acc, duplicate.parent_id, (parent) => ({
+            ...parent,
+            subitem_count: parent.subitem_count + 1,
+            children: [...parent.children, duplicate],
+          })),
+    items
+  );
+
+/**
  * Moves `node` to where the server put it after a convert / move-to-item call
  * (`updated` is that response): out of its old parent (or the root list) and
  * to the end of its new one. Keeps everything the response does not carry, the

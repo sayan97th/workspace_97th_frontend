@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  addDuplicatesToTree,
   findItemInTree,
   insertAfterSibling,
   insertItemBelowInTree,
@@ -199,5 +200,41 @@ describe("patchCommentCountsInTree", () => {
 
     const same = patchCommentCountsInTree(next, (item_id) => (item_id === 2 ? { comment_count: 9, has_viewer_mention: false } : null));
     expect(same).toBe(next);
+  });
+});
+
+describe("addDuplicatesToTree", () => {
+  test("a root copy goes to the end of the list with the counters the server sent", () => {
+    const copy = makeItemDto(4, { name: "Item 1 (copy)", comment_count: 5, attachment_count: 2, subitem_count: 2 });
+    const tree = addDuplicatesToTree(makeItemTree(), [copy]);
+    expect(idsOf(tree)).toEqual([1, 2, 3, 4]);
+    expect(tree[3]).toBe(copy);
+  });
+
+  test("a subitem copy is appended to its parent and the parent count follows", () => {
+    const tree = addDuplicatesToTree(makeItemTree(), [makeSubDto(13, 1, { comment_count: 2 })]);
+    expect(idsOf(tree[0].children)).toEqual([11, 12, 13]);
+    expect(tree[0].subitem_count).toBe(3);
+    expect(tree[0].children[2].comment_count).toBe(2);
+  });
+
+  test("several copies of roots and subitems land together", () => {
+    const tree = addDuplicatesToTree(makeItemTree(), [makeItemDto(4), makeSubDto(13, 1), makeSubDto(14, 1)]);
+    expect(idsOf(tree)).toEqual([1, 2, 3, 4]);
+    expect(idsOf(tree[0].children)).toEqual([11, 12, 13, 14]);
+    expect(tree[0].subitem_count).toBe(4);
+  });
+
+  test("the current tree is never mutated", () => {
+    const tree = makeItemTree();
+    addDuplicatesToTree(tree, [makeItemDto(4), makeSubDto(13, 1)]);
+    expect(idsOf(tree)).toEqual([1, 2, 3]);
+    expect(idsOf(tree[0].children)).toEqual([11, 12]);
+    expect(tree[0].subitem_count).toBe(2);
+  });
+
+  test("no copies returns the tree as it was", () => {
+    const tree = makeItemTree();
+    expect(addDuplicatesToTree(tree, [])).toBe(tree);
   });
 });

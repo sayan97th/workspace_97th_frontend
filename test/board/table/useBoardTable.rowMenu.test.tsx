@@ -284,6 +284,15 @@ describe("Duplicate (local)", () => {
     expect(result.current.state.groups[0].items[1].subs).toHaveLength(0);
   });
 
+  test("with_updates has nothing to copy locally and still copies the row", () => {
+    const { result } = setup();
+    act(() => result.current.actions.duplicateNode("a", { with_subitems: false, with_updates: true }));
+    const items = result.current.state.groups[0].items;
+    expect(items).toHaveLength(3);
+    expect(items[1].name).toBe("Row a (copy)");
+    expect(items[1].subs).toHaveLength(0);
+  });
+
   test("a subitem is copied inside the same parent", () => {
     const { result } = setup();
     act(() => result.current.actions.duplicateNode("a1", { with_subitems: false, with_updates: false }));
