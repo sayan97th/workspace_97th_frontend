@@ -144,7 +144,8 @@ const DashboardFilterPanel: React.FC<DashboardFilterPanelProps> = ({
   const board_filter = (board && board_filters[board_key]) || EMPTY_BOARD_FILTER;
   const total_picks = countAllBoardFilterPicks(board_filters);
   const context = useMemo(() => ({ today: getTodayIso(), current_person_id }), [current_person_id]);
-  const model = useMemo(() => (board && data ? boardFilterModel(board, data.people) : null), [board, data]);
+  // Only while open: on a 30,000 item dashboard these walk every item.
+  const model = useMemo(() => (is_open && board && data ? boardFilterModel(board, data.people) : null), [is_open, board, data]);
 
   // Opening on a widget's funnel jumps to the board it reads, otherwise to a board already filtered.
   useEffect(() => {
@@ -168,13 +169,13 @@ const DashboardFilterPanel: React.FC<DashboardFilterPanelProps> = ({
   }, [is_board_menu_open]);
 
   const totals = useMemo(() => {
-    if (!data) return { visible: 0, total: 0 };
+    if (!data || !is_open) return { visible: 0, total: 0 };
     const filter = { search_query, person_ids, board_filters, current_person_id };
     return {
       visible: filteredItems(data.boards, filter, data.people).length,
       total: data.boards.reduce((sum, entry) => sum + entry.items.length, 0),
     };
-  }, [data, search_query, person_ids, board_filters, current_person_id]);
+  }, [data, is_open, search_query, person_ids, board_filters, current_person_id]);
 
   const counts = useMemo(() => {
     if (!board || !model || !is_open) return {};

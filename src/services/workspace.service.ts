@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import { createRequestCache } from "@/lib/request-cache";
 import type {
   BoardDetail,
   BulkNavItemsPayload,
@@ -41,6 +42,9 @@ export const NAV_ITEM_CHANGED_EVENT = "workspace-nav:item-changed";
 export const notifyNavItemChanged = (): void => {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(NAV_ITEM_CHANGED_EVENT));
 };
+
+/** Workspace rosters, shared between the boards of one page for a few seconds (see `createRequestCache`). */
+const workspace_members_cache = createRequestCache<WorkspaceMember[]>(15_000);
 
 export const workspaceService = {
   /** GET /api/workspaces — the full catalog for the switcher / browse modal. */
@@ -166,6 +170,7 @@ export const workspaceService = {
   /** POST /api/workspaces/{slug}/leave — remove the current user from the workspace. */
   async leaveWorkspace(workspace_slug: string): Promise<void> {
     await apiClient.post(`/api/workspaces/${workspace_slug}/leave`);
+    workspace_members_cache.clear();
   },
 
   /**
@@ -177,10 +182,12 @@ export const workspaceService = {
     workspace_slug: string,
     payload: TransferOwnershipPayload
   ): Promise<TransferOwnershipResult> {
-    return apiClient.post<TransferOwnershipResult>(
+    const result = await apiClient.post<TransferOwnershipResult>(
       `/api/workspaces/${workspace_slug}/transfer-ownership`,
       payload
     );
+    workspace_members_cache.clear();
+    return result;
   },
 
   /** GET /api/workspaces/{slug} — a single workspace's own details (name/mono/color/role/…). */
@@ -205,10 +212,13 @@ export const workspaceService = {
    */
   async getWorkspaceMembers(workspace_slug: string, options: { include_deactivated?: boolean } = {}): Promise<WorkspaceMember[]> {
     const query = options.include_deactivated ? "?include_deactivated=1" : "";
-    const response = await apiClient.get<{ data: WorkspaceMember[] }>(
-      `/api/workspaces/${workspace_slug}/members${query}`
-    );
-    return response.data;
+    const endpoint = `/api/workspaces/${workspace_slug}/members${query}`;
+    // Every board of a dashboard asks for the same roster as it mounts: one request serves them.
+    const members = await workspace_members_cache.get(endpoint, async () => {
+      const response = await apiClient.get<{ data: WorkspaceMember[] }>(endpoint);
+      return response.data;
+    });
+    return [...members];
   },
 
   /**
@@ -225,6 +235,7 @@ export const workspaceService = {
       `/api/workspaces/${workspace_slug}/members/${member_id}`,
       payload
     );
+    workspace_members_cache.clear();
     return response.data;
   },
 
@@ -235,6 +246,7 @@ export const workspaceService = {
    */
   async removeWorkspaceMember(workspace_slug: string, member_id: number): Promise<void> {
     await apiClient.delete(`/api/workspaces/${workspace_slug}/members/${member_id}`);
+    workspace_members_cache.clear();
   },
 
   /**

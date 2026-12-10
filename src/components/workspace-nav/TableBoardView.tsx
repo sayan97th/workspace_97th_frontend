@@ -2,7 +2,7 @@
 import BoardDashboardView from "@/components/dashboard/board-view/BoardDashboardView";
 import { reorderByIds } from "@/components/board/cells/optionOrder";
 import { countryName, docCellTitle, formatHour, formatWeekRange, timeZoneCity } from "@/components/board/table/columnValueFormats";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PALETTE } from "@/lib/color-palette";
 import { format, parseISO } from "date-fns";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -202,6 +202,8 @@ import type {
   UpdateBoardGroupPayload,
   BoardItemDetailDto,
   BoardItemDto,
+  BoardItemsMatchCountsDto,
+  BoardItemsNarrowing,
   BoardItemsPageDto,
   BoardItemValue,
   BoardSavedFilterDto,
@@ -223,6 +225,7 @@ import { PendingMoveProvider } from "@/components/board/automations/pending-move
 import { automationToastRuns, usePendingAutomationMoves } from "@/components/board/automations/pending-move/usePendingAutomationMoves";
 import { BoardPrivacyProvider, type BoardPrivacy } from "@/components/board/privacy/BoardPrivacyContext";
 import type { DashboardBoardFilter } from "@/types/dashboard";
+import DashboardBoardSkeleton from "@/components/dashboard/DashboardBoardSkeleton";
 
 export type WorkspaceViewProps = {
   /** The navigation node whose view is being rendered, plus the workspace it belongs to. */
@@ -297,6 +300,19 @@ const BULK_EDIT_WRITE_DELAY_MS = 400;
  * always, a bigger one streams in page by page as the viewer scrolls through it.
  */
 const GROUP_ITEMS_PAGE_SIZE = 200;
+
+/**
+ * A dashboard's search/filter on one board, loaded a table at a time. Created once the server
+ * counted the matches per table (`counts`); `offsets` holds where each partly loaded table's
+ * next page starts, `complete_group_ids` the tables whose every match is in.
+ */
+type NarrowedLoad = {
+  key: string;
+  narrowing: BoardItemsNarrowing;
+  counts: BoardItemsMatchCountsDto;
+  offsets: Map<number, number>;
+  complete_group_ids: Set<number>;
+};
 
 /** A multi-select cell's raw value, narrowed to the option/person ids it actually holds — `BoardItemValue`'s other array member, `BoardCellFile[]`, is only ever read by a `files` column's own file-list handling. */
 const asStringArray = (value: BoardItemValue): string[] => (Array.isArray(value) ? (value as string[]) : []);
@@ -683,11 +699,14 @@ const TableBoardView: React.FC<TableBoardViewProps> = ({
   const workspace_members = useMemo(() => roster_members.filter((member) => !member.is_deactivated), [roster_members]);
 
   // Only the people added to the board can be assigned, mentioned or notified on it (client request,
-  // monday.com parity). Fetched again whenever who has access changes, see `useBoardMembers`.
-  const board_members_reload_key = useMemo(
-    () => `${board_type}|${access.map((entry) => entry.key).join(",")}`,
-    [board_type, access]
-  );
+  // monday.com parity). Fetched again whenever who has access changes, see `useBoardMembers`. Only a
+  // change made here counts (`access_revision`): the roster's first load used to fetch them twice.
+  const [access_revision, setAccessRevision] = useState(0);
+  const changeAccess = useCallback((next_access: BoardAccessEntry[]) => {
+    setAccess(next_access);
+    setAccessRevision((revision) => revision + 1);
+  }, []);
+  const board_members_reload_key = `${board_type}|${access_revision}`;
   const { members: loaded_board_members } = useBoardMembers(node.id, board_members_reload_key);
   const board_members: WorkspaceMember[] = useMemo(() => {
     const workspace_by_id = new Map(workspace_members.map((member) => [member.id, member]));
@@ -833,7 +852,7 @@ const TableBoardView: React.FC<TableBoardViewProps> = ({
         {has_error ? (
           <p className="dashboard-board__notice">This board could not be loaded.</p>
         ) : (
-          <div className="dashboard-board__loading" aria-label="Loading board" />
+          <DashboardBoardSkeleton />
         )}
       </EmbeddedBoardShell>
     );
@@ -868,7 +887,7 @@ const TableBoardView: React.FC<TableBoardViewProps> = ({
           info={info}
           invite_count={access.length}
           access={access}
-          onAccessChange={setAccess}
+          onAccessChange={changeAccess}
           workspace_members={workspace_members}
           board_members={board_members}
           roster_members={display_roster_members}
@@ -907,7 +926,7 @@ const TableBoardView: React.FC<TableBoardViewProps> = ({
         can_manage={node.can_manage}
         members={workspace_members}
         initial_access={access}
-        onAccessChange={setAccess}
+        onAccessChange={changeAccess}
       />
     </>
   );
@@ -1756,6 +1775,16 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // partly loaded, where its next page starts. A table that fits in one page goes straight
   // into `loaded_group_ids`, exactly as before.
   const [paged_group_offsets, setPagedGroupOffsets] = useState<Map<number, number>>(() => new Map());
+  // A dashboard's search/filter loads its matches per table (see `narrowed` further down). While it
+  // applies, the tables' own requests go to `narrowed_loader_ref` instead of the unfiltered pages.
+  const narrowed_ref = useRef<NarrowedLoad | null>(null);
+  const narrowing_key_ref = useRef<string | null>(null);
+  const narrowed_loader_ref = useRef<((group_id: number, is_whole: boolean) => void) | null>(null);
+  const routeToNarrowed = useCallback((group_id: number, is_whole: boolean): boolean => {
+    if (narrowing_key_ref.current === null) return false;
+    narrowed_loader_ref.current?.(group_id, is_whole);
+    return true;
+  }, []);
 
   /** Records a fetched page: the table is complete, or it remembers where the next page starts. */
   const applyGroupPage = useCallback((group_id: number, page: BoardItemsPageDto) => {
@@ -1788,6 +1817,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   const requestGroupItems = useCallback(
     (group_key: string) => {
       const group_id = Number(group_key);
+      if (routeToNarrowed(group_id, false)) return;
       if (loaded_group_ids.has(group_id) || paged_group_offsets.has(group_id) || loading_group_ids_ref.current.has(group_id)) return;
       loading_group_ids_ref.current.add(group_id);
       boardContentService
@@ -1796,13 +1826,14 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         .catch(() => {})
         .finally(() => loading_group_ids_ref.current.delete(group_id));
     },
-    [board_id, view_tabs.active_view_id, loaded_group_ids, paged_group_offsets, applyGroupPage]
+    [board_id, view_tabs.active_view_id, loaded_group_ids, paged_group_offsets, applyGroupPage, routeToNarrowed]
   );
 
   /** `useBoardTable`'s `onRequestMoreGroupItems` — the viewer scrolled to the end of a partly loaded table's rows: its next page. */
   const requestMoreGroupItems = useCallback(
     (group_key: string) => {
       const group_id = Number(group_key);
+      if (routeToNarrowed(group_id, false)) return;
       const offset = paged_group_offsets.get(group_id);
       if (offset === undefined || loading_group_ids_ref.current.has(group_id)) return;
       loading_group_ids_ref.current.add(group_id);
@@ -1812,7 +1843,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         .catch(() => {})
         .finally(() => loading_group_ids_ref.current.delete(group_id));
     },
-    [board_id, view_tabs.active_view_id, paged_group_offsets, applyGroupPage]
+    [board_id, view_tabs.active_view_id, paged_group_offsets, applyGroupPage, routeToNarrowed]
   );
 
   /**
@@ -1823,6 +1854,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   const requestRemainingGroupItems = useCallback(
     (group_key: string) => {
       const group_id = Number(group_key);
+      if (routeToNarrowed(group_id, true)) return;
       if (!paged_group_offsets.has(group_id) || loading_group_ids_ref.current.has(group_id)) return;
       loading_group_ids_ref.current.add(group_id);
       boardContentService
@@ -1834,7 +1866,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         .catch(() => {})
         .finally(() => loading_group_ids_ref.current.delete(group_id));
     },
-    [board_id, view_tabs.active_view_id, paged_group_offsets, mergeFetchedItems, markGroupsComplete]
+    [board_id, view_tabs.active_view_id, paged_group_offsets, mergeFetchedItems, markGroupsComplete, routeToNarrowed]
   );
 
   /**
@@ -1990,7 +2022,8 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   const is_server_filter_loaded = server_filter !== null && server_filter.key === server_filter_key;
 
   useEffect(() => {
-    if (!server_filter || is_all_items_loaded) return;
+    // A dashboard pages its matches per table instead, see `narrowed` below.
+    if (!server_filter || is_all_items_loaded || is_embedded) return;
     let is_cancelled = false;
     const timeout = window.setTimeout(() => {
       boardContentService
@@ -2009,7 +2042,113 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       is_cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [server_filter, is_all_items_loaded, board_id, view_tabs.active_view_id, mergeFetchedItems, loadAllRemainingGroups]);
+  }, [server_filter, is_all_items_loaded, is_embedded, board_id, view_tabs.active_view_id, mergeFetchedItems, loadAllRemainingGroups]);
+
+  // ── A dashboard's search and filter, paged ──
+  // On a dashboard a board never downloads every match at once (one letter typed in "Type to
+  // filter" used to pull 19 MB from a 30,000 item board, for each connected board). The search
+  // and the filter go out as one narrowing: first how many rows match per table (tiny answer,
+  // the board's match count), then each matching table's rows a page at a time as it nears
+  // the screen, through the same `GroupSection` triggers as unfiltered lazy loading.
+  const narrowed_search = toolbar.search_query.trim();
+  const narrowing_key = is_embedded && (narrowed_search !== "" || server_filter !== null) ? `${narrowed_search}\u0000${server_filter?.key ?? ""}` : null;
+  const narrowing_value = useMemo<BoardItemsNarrowing | null>(
+    () => (narrowing_key === null ? null : { search: narrowed_search, filter: server_filter?.payload ?? null }),
+    // `narrowing_key` already holds the search and the filter's key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [narrowing_key]
+  );
+  const [narrowed, setNarrowed] = useState<NarrowedLoad | null>(null);
+  // Only the load of the narrowing in force counts, an older one is ignored until replaced.
+  const narrowed_current = narrowed !== null && narrowed.key === narrowing_key ? narrowed : null;
+  const narrowed_counts: BoardItemsMatchCountsDto | null = narrowed_current?.counts ?? null;
+  const narrowed_loading_ref = useRef<Set<string>>(new Set());
+  // Tables that asked for rows before the counts came back: loaded once the counts tell they match.
+  const narrowed_waiting_ref = useRef<Set<number>>(new Set());
+  // Layout effects all run before any `IntersectionObserver` callback, so a table asking for rows
+  // always reaches the narrowing of the render it saw.
+  useLayoutEffect(() => {
+    narrowed_ref.current = narrowed;
+    narrowing_key_ref.current = narrowing_key;
+  });
+
+  useEffect(() => {
+    // Tables waiting since before this change keep waiting: they get the new narrowing's rows.
+    narrowed_loading_ref.current.clear();
+    if (narrowing_key === null || narrowing_value === null) {
+      narrowed_waiting_ref.current.clear();
+      return;
+    }
+    const controller = new AbortController();
+    // Typing settles first (the dashboard already waits 300 ms), a quick follow up cancels this one.
+    const timeout = window.setTimeout(() => {
+      boardContentService
+        .getNarrowedMatchCounts(board_id, view_tabs.active_view_id, narrowing_value, controller.signal)
+        .then((counts) =>
+          setNarrowed({ key: narrowing_key, narrowing: narrowing_value, counts, offsets: new Map(), complete_group_ids: new Set() })
+        )
+        .catch(() => {
+          // Every table loaded whole instead, so the board still shows the right rows.
+          if (!controller.signal.aborted) loadAllRemainingGroups();
+        });
+    }, 150);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+    // `loadAllRemainingGroups` is only the failure fallback, a new one must not reload the counts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [narrowing_key, narrowing_value, board_id, view_tabs.active_view_id]);
+
+  /** One page (or, `is_whole`, every remaining match) of a table under the dashboard's narrowing. */
+  const loadNarrowedGroup = useCallback(
+    (group_id: number, is_whole: boolean) => {
+      const current = narrowed_ref.current;
+      // Counts still on their way (or the narrowing just changed): load once they are in.
+      if (!current || current.key !== narrowing_key_ref.current) {
+        narrowed_waiting_ref.current.add(group_id);
+        return;
+      }
+      if (current.complete_group_ids.has(group_id)) return;
+      if ((current.counts.group_counts[String(group_id)] ?? 0) === 0) return;
+      const load_key = `${current.key}\u0001${group_id}`;
+      if (narrowed_loading_ref.current.has(load_key)) return;
+      narrowed_loading_ref.current.add(load_key);
+      const offset = is_whole ? 0 : (current.offsets.get(group_id) ?? 0);
+      boardContentService
+        .getNarrowedGroupItemsPage(board_id, view_tabs.active_view_id, current.narrowing, group_id, offset, is_whole ? null : GROUP_ITEMS_PAGE_SIZE)
+        .then((page) => {
+          if (narrowed_ref.current?.key !== current.key) return;
+          mergeFetchedItems(page.items);
+          setNarrowed((latest) => {
+            if (!latest || latest.key !== current.key) return latest;
+            const offsets = new Map(latest.offsets);
+            const complete_group_ids = new Set(latest.complete_group_ids);
+            if (page.has_more) offsets.set(group_id, page.next_offset);
+            else {
+              offsets.delete(group_id);
+              complete_group_ids.add(group_id);
+            }
+            return { ...latest, offsets, complete_group_ids };
+          });
+        })
+        .catch(() => {})
+        .finally(() => narrowed_loading_ref.current.delete(load_key));
+    },
+    [board_id, view_tabs.active_view_id, mergeFetchedItems]
+  );
+
+  useLayoutEffect(() => {
+    narrowed_loader_ref.current = loadNarrowedGroup;
+  }, [loadNarrowedGroup]);
+
+  // The counts are in: the tables that already asked load now, if they hold a match.
+  useEffect(() => {
+    if (!narrowed_counts) return;
+    const waiting = Array.from(narrowed_waiting_ref.current);
+    narrowed_waiting_ref.current.clear();
+    waiting.forEach((group_id) => loadNarrowedGroup(group_id, false));
+  }, [narrowed_counts, loadNarrowedGroup]);
 
   /**
    * Real server-side search (`BoardItemFilterService::applySearch()`, which
@@ -2022,22 +2161,18 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
    * broad superset, narrowed further client-side. Debounced so each
    * keystroke doesn't fire its own request.
    */
-  // The query whose server matches are already merged into `items`, so a dashboard knows when its count is final.
-  const [searched_query, setSearchedQuery] = useState<string | null>(null);
   useEffect(() => {
     const query = toolbar.search_query.trim();
-    if (!query) return;
+    // A dashboard pages its search matches per table, see `narrowed`.
+    if (!query || is_embedded) return;
     const timeout = window.setTimeout(() => {
       boardContentService
         .getItems(board_id, view_tabs.active_view_id, query)
-        .then((fetched) => {
-          mergeFetchedItems(fetched);
-          setSearchedQuery(query);
-        })
+        .then(mergeFetchedItems)
         .catch(() => {});
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [toolbar.search_query, board_id, view_tabs.active_view_id, mergeFetchedItems]);
+  }, [toolbar.search_query, is_embedded, board_id, view_tabs.active_view_id, mergeFetchedItems]);
 
   // Ctrl/Cmd+F opens (or refocuses) the board's own search box instead of the
   // browser's in-page find, so the Table view's Ctrl/Cmd+F match navigation
@@ -3758,12 +3893,11 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   const onEmbedMatchCountChange = embed?.onMatchCountChange;
   const embed_search_trimmed = embed_search_query.trim();
   const is_embed_filter_active = is_embedded && (embed_search_trimmed !== "" || embed_person_ids_key !== "" || has_embed_board_filter);
-  const is_embed_filter_settled =
-    groups.length === 0 ||
-    is_all_items_loaded ||
-    ((embed_person_ids_key === "" && !has_embed_board_filter) || is_server_filter_loaded) &&
-      (embed_search_trimmed === "" || searched_query === embed_search_trimmed);
-  const embed_match_count = is_embed_filter_active && is_embed_filter_settled && view_tabs.is_view_applied ? filtered_rows.length : null;
+  // Settled once the server counted this board's matches (`narrowed_counts`), before any row
+  // downloads: the count is the server's, the rows load table by table as they near the screen.
+  const is_embed_filter_settled = groups.length === 0 || narrowed_counts !== null;
+  const embed_match_count =
+    is_embed_filter_active && is_embed_filter_settled && view_tabs.is_view_applied ? (narrowed_counts?.total ?? filtered_rows.length) : null;
   useEffect(() => {
     onEmbedMatchCountChange?.(board_id, embed_match_count);
   }, [onEmbedMatchCountChange, board_id, embed_match_count]);
@@ -3927,6 +4061,8 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
 
   // On a dashboard with its filter applied, only the tables that hold a match stay, like monday.com.
   const hide_empty_embed_groups = is_embed_filter_active && is_embed_filter_settled;
+  /** How many rows of a table match the dashboard's narrowing, null when none applies or the count is not in yet. */
+  const narrowedMatchCount = (group_key: string): number | null => (narrowed_counts ? (narrowed_counts.group_counts[group_key] ?? 0) : null);
   /** A chart segment's scope: its rows only, in the tables that hold them (still loading ones wait with a skeleton). */
   const scopedGroups = <TGroup extends { id: string; rows: BoardItemDto[] }>(source: TGroup[]): TGroup[] => {
     if (scope_item_ids === null) return source;
@@ -3936,8 +4072,42 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   };
   const table_groups: BoardTableGroup[] = useMemo(
     () =>
-      scopedGroups(hide_empty_embed_groups ? toolbar.groups.filter((g) => g.rows.length > 0) : toolbar.groups).map((g) => {
+      scopedGroups(
+        hide_empty_embed_groups ? toolbar.groups.filter((g) => g.rows.length > 0 || (narrowedMatchCount(g.id) ?? 0) > 0) : toolbar.groups
+      ).map((g) => {
         const group_id = Number(g.id);
+        const shared = {
+          key: g.id,
+          title: g.name,
+          color: g.accent_color,
+          tint: g.accent_color,
+          is_priority: !!g.is_priority,
+          item_title: item_column_label,
+          sub_title: "Subitem",
+          base_columns: table_base_columns,
+          sub_base_columns: table_sub_base_columns,
+          custom_columns: [],
+          sub_custom_columns: [],
+          items: g.rows.map(adaptTableItem),
+        };
+        // A dashboard's search/filter: the table shows its matches loaded so far and pages in the
+        // rest as the viewer reaches its last row, its count is the server's match count.
+        // Until the counts arrive a table shows the rows it holds, a table holding none waits.
+        if (narrowing_key !== null && scope_item_ids === null) {
+          const match_count = narrowedMatchCount(g.id);
+          const is_complete =
+            is_all_items_loaded ||
+            loaded_group_ids.has(group_id) ||
+            !!narrowed_current?.complete_group_ids.has(group_id) ||
+            (match_count !== null && g.rows.length >= match_count);
+          const is_items_loaded = is_complete || g.rows.length > 0 || !!narrowed_current?.offsets.has(group_id);
+          return {
+            ...shared,
+            is_items_loaded,
+            has_more_items: !is_complete && is_items_loaded && match_count !== null,
+            item_count: match_count ?? g.rows.length,
+          };
+        }
         // `is_all_items_loaded` covers both the eager (non-`"table"` view,
         // or a filter/sort/group-by fallback) case and a "group by column"
         // bucket, whose synthetic `g.id` isn't a real group id at all — at
@@ -3972,7 +4142,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [toolbar.groups, toolbar.visible_subitem_ids, table_base_columns, table_sub_base_columns, item_column_label, is_all_items_loaded, loaded_group_ids, paged_group_offsets, toolbar.search_query, is_server_filter_loaded, groups_by_id, hide_empty_embed_groups, scope_item_ids, scope_group_ids]
+    [toolbar.groups, toolbar.visible_subitem_ids, table_base_columns, table_sub_base_columns, item_column_label, is_all_items_loaded, loaded_group_ids, paged_group_offsets, toolbar.search_query, is_server_filter_loaded, groups_by_id, hide_empty_embed_groups, scope_item_ids, scope_group_ids, narrowing_key, narrowed_current, narrowed_counts]
   );
 
   // ── Drag-and-drop row reordering — persists the Table view's own row/subitem

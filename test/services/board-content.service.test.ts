@@ -211,3 +211,48 @@ describe("paged table rows", () => {
     expect(page).toEqual({ items: [{ id: 1 }, { id: 2 }], has_more: true, next_offset: 202 });
   });
 });
+
+describe("a dashboard's search and filter, paged per table", () => {
+  const narrowing = {
+    search: "launch",
+    filter: {
+      filter_state: { selected_person_ids: ["4"] } as never,
+      today: "2026-12-10",
+      timezone: "America/Bogota",
+    },
+  };
+
+  test("first asks only for the matches per table, in one request with the search and the filter", async () => {
+    stubFetch(200, { data: [], meta: { total: 3, group_counts: { "11": 2, "12": 1 } } });
+    const counts = await boardContentService.getNarrowedMatchCounts(5, 8, narrowing);
+    const url = new URL(calls[0].url, "http://localhost");
+    expect(url.pathname).toMatch(/\/api\/boards\/5\/items$/);
+    expect(url.searchParams.get("only_counts")).toBe("1");
+    expect(url.searchParams.get("search")).toBe("launch");
+    expect(JSON.parse(url.searchParams.get("filter_state") ?? "{}")).toEqual({ selected_person_ids: ["4"] });
+    expect(url.searchParams.get("today")).toBe("2026-12-10");
+    expect(url.searchParams.get("limit")).toBeNull();
+    expect(counts).toEqual({ total: 3, group_counts: { "11": 2, "12": 1 } });
+  });
+
+  test("then loads one table's matches a page at a time", async () => {
+    stubFetch(200, { data: [{ id: 1 }], meta: { has_more: true, next_offset: 400 } });
+    const page = await boardContentService.getNarrowedGroupItemsPage(5, 8, { search: "launch", filter: null }, 11, 200, 200);
+    const url = new URL(calls[0].url, "http://localhost");
+    expect(url.searchParams.getAll("group_ids[]")).toEqual(["11"]);
+    expect(url.searchParams.get("search")).toBe("launch");
+    expect(url.searchParams.get("filter_state")).toBeNull();
+    expect(url.searchParams.get("limit")).toBe("200");
+    expect(url.searchParams.get("offset")).toBe("200");
+    expect(page).toEqual({ items: [{ id: 1 }], has_more: true, next_offset: 400 });
+  });
+
+  test("without a limit it brings every remaining match of the table at once", async () => {
+    stubFetch(200, { data: [{ id: 1 }, { id: 2 }] });
+    const page = await boardContentService.getNarrowedGroupItemsPage(5, null, narrowing, 11, 0, null);
+    const url = new URL(calls[0].url, "http://localhost");
+    expect(url.searchParams.get("limit")).toBeNull();
+    expect(url.searchParams.get("view_id")).toBeNull();
+    expect(page).toEqual({ items: [{ id: 1 }, { id: 2 }], has_more: false, next_offset: 2 });
+  });
+});

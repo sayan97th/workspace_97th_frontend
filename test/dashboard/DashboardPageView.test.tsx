@@ -54,8 +54,11 @@ type EmbedProps = {
   onMatchCountChange: (id: number, count: number | null) => void;
 };
 const match_counts = vi.hoisted(() => new Map<number, number>());
+// How many times each embedded board rendered, to check the page leaves them alone.
+const board_renders = vi.hoisted(() => new Map<number, number>());
 vi.mock("@/components/workspace-nav/TableBoardView", () => ({
   default: function TableBoardViewStub({ node, embed }: { node: { id: number; label: string }; embed: EmbedProps }) {
+    board_renders.set(node.id, (board_renders.get(node.id) ?? 0) + 1);
     const count = match_counts.get(node.id) ?? null;
     useEffect(() => {
       embed.onMatchCountChange(node.id, count);
@@ -138,9 +141,10 @@ const setup = ({
   boards = boardsResponse(),
   can_edit_widgets = true,
   page_node = node(),
-}: { boards?: DashboardBoardsResponse; can_edit_widgets?: boolean; page_node?: BoardDetail } = {}) => {
+  widgets = [table_widget, numbers_widget],
+}: { boards?: DashboardBoardsResponse; can_edit_widgets?: boolean; page_node?: BoardDetail; widgets?: DashboardWidget[] } = {}) => {
   dashboard_service.getBoards.mockResolvedValue(boards);
-  dashboard_service.getWidgets.mockResolvedValue({ data: [table_widget, numbers_widget], can_edit: can_edit_widgets, max_widgets: 30 });
+  dashboard_service.getWidgets.mockResolvedValue({ data: widgets, can_edit: can_edit_widgets, max_widgets: 30 });
   return render(<DashboardPageView node={page_node} breadcrumb={[]} workspace_slug="fulfillment" />);
 };
 
@@ -151,6 +155,7 @@ beforeEach(() => {
   navigation.replace.mockReset();
   navigation.search = "";
   match_counts.clear();
+  board_renders.clear();
   dashboard_service.getMembers.mockResolvedValue({ data: [], can_manage: true });
   dashboard_service.getWidgetData.mockResolvedValue(empty_data);
   dashboard_service.getBoardOptions.mockResolvedValue([]);
@@ -421,5 +426,66 @@ describe("DashboardPageView: favorites", () => {
     await user.click(screen.getByRole("button", { name: "Add to favorites" }));
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Add to favorites" })).toHaveAttribute("aria-pressed", "false"));
+  });
+});
+
+describe("DashboardPageView: big dashboards", () => {
+  const saved_person_filter = { search_query: "", person_ids: ["1"], board_filters: {} };
+
+  test("a dashboard of Table widgets never downloads the board data, the Filter panel asks for it", async () => {
+    const user = userEvent.setup();
+    setup({ widgets: [table_widget] });
+    await screen.findByRole("region", { name: "Widget Table" });
+    await waitFor(() => expect(dashboard_service.getBoards).toHaveBeenCalled());
+
+    expect(dashboard_service.getWidgetData).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await waitFor(() => expect(dashboard_service.getWidgetData).toHaveBeenCalledTimes(1));
+  });
+
+  test("typing in the filter box leaves the boards alone until typing settles", async () => {
+    const user = userEvent.setup();
+    setup({ boards: boardsResponse({ settings: saved_person_filter }) });
+    // The saved People filter mounts the boards right away.
+    await screen.findByTestId("embedded-board-10");
+    await screen.findByTestId("embedded-board-20");
+    await waitFor(() => expect(dashboard_service.getWidgetData).toHaveBeenCalled());
+    const renders_before = new Map(board_renders);
+
+    await user.type(screen.getByRole("textbox", { name: "Filter items on every board" }), "abc");
+
+    expect(board_renders.get(10)).toBe(renders_before.get(10));
+    expect(board_renders.get(20)).toBe(renders_before.get(20));
+    // Once typing settles every board gets the text.
+    await waitFor(() => expect(screen.getByTestId("embedded-board-10")).toHaveAttribute("data-search", "abc"));
+  });
+
+  test("an active filter loads the boards two at a time, the rest wait their turn", async () => {
+    setup({
+      boards: boardsResponse({
+        data: [connectedBoard(10, "Kids Fiction"), connectedBoard(20, "Adult Fiction"), connectedBoard(30, "Poetry")],
+        settings: saved_person_filter,
+      }),
+    });
+
+    await screen.findByTestId("embedded-board-10");
+    expect(screen.getByTestId("embedded-board-20")).toBeInTheDocument();
+    // Neither reported a count yet, so the third board still waits with its skeleton.
+    expect(screen.queryByTestId("embedded-board-30")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Loading board")).toBeInTheDocument();
+  });
+
+  test("a board that reports its count lets the next one load", async () => {
+    match_counts.set(10, 2);
+    match_counts.set(20, 1);
+    setup({
+      boards: boardsResponse({
+        data: [connectedBoard(10, "Kids Fiction"), connectedBoard(20, "Adult Fiction"), connectedBoard(30, "Poetry")],
+        settings: saved_person_filter,
+      }),
+    });
+
+    expect(await screen.findByTestId("embedded-board-30")).toBeInTheDocument();
   });
 });

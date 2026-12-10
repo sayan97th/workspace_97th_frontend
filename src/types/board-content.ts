@@ -314,6 +314,22 @@ export type BoardItemsPageDto = {
   next_offset: number;
 };
 
+/**
+ * A search and/or server filter applied to a board, sent as one request: `search` matches item
+ * names and values, `filter` is the toolbar's Person/Quick/Advanced state. How a dashboard asks
+ * a big board for its matches a table and a page at a time.
+ */
+export type BoardItemsNarrowing = {
+  search: string;
+  filter: BoardItemsServerFilter | null;
+};
+
+/** `GET /api/boards/{id}/items?only_counts=1`, matching root rows per table (group id as a string key). */
+export type BoardItemsMatchCountsDto = {
+  total: number;
+  group_counts: Record<string, number>;
+};
+
 /** One line of a board item's subtask checklist — see `BoardItemDto.checklist_total_count`. */
 export type BoardItemChecklistItemDto = {
   id: number;

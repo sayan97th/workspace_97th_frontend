@@ -33,6 +33,8 @@ import type {
   ReorderBoardColumnsPayload,
   ReorderBoardItemsPayload,
   BoardItemsServerFilter,
+  BoardItemsNarrowing,
+  BoardItemsMatchCountsDto,
   DuplicateBoardViewPayload,
   SaveBoardViewPayload,
   UpdateBoardColumnPayload,
@@ -54,6 +56,19 @@ export interface DuplicateItemsOptions {
 /** One id per duplicate click, the API answers a repeat of it with the copies it already made. */
 const createRequestKey = (): string =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `duplicate-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+/** The query string of a search and/or filter, the same shape `getItems` sends for each on its own. */
+const narrowingParams = (view_id: number | null | undefined, narrowing: BoardItemsNarrowing): URLSearchParams => {
+  const params = new URLSearchParams();
+  if (view_id) params.set("view_id", String(view_id));
+  if (narrowing.search) params.set("search", narrowing.search);
+  if (narrowing.filter) {
+    params.set("filter_state", JSON.stringify(narrowing.filter.filter_state));
+    params.set("today", narrowing.filter.today);
+    params.set("timezone", narrowing.filter.timezone);
+  }
+  return params;
+};
 
 /**
  * Talks to the Laravel "table board" engine (`App\Http\Controllers\Board\*`)
@@ -339,6 +354,49 @@ export const boardContentService = {
     const params = new URLSearchParams();
     if (view_id) params.set("view_id", String(view_id));
     params.append("group_ids[]", String(group_id));
+    params.set("limit", String(limit));
+    params.set("offset", String(offset));
+    const response = await apiClient.get<{ data: BoardItemDto[]; meta: { has_more: boolean; next_offset: number } }>(
+      `/api/boards/${board_id}/items?${params.toString()}`
+    );
+    return { items: response.data, has_more: response.meta.has_more, next_offset: response.meta.next_offset };
+  },
+
+  /**
+   * GET /api/boards/{board_id}/items?only_counts=1 with a search and/or filter: how many root
+   * rows match in each table, no rows. Lets a dashboard show a board's match count and its
+   * matching tables before any row downloads.
+   */
+  async getNarrowedMatchCounts(
+    board_id: number,
+    view_id: number | null | undefined,
+    narrowing: BoardItemsNarrowing,
+    signal?: AbortSignal
+  ): Promise<BoardItemsMatchCountsDto> {
+    const params = narrowingParams(view_id, narrowing);
+    params.set("only_counts", "1");
+    const response = await apiClient.get<{ meta: BoardItemsMatchCountsDto }>(`/api/boards/${board_id}/items?${params.toString()}`, { signal });
+    return { total: response.meta.total, group_counts: response.meta.group_counts ?? {} };
+  },
+
+  /**
+   * One page of a table's rows matching a search and/or filter, in row order. `limit` omitted
+   * returns every remaining match of that table (a folded table's summary needs them all).
+   */
+  async getNarrowedGroupItemsPage(
+    board_id: number,
+    view_id: number | null | undefined,
+    narrowing: BoardItemsNarrowing,
+    group_id: number,
+    offset: number,
+    limit: number | null
+  ): Promise<BoardItemsPageDto> {
+    const params = narrowingParams(view_id, narrowing);
+    params.append("group_ids[]", String(group_id));
+    if (limit === null) {
+      const response = await apiClient.get<{ data: BoardItemDto[] }>(`/api/boards/${board_id}/items?${params.toString()}`);
+      return { items: response.data, has_more: false, next_offset: offset + response.data.length };
+    }
     params.set("limit", String(limit));
     params.set("offset", String(offset));
     const response = await apiClient.get<{ data: BoardItemDto[]; meta: { has_more: boolean; next_offset: number } }>(

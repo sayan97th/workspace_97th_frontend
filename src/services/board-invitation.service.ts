@@ -1,4 +1,5 @@
 import { apiClient, persistSession } from "@/lib/api-client";
+import { createRequestCache } from "@/lib/request-cache";
 import type { AuthResponse } from "@/types/auth";
 import type {
   AcceptBoardInvitationPayload,
@@ -9,6 +10,12 @@ import type {
   BoardMember,
   InviteBoardViewersResult,
 } from "@/types/board-invitation";
+
+/**
+ * Requests for one board's members in flight at the same moment share one answer. Nothing is
+ * reused once it settled: a board asks again right after an invite and must see the new people.
+ */
+const board_members_cache = createRequestCache<BoardMember[]>(0);
 
 /**
  * Talks to the Laravel board-invitation endpoints, granting view access to a
@@ -37,8 +44,12 @@ export const boardInvitationService = {
    * mention and Notify pickers offer, the API refuses everyone else too.
    */
   async listMembers(board_id: number): Promise<BoardMember[]> {
-    const response = await apiClient.get<{ data: BoardMember[] }>(`/api/boards/${board_id}/members`);
-    return response.data;
+    // The dashboard's People filter and the board itself ask at the same time: one request.
+    const members = await board_members_cache.get(String(board_id), async () => {
+      const response = await apiClient.get<{ data: BoardMember[] }>(`/api/boards/${board_id}/members`);
+      return response.data;
+    });
+    return [...members];
   },
 
   /** POST /api/boards/{id}/invitations — invite one or more emails to view the board. */

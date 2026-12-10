@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { BoardPersonOption } from "@/components/board/toolbar/types";
-import TableBoardView, { type DashboardBoardEmbed, type DashboardBoardScope } from "@/components/workspace-nav/TableBoardView";
+import type { DashboardBoardScope } from "@/components/workspace-nav/TableBoardView";
 import { createDashboardItemPanelCoordinator } from "./itemPanelCoordinator";
 import type { WorkspaceViewProps } from "@/components/workspace-nav/TableBoardView";
 import Tooltip from "@/components/ui/tooltip/Tooltip";
@@ -20,8 +20,8 @@ import { workspaceService } from "@/services/workspace.service";
 import type { DashboardBoardFilter, DashboardConnectedBoard, DashboardMember, DashboardScope, DashboardSettings } from "@/types/dashboard";
 import type { WorkspaceMember } from "@/types/workspace";
 import ConnectBoardsModal from "./ConnectBoardsModal";
-import DashboardBoardHeader from "./DashboardBoardHeader";
-import DashboardLazyBoard from "./DashboardLazyBoard";
+import DashboardStackBoard, { type DashboardEmbedBase } from "./DashboardStackBoard";
+import { createBoardMountQueue } from "./boardMountQueue";
 import DashboardPeopleFilter from "./DashboardPeopleFilter";
 import DashboardFilterPanel from "./filter/DashboardFilterPanel";
 import { countAllBoardFilterPicks, normalizeBoardFilters, sameBoardFilters } from "./filter/dashboardFilter";
@@ -30,6 +30,7 @@ import AddWidgetMenu from "./widgets/AddWidgetMenu";
 import { DashboardWidgetProvider, type DashboardWidgetContextValue } from "./widgets/DashboardWidgetContext";
 import DashboardWidgets from "./widgets/DashboardWidgets";
 import WidgetCenterModal from "./widgets/WidgetCenterModal";
+import { DATA_WIDGET_KINDS } from "./widgets/widgetCatalog";
 import useDashboardWidgetData from "./widgets/useDashboardWidgetData";
 import useDashboardWidgets from "./widgets/useDashboardWidgets";
 import "./dashboard.scss";
@@ -123,6 +124,8 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   const [collapsed_ids, setCollapsedIds] = useState<number[]>(() => readCollapsedIds(dashboard_id));
   // One item panel open at a time across the connected boards, without rendering them all on open.
   const [item_panel] = useState(createDashboardItemPanelCoordinator);
+  // Boards that must load out of sight (an active filter needs every count) load a few at a time.
+  const [mount_queue] = useState(() => createBoardMountQueue());
   const [is_favorite, setIsFavorite] = useState(node.is_favorite);
   const [people, setPeople] = useState<BoardPersonOption[]>([]);
   const [board_filters, setBoardFilters] = useState<Record<string, DashboardBoardFilter>>({});
@@ -194,8 +197,9 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
         if (!cancelled) setMembers(response.data);
       })
       .catch(() => {});
+    // Same request the boards make (deactivated people included), so they share one answer.
     workspaceService
-      .getWorkspaceMembers(node.workspace.slug)
+      .getWorkspaceMembers(node.workspace.slug, { include_deactivated: true })
       .then((data) => {
         if (!cancelled) setWorkspaceMembers(data.filter((member) => !member.is_deactivated));
       })
@@ -217,7 +221,14 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   );
   const accessible_key = accessible_board_ids.join(",");
   const connected_key = (connected ?? []).map((entry) => entry.id).join(",");
-  const widget_data = useDashboardWidgetData(widget_scope, connected_key, connected !== null);
+  // The board data downloads only once something reads it (on a 30,000 item dashboard it is
+  // megabytes): a data widget on the dashboard, the Filter panel, or a widget's settings
+  // (`requestData`). A dashboard of Table widgets never pays for it.
+  const [is_data_requested, setIsDataRequested] = useState(false);
+  const has_data_widget = (widgets_state.widgets ?? []).some((widget) => DATA_WIDGET_KINDS.has(widget.kind));
+  const is_data_wanted = has_data_widget || is_filter_panel_open || is_data_requested;
+  const requestData = useCallback(() => setIsDataRequested(true), []);
+  const widget_data = useDashboardWidgetData(widget_scope, connected_key, connected !== null && is_data_wanted);
 
   // The People filter offers everyone added to at least one connected board, the viewer first.
   useEffect(() => {
@@ -256,11 +267,16 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
     };
   }, [accessible_key, user]);
 
-  const handleMatchCountChange = useCallback((board_id: number, count: number | null) => {
-    setMatchCounts((current) => (current[board_id] === count ? current : { ...current, [board_id]: count }));
-  }, []);
+  const handleMatchCountChange = useCallback(
+    (board_id: number, count: number | null) => {
+      // Counted: this board's first load is done, the next queued board may start.
+      if (count !== null) mount_queue.release(board_id);
+      setMatchCounts((current) => (current[board_id] === count ? current : { ...current, [board_id]: count }));
+    },
+    [mount_queue]
+  );
 
-  const toggleCollapsed = (board_id: number) => {
+  const toggleCollapsed = useCallback((board_id: number) => {
     setCollapsedIds((current) => {
       const next = current.includes(board_id) ? current.filter((id) => id !== board_id) : [...current, board_id];
       try {
@@ -270,7 +286,7 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
       }
       return next;
     });
-  };
+  }, [dashboard_id]);
 
   const handleSaveBoards = async (board_ids: number[]) => {
     const data = await dashboardService.syncBoards(dashboard_id, board_ids);
@@ -314,17 +330,17 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
     }
   };
 
-  const clearFilter = () => {
+  const clearFilter = useCallback(() => {
     setSearchInput("");
     setSearchQuery("");
     setPersonIds([]);
     setBoardFilters({});
-  };
+  }, []);
 
-  const openFilterPanel = (board_id: number | null = null) => {
+  const openFilterPanel = useCallback((board_id: number | null = null) => {
     setFilterBoardId(board_id);
     setIsFilterPanelOpen(true);
-  };
+  }, []);
 
   // Every expanded board answered and none of them has a match: one clear message for the page.
   const expanded_accessible_ids = accessible_board_ids.filter((id) => !collapsed_ids.includes(id));
@@ -333,7 +349,7 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
     expanded_accessible_ids.length > 0 &&
     expanded_accessible_ids.every((id) => match_counts[id] === 0);
 
-  const embed_base = useMemo(
+  const embed_base = useMemo<DashboardEmbedBase>(
     () => ({
       search_query: trimmed_search,
       person_ids,
@@ -347,61 +363,49 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   const connect_label = connected_count === 1 ? "1 connected board" : `${connected_count} connected boards`;
 
   /** The Table widget's content: each connected board's Main table, stacked (`board_ids` narrows it). */
-  const renderBoardsStack = (board_ids: number[], scopes: Record<number, DashboardBoardScope> | null = null) => {
-    if (!connected) return <BoardLoadingSpinner />;
-    const entries = board_ids.length > 0 ? connected.filter((entry) => board_ids.includes(entry.id)) : connected;
-    const listed = entries.length > 0 ? entries : connected;
-    // A chart's items only live on some boards: the others leave the stack.
-    const shown = scopes ? listed.filter((entry) => scopes[entry.id]) : listed;
+  const renderBoardsStack = useCallback(
+    (board_ids: number[], scopes: Record<number, DashboardBoardScope> | null = null) => {
+      if (!connected) return <BoardLoadingSpinner />;
+      const entries = board_ids.length > 0 ? connected.filter((entry) => board_ids.includes(entry.id)) : connected;
+      const listed = entries.length > 0 ? entries : connected;
+      // A chart's items only live on some boards: the others leave the stack.
+      const shown = scopes ? listed.filter((entry) => scopes[entry.id]) : listed;
 
-    return (
-      <>
-        {has_no_results && !scopes && (
-          <div className="dashboard-no-results" role="status">
-            <span>No items match this filter</span>
-            <button type="button" onClick={clearFilter}>
-              Clear filter
-            </button>
-          </div>
-        )}
-        {shown.map((entry) => {
-          const is_collapsed = collapsed_ids.includes(entry.id);
-          const header = (
-            <DashboardBoardHeader
-              entry={entry}
-              is_collapsed={is_collapsed}
-              onToggleCollapsed={() => toggleCollapsed(entry.id)}
-              match_count={is_filter_active && !is_collapsed ? (match_counts[entry.id] ?? null) : null}
-            />
-          );
-
-          if (!entry.board || is_collapsed) {
+      return (
+        <>
+          {has_no_results && !scopes && (
+            <div className="dashboard-no-results" role="status">
+              <span>No items match this filter</span>
+              <button type="button" onClick={clearFilter}>
+                Clear filter
+              </button>
+            </div>
+          )}
+          {shown.map((entry) => {
+            const is_collapsed = collapsed_ids.includes(entry.id);
+            const scope = scopes?.[entry.id] ?? null;
+            // An active filter needs every board's match count ("No items match this filter"),
+            // so every board loads then, a few at a time through `mount_queue`.
             return (
-              <section key={entry.id} className={`dashboard-board ${entry.board ? "" : "dashboard-board--locked"}`}>
-                {header}
-              </section>
-            );
-          }
-
-          const board = entry.board;
-          const scope = scopes?.[entry.id] ?? null;
-          const embed: DashboardBoardEmbed = { ...embed_base, board_filter: board_filters[String(entry.id)] ?? null, header, scope };
-          // An active filter needs every board's match count ("No items match this filter"),
-          // and the server narrows each board to its matches, so every board loads then.
-          return (
-            <DashboardLazyBoard key={entry.id} header={header} is_forced={is_filter_active || scope !== null}>
-              <TableBoardView
-                node={board}
-                breadcrumb={[...board.breadcrumb.map((crumb) => crumb.label), board.label]}
-                workspace_slug={board.workspace.slug}
-                embed={embed}
+              <DashboardStackBoard
+                key={entry.id}
+                entry={entry}
+                is_collapsed={is_collapsed}
+                match_count={is_filter_active && !is_collapsed ? (match_counts[entry.id] ?? null) : null}
+                embed_base={embed_base}
+                board_filter={board_filters[String(entry.id)] ?? null}
+                scope={scope}
+                is_forced={is_filter_active || scope !== null}
+                mount_queue={mount_queue}
+                onToggleCollapsed={toggleCollapsed}
               />
-            </DashboardLazyBoard>
-          );
-        })}
-      </>
-    );
-  };
+            );
+          })}
+        </>
+      );
+    },
+    [connected, has_no_results, clearFilter, collapsed_ids, is_filter_active, match_counts, embed_base, board_filters, mount_queue, toggleCollapsed]
+  );
 
   const current_person_id = user ? String(user.id) : null;
   const widget_filter = useMemo(
@@ -409,20 +413,43 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
     [trimmed_search, person_ids, board_filters, current_person_id]
   );
 
-  const widget_context: DashboardWidgetContextValue = {
-    dashboard_id,
-    source: "dashboard",
-    data: widget_data.data,
-    has_data_error: widget_data.has_error,
-    filter: widget_filter,
-    openFilter: openFilterPanel,
-    connected_count,
-    can_edit: widgets_state.can_edit,
-    is_editing,
-    openConnectBoards: () => setIsConnectOpen(true),
-    refreshData: () => void widget_data.refresh(),
-    renderBoardsStack,
-  };
+  const openConnectBoards = useCallback(() => setIsConnectOpen(true), []);
+  const refreshWidgetData = widget_data.refresh;
+  const refreshData = useCallback(() => void refreshWidgetData(), [refreshWidgetData]);
+
+  // Memoized: every widget reads this context, a new object on each render re-rendered them all
+  // (and every board inside the Table widget) on each keystroke of the filter box.
+  const widget_context = useMemo<DashboardWidgetContextValue>(
+    () => ({
+      dashboard_id,
+      source: "dashboard",
+      data: widget_data.data,
+      has_data_error: widget_data.has_error,
+      filter: widget_filter,
+      openFilter: openFilterPanel,
+      connected_count,
+      can_edit: widgets_state.can_edit,
+      is_editing,
+      openConnectBoards,
+      refreshData,
+      requestData,
+      renderBoardsStack,
+    }),
+    [
+      dashboard_id,
+      widget_data.data,
+      widget_data.has_error,
+      widget_filter,
+      openFilterPanel,
+      connected_count,
+      widgets_state.can_edit,
+      is_editing,
+      openConnectBoards,
+      refreshData,
+      requestData,
+      renderBoardsStack,
+    ]
+  );
 
   const renderBody = () => {
     if (has_error || widgets_state.has_error) {

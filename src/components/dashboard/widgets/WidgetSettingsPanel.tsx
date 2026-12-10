@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Check, Settings, X } from "lucide-react";
 import { PALETTE } from "@/lib/color-palette";
 import type { DashboardAggregate, DashboardWidget, DashboardWidgetSettings } from "@/types/dashboard";
@@ -83,7 +83,9 @@ export type WidgetSettingsPanelProps = {
  * which boards it reads and how, per kind. Every change shows on the widget right away.
  */
 const WidgetSettingsPanel: React.FC<WidgetSettingsPanelProps> = ({ widget, onChange, onClose }) => {
-  const { data, source, filter } = useDashboardWidgetContext();
+  const { data, source, filter, requestData } = useDashboardWidgetContext();
+  // The board picker and the column pickers read the board data.
+  useEffect(() => requestData?.(), [requestData]);
   const settings = widget.settings;
   const entry = getCatalogEntry(widget.kind);
   const boards = useMemo(() => (data ? widgetBoards(data, settings) : []), [data, settings]);

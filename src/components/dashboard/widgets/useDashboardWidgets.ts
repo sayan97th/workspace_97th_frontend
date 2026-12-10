@@ -201,6 +201,9 @@ const useDashboardWidgets = (target_scope: DashboardScope) => {
     [target_scope, commit, toast]
   );
 
+  // Stable, so the widget grid's highlight timer is not restarted by every dashboard render.
+  const clearLastAdded = useCallback(() => setLastAddedId(null), []);
+
   return {
     widgets,
     board_view_settings,
@@ -208,7 +211,7 @@ const useDashboardWidgets = (target_scope: DashboardScope) => {
     max_widgets,
     has_error,
     last_added_id,
-    clearLastAdded: () => setLastAddedId(null),
+    clearLastAdded,
     addWidget,
     renameWidget,
     updateSettings,

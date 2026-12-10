@@ -368,23 +368,143 @@ html:not(.dark) .dashboard-page {
   font-size: 14px;
 }
 
-// Board stays in place while its tables load, a soft shimmering bar where the first table goes.
-.dashboard-board__loading {
-  height: 120px;
-  margin: 8px 0 0 32px;
-  border-radius: 8px;
-  background: linear-gradient(90deg, $dashboard-hover 0%, var(--color-boardtree-hover-strong) 50%, $dashboard-hover 100%);
-  background-size: 200% 100%;
-  animation: dashboard-shimmer 1.4s ease-in-out infinite;
+// ── Board skeleton ───────────────────────────────────────────────────────────
+// A board waiting for its turn or its first rows keeps the shape of the table it becomes, so
+// nothing jumps when it arrives. One sweep layer moves across the block (transform only, no
+// repaint of each bar), the bars themselves stay still.
+
+$skeleton-fill: var(--color-boardtree-hover);
+$skeleton-fill-strong: var(--color-boardtree-hover-strong);
+$skeleton-row-height: 36px;
+
+.dashboard-board-skeleton {
+  margin: 10px 0 0 32px;
+  max-width: 1040px;
 }
 
-@keyframes dashboard-shimmer {
-  from {
-    background-position: 100% 0;
+.dashboard-board-skeleton__group {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  gap: 10px;
+}
+
+.dashboard-board-skeleton__chevron {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: $dashboard-accent;
+  opacity: 0.35;
+}
+
+.dashboard-board-skeleton__table {
+  position: relative;
+  overflow: hidden;
+  margin-top: 4px;
+  border-radius: 8px;
+  // The board's own group stripe, faded, on the left edge like a real table.
+  box-shadow: inset 6px 0 0 color-mix(in srgb, #{$dashboard-accent} 35%, transparent);
+}
+
+.dashboard-board-skeleton__row {
+  display: grid;
+  height: $skeleton-row-height;
+  grid-template-columns: minmax(180px, 2.6fr) repeat(4, minmax(84px, 1fr));
+  border-bottom: 1px solid $dashboard-line;
+
+  &:last-of-type {
+    border-bottom: 0;
+  }
+}
+
+.dashboard-board-skeleton__row--head {
+  height: 34px;
+}
+
+.dashboard-board-skeleton__cell {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border-left: 1px solid $dashboard-line;
+
+  &--name {
+    justify-content: flex-start;
+    padding-left: 22px;
+    border-left: 0;
+  }
+}
+
+.dashboard-board-skeleton__bar {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: $skeleton-fill-strong;
+
+  &--title {
+    width: 150px;
+    height: 14px;
+    background: color-mix(in srgb, #{$dashboard-accent} 30%, transparent);
   }
 
+  &--count {
+    width: 56px;
+    background: $skeleton-fill;
+  }
+}
+
+.dashboard-board-skeleton__pill {
+  display: block;
+  width: 100%;
+  height: 24px;
+  border-radius: 6px;
+  background: $skeleton-fill;
+
+  &--round {
+    width: 26px;
+    border-radius: 50%;
+  }
+}
+
+.dashboard-board-skeleton__sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--color-boardtree-surface, #fff) 70%, transparent) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: dashboard-skeleton-sweep 1.5s ease-in-out infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+
+@keyframes dashboard-skeleton-sweep {
   to {
-    background-position: -100% 0;
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-board-skeleton__sweep {
+    display: none;
+  }
+}
+
+@include phone {
+  .dashboard-board-skeleton {
+    margin-left: 8px;
+  }
+
+  .dashboard-board-skeleton__row {
+    grid-template-columns: minmax(140px, 1fr) repeat(2, 72px);
+
+    .dashboard-board-skeleton__cell:nth-child(n + 4) {
+      display: none;
+    }
   }
 }
 

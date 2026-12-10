@@ -138,6 +138,20 @@ export const WIDGET_CATEGORY_LABELS: Record<WidgetCategory, string> = {
   content: "Content",
 };
 
+/**
+ * Widgets drawn from the dashboard's board data (`DashboardWidgetData`). The others (Table reads
+ * its boards itself, Text, Countdown, Clock) never need it, so a dashboard holding only those
+ * skips downloading it.
+ */
+export const DATA_WIDGET_KINDS: ReadonlySet<DashboardWidgetKind> = new Set<DashboardWidgetKind>([
+  "chart",
+  "numbers",
+  "battery",
+  "calendar",
+  "gantt",
+  "files_gallery",
+]);
+
 export const getCatalogEntry = (kind: DashboardWidgetKind): WidgetCatalogEntry =>
   WIDGET_CATALOG.find((entry) => entry.kind === kind) ?? WIDGET_CATALOG[0];
 

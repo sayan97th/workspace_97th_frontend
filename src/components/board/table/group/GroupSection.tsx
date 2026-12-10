@@ -99,7 +99,13 @@ export default function GroupSection({
   const section_ref = useRef<HTMLDivElement>(null);
   const has_requested_ref = useRef(false);
   useEffect(() => {
-    if (is_items_loaded || has_requested_ref.current) return;
+    // Loaded rows can go stale (a dashboard's search or filter changed what the table shows):
+    // a table that turns back to "not loaded" asks again.
+    if (is_items_loaded) {
+      has_requested_ref.current = false;
+      return;
+    }
+    if (has_requested_ref.current) return;
     const node = section_ref.current;
     if (!node) return;
 
