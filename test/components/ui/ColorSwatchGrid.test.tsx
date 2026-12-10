@@ -131,4 +131,21 @@ describe("ColorSwatchGrid custom color", () => {
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(onSelect).toHaveBeenCalledWith(`#${typed.toLowerCase()}`);
   });
+
+  test("a disabled grid disables Custom color too", () => {
+    render(<ColorSwatchGrid value={null} onSelect={vi.fn()} disabled />);
+    expect(screen.getByRole("button", { name: "Custom color" })).toBeDisabled();
+  });
+
+  test("Tab moves from the palette to Custom color, and Back returns focus to it", async () => {
+    render(<ColorSwatchGrid value={PALETTE.red} onSelect={vi.fn()} />);
+    swatch("Red", PALETTE.red).focus();
+    await userEvent.tab();
+    const custom_button = screen.getByRole("button", { name: "Custom color" });
+    expect(custom_button).toHaveFocus();
+
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Back to palette" }));
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Custom color" })).toHaveFocus());
+  });
 });
