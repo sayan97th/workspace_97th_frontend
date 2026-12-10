@@ -29,6 +29,7 @@ const StatusPill: React.FC<StatusPillProps> = ({ label, bg, color, variant = "so
         <span
           className="max-w-full truncate rounded-full bg-[var(--option-pill-color)] px-3 py-1 text-[11.5px] font-medium text-[var(--option-pill-ink)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]"
           style={optionPillVars(bg)}
+          title={label}
         >
           {label}
         </span>
@@ -37,10 +38,11 @@ const StatusPill: React.FC<StatusPillProps> = ({ label, bg, color, variant = "so
   }
   return (
     <div
-      className="flex h-full w-full items-center justify-center text-center text-[12.5px] font-medium"
+      className="flex h-full w-full min-w-0 items-center justify-center overflow-hidden px-2 text-center text-[12.5px] font-medium"
       style={{ backgroundColor: bg, color }}
+      title={label}
     >
-      {label}
+      <span className="min-w-0 truncate">{label}</span>
     </div>
   );
 };

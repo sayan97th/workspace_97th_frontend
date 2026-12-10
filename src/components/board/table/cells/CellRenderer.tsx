@@ -34,6 +34,7 @@ import DependencyCell from "./DependencyCell";
 import TimeTrackingCell from "./TimeTrackingCell";
 import { LiveDeadlineIndicator } from "./DeadlineIndicator";
 import ExpandableTextCell from "./ExpandableTextCell";
+import OptionCellLabel from "./OptionCellLabel";
 import ChecklistMenu from "../menus/ChecklistMenu";
 import {
   ColorPickerCell,
@@ -150,10 +151,11 @@ export default function CellRenderer({ node_id, column, values, node_name, state
     const defs = column.options ?? state.status_defs;
     const def = findDef(defs, asString(value));
     const bg = def?.color || EMPTY_LABEL_COLOR;
+    const status_label = def?.label ?? asString(value);
     return (
-      <div className="relative flex-1">
-        <button type="button" onClick={openMenu} title={def?.label ?? asString(value)} className="flex h-full w-full min-w-0 items-center justify-center px-2 text-board-cell" style={{ background: bg, color: OPTION_LABEL_INK }}>
-          <span className="truncate">{def?.label ?? asString(value)}</span>
+      <div className="relative min-w-0 flex-1">
+        <button type="button" onClick={openMenu} aria-label={status_label || "Set status"} className="status-cell text-board-cell" style={{ background: bg, color: OPTION_LABEL_INK }}>
+          {status_label && <OptionCellLabel label={status_label} description={def?.description} />}
         </button>
         {is_menu_open && (
           <StatusMenu
@@ -197,7 +199,7 @@ export default function CellRenderer({ node_id, column, values, node_name, state
     const defs = column.options ?? state.label_defs;
     const def = findDef(defs, asString(value));
     return (
-      <div className="relative flex-1">
+      <div className="relative min-w-0 flex-1">
         <button type="button" onClick={openMenu} title={def?.description || def?.label} className="flex h-full w-full min-w-0 items-center justify-center px-2">
           {def?.label && <LabelPill label={def.label} color={def.color} is_inactive={def.is_active === false} />}
         </button>
@@ -247,7 +249,7 @@ export default function CellRenderer({ node_id, column, values, node_name, state
     const has_deadline = !!column.deadline?.enabled && !!iso;
     const is_deadline_done = has_deadline && isDeadlineDone(column.deadline, values);
     return (
-      <div className="relative flex-1">
+      <div className="relative min-w-0 flex-1">
         {/* While the picker is open the cell reads like monday's: "Fri, Sep 18" plus a red alert when the date has passed. */}
         <button
           type="button"
@@ -330,7 +332,7 @@ export default function CellRenderer({ node_id, column, values, node_name, state
   if (column.kind === "people") {
     const owner_ids = asArray(value);
     return (
-      <div className="relative flex-1">
+      <div className="relative min-w-0 flex-1">
         <button type="button" onClick={openMenu} className="flex h-full w-full items-center justify-center" aria-label="Assign people">
           <PeopleCellAvatars owner_ids={owner_ids} people={state.people} />
         </button>
