@@ -123,7 +123,7 @@ function KanbanItemActivityPanel({ board_id, item_id, refresh_key, columns, grou
     if (!display) return null;
     if (entry.column_type === FIELD_TYPE_GROUP) return null;
     if (!COLORED_COLUMN_TYPES.has(entry.column_type) || entry.column_id == null) return null;
-    return options_by_column.get(String(entry.column_id))?.find((option) => option.label === display)?.color ?? "#c4c4c4";
+    return options_by_column.get(String(entry.column_id))?.find((option) => option.label === display)?.color ?? "#7e8889";
   };
 
   const renderChip = (entry: BoardItemActivityDto, display: string | null) => {

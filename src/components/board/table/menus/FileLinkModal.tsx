@@ -200,7 +200,7 @@ function LinkIllustration() {
       <rect x="42" y="30" width="44" height="44" rx="9" fill="#21a366" transform="rotate(-10 64 52)" />
       <path d="M55 42 L73 62 M73 42 L55 62" stroke="#fff" strokeWidth="4" strokeLinecap="round" transform="rotate(-10 64 52)" />
 
-      <rect x="94" y="58" width="40" height="40" rx="9" fill="#ffcb00" />
+      <rect x="94" y="58" width="40" height="40" rx="9" fill="#e29703" />
       <path d="M104 88 L108 68 L113 88 L117 68 L122 88" fill="none" stroke="#1f1f39" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
 
       <rect x="150" y="18" width="44" height="44" rx="9" fill="#2d2a6e" transform="rotate(10 172 40)" />
@@ -212,7 +212,7 @@ function LinkIllustration() {
         <circle cx="166" cy="52" r="5" fill="#0acf83" />
       </g>
 
-      <rect x="146" y="68" width="38" height="38" rx="8" fill="#00c875" />
+      <rect x="146" y="68" width="38" height="38" rx="8" fill="#60943f" />
       <path d="M153 98 L162 86 L168 93 L172 88 L178 98 Z" fill="#fff" />
       <circle cx="173" cy="78" r="3.5" fill="#fff" />
 

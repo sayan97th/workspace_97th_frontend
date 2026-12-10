@@ -65,9 +65,9 @@ export const buildUserFilterDefs = (department_rows: DepartmentDto[], profile_fi
     kind: "multi_select",
     param: "account_status",
     options: [
-      { id: "active", label: "Active", color: "#00c875" },
-      { id: "disabled", label: "Deactivated", color: "#fdab3d" },
-      { id: "deleted", label: "Deleted", color: "#e2445c" },
+      { id: "active", label: "Active", color: "#60943f" },
+      { id: "disabled", label: "Deactivated", color: "#e29703" },
+      { id: "deleted", label: "Deleted", color: "#e53e2e" },
     ],
   },
   {

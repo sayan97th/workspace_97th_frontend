@@ -1,3 +1,5 @@
+import { PALETTE_CYCLE } from "@/lib/color-palette";
+
 /**
  * Chart view design tokens. Surfaces/ink resolve through the app's real
  * `--color-shell-*` custom properties (light defaults in `@theme`, dark
@@ -22,9 +24,9 @@ export const CHART_COLORS = {
   tooltip_border: "var(--color-shell-border-strong)",
 } as const;
 
-/** Fixed categorical order — never cycle or reorder per-chart. Index 0 first, always. */
-const CATEGORICAL_LIGHT = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948"];
-const CATEGORICAL_DARK = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"];
+/** Fixed categorical order, Tonk's palette in its auto color order (the same hues in light and dark), never cycled or reordered per chart. Index 0 first, always. */
+const CATEGORICAL_LIGHT = PALETTE_CYCLE.slice(0, 8);
+const CATEGORICAL_DARK = CATEGORICAL_LIGHT;
 
 /** A neutral fallback for any series past the validated 8 slots — never a generated/cycled hue (see `dataviz` skill's non-negotiables). Identity for these series rides the legend/tooltip text, not color. */
 const OVERFLOW_COLOR = { light: "#9a998f", dark: "#6b6a63" };

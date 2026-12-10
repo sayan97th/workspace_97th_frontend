@@ -247,10 +247,10 @@ function FeatureIllustration({ kind }: { kind: ColumnCenterFeature["illustration
   if (kind === "dependency") {
     return (
       <svg viewBox="0 0 262 140" className="column-center__art" role="img" aria-label="Two items linked by a dependency arrow">
-        <rect width="262" height="140" fill="#ffcb00" />
-        <rect x="-20" y="18" width="110" height="42" rx="21" fill="#784bd1" />
+        <rect width="262" height="140" fill="#e29703" />
+        <rect x="-20" y="18" width="110" height="42" rx="21" fill="#9a7ab6" />
         <rect x="0" y="34" width="68" height="8" rx="4" fill="#ffffff" opacity="0.35" />
-        <rect x="158" y="68" width="130" height="42" rx="21" fill="#00c875" />
+        <rect x="158" y="68" width="130" height="42" rx="21" fill="#60943f" />
         <rect x="176" y="85" width="86" height="8" rx="4" fill="#ffffff" opacity="0.35" />
         <path d="M92 39c26 0 22 50 50 50h6" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
         <path d="m141 81 9 8-9 8" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -261,26 +261,26 @@ function FeatureIllustration({ kind }: { kind: ColumnCenterFeature["illustration
   if (kind === "progress_tracking") {
     return (
       <svg viewBox="0 0 262 140" className="column-center__art" role="img" aria-label="A progress battery at 90 percent done">
-        <rect width="262" height="140" fill="#784bd1" />
-        <rect x="26" y="-14" width="212" height="36" rx="2" fill="#00c875" />
-        <path d="M70 -14h168v36H82z" fill="#784bd1" opacity="0.9" />
-        <rect x="26" y="44" width="212" height="46" rx="2" fill="#00c875" />
-        <path d="M206 44h32v46h-12z" fill="#784bd1" />
+        <rect width="262" height="140" fill="#9a7ab6" />
+        <rect x="26" y="-14" width="212" height="36" rx="2" fill="#60943f" />
+        <path d="M70 -14h168v36H82z" fill="#9a7ab6" opacity="0.9" />
+        <rect x="26" y="44" width="212" height="46" rx="2" fill="#60943f" />
+        <path d="M206 44h32v46h-12z" fill="#9a7ab6" />
         <text x="122" y="75" textAnchor="middle" fill="#ffffff" fontSize="22" fontWeight="700" fontFamily="inherit">
           90<tspan fontSize="13">%</tspan> Done
         </text>
-        <rect x="26" y="112" width="212" height="40" rx="2" fill="#00c875" />
-        <path d="M76 112h162v40H92z" fill="#784bd1" opacity="0.9" />
+        <rect x="26" y="112" width="212" height="40" rx="2" fill="#60943f" />
+        <path d="M76 112h162v40H92z" fill="#9a7ab6" opacity="0.9" />
       </svg>
     );
   }
   return (
     <svg viewBox="0 0 262 140" className="column-center__art" role="img" aria-label="A running timer at 12 hours 17 minutes">
-      <rect width="262" height="140" fill="#f65f7c" />
+      <rect width="262" height="140" fill="#e697b2" />
       <rect x="28" y="39" width="206" height="62" rx="6" fill="#ffffff" />
       <circle cx="58" cy="70" r="15" fill="#2783c5" />
       <path d="M54 62v16l12-8z" fill="#ffffff" />
-      <text x="88" y="79" fill="#323338" fontSize="24" fontWeight="500" fontFamily="inherit">
+      <text x="88" y="79" fill="#2b3c40" fontSize="24" fontWeight="500" fontFamily="inherit">
         12<tspan fontSize="17">h</tspan> 17<tspan fontSize="17">m</tspan> 4<tspan fontSize="17">s</tspan>
       </text>
     </svg>

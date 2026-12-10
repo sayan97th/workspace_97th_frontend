@@ -47,7 +47,7 @@ const KIND_BY_TYPE: Record<string, BoardFilterFieldKind> = {
 const RATING_OPTIONS: BoardQuickFilterFacetOption[] = [5, 4, 3, 2, 1].map((stars) => ({
   id: String(stars),
   label: stars === 1 ? "1 star" : `${stars} stars`,
-  dot_color: "#fdab3d",
+  dot_color: "#e29703",
 }));
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}/;
@@ -123,7 +123,7 @@ export const boardFilterModel = (board: DashboardDataBoard, people: DashboardDat
     id: NAME_FIELD_ID,
     label: "Name",
     kind: "text",
-    swatch: { accent_color: "#7e5bef", glyph: "It" },
+    swatch: { accent_color: "#9a7ab6", glyph: "It" },
     getText: (item) => item.name,
   };
 
@@ -131,8 +131,8 @@ export const boardFilterModel = (board: DashboardDataBoard, people: DashboardDat
     id: BOARD_FILTER_GROUP_FIELD_ID,
     label: "Group",
     kind: "group",
-    swatch: { accent_color: "#5b6180", glyph: "Gr" },
-    options: board.groups.map((group) => ({ id: String(group.id), label: group.name, dot_color: group.color ?? "#c4c4c4" })),
+    swatch: { accent_color: "#7e8889", glyph: "Gr" },
+    options: board.groups.map((group) => ({ id: String(group.id), label: group.name, dot_color: group.color ?? "#7e8889" })),
     getText: (item) => groups_by_id.get(item.group_id)?.name ?? "",
     getOptionIds: (item) => [String(item.group_id)],
   };

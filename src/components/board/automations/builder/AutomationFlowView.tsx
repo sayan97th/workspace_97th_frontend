@@ -35,10 +35,10 @@ const BRANCH_OFFSET = 190;
 
 const KIND_STYLES: Record<FlowCardKind, { accent: string; icon: React.ReactNode }> = {
   trigger: { accent: "#2783c5", icon: <Zap size={14} /> },
-  conditions: { accent: "#fdab3d", icon: <Filter size={14} /> },
-  action: { accent: "#00854d", icon: <Play size={14} /> },
+  conditions: { accent: "#e29703", icon: <Filter size={14} /> },
+  action: { accent: "#567460", icon: <Play size={14} /> },
   wait: { accent: "#ff9f1a", icon: <Hourglass size={14} /> },
-  empty: { accent: "#c4c4c4", icon: <GitFork size={14} /> },
+  empty: { accent: "#7e8889", icon: <GitFork size={14} /> },
 };
 
 function SentenceLine({ parts }: { parts: SentencePart[] }) {

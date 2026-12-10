@@ -134,8 +134,8 @@ export const FILE_KIND_TINTS: Record<FileKind, string> = {
   excel: "#1d6f42",
   pdf: "#b30b00",
   zip: "#6d5f8a",
-  music: "#9d50dd",
-  video: "#323338",
+  music: "#9a7ab6",
+  video: "#2b3c40",
   other: "#5c5c5c",
 };
 

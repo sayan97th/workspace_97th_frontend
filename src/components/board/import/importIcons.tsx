@@ -16,7 +16,7 @@ for (const entry of COLUMN_TYPE_GALLERY) {
 }
 
 /** The item name's chip, monday.com's yellow "T". */
-const ITEM_NAME_ACCENT = "#fdab3d";
+const ITEM_NAME_ACCENT = "#e29703";
 
 /** A column type's colored icon, the same one the board's "+ Add column" gallery shows. */
 export function ImportColumnIcon({ type, size = 20 }: { type: BoardColumnType; size?: number }) {

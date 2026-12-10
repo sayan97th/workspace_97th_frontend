@@ -117,7 +117,7 @@ export const NewItemGroupField: React.FC<GroupFieldProps> = ({ groups, selected_
         aria-haspopup="listbox"
         aria-expanded={is_open}
       >
-        <span className="calendar-new-item__group-dot" style={{ background: selected_group?.color ?? "#c4c4c4" }} />
+        <span className="calendar-new-item__group-dot" style={{ background: selected_group?.color ?? "#7e8889" }} />
         <span className="truncate">{selected_group?.label ?? "Choose a group"}</span>
       </button>
       <BoardPopover anchor_el={anchor_el} is_open={is_open} onClose={close} align="start" width={262} unstyled>

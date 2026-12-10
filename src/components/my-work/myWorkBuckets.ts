@@ -53,7 +53,7 @@ export const MY_WORK_GROUP_BY_LABELS: Record<MyWorkGroupBy, string> = {
 const BUCKET_ORDER: MyWorkBucketKey[] = ["past_dates", "today", "this_week", "next_week", "later", "no_date"];
 
 /** Gray of an empty Status cell and of sections without their own color. */
-export const EMPTY_LABEL_COLOR = "#c4c4c4";
+export const EMPTY_LABEL_COLOR = "#7e8889";
 
 /** `YYYY-MM-DD` of a local calendar day, the same format dates are stored in. */
 export const toDateKey = (date: Date): string =>

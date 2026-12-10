@@ -1,5 +1,6 @@
 "use client";
 import React, { useMemo, useRef, useState } from "react";
+import { PALETTE } from "@/lib/color-palette";
 import { ArrowDown10, ArrowDownZA, ArrowUp01, ArrowUpAZ, Check, ChevronDown, Info, PaintBucket, Plus, RotateCcw, Search, X } from "lucide-react";
 import BoardPopover from "@/components/board/toolbar/BoardPopover";
 import Tooltip from "@/components/ui/tooltip/Tooltip";
@@ -130,8 +131,8 @@ const FUNNEL_COLOR_MODES: { value: DashboardFunnelColorMode; label: string }[] =
   { value: "blue_green", label: "Blue, green last stage" },
 ];
 
-/** Colors offered for a benchmark line, monday's row of ten. */
-const BENCHMARK_COLORS = ["#037f4c", "#fdab3d", "#579bfc", "#e2445c", "#00c875", "#c4c4c4", "#0086c0", "#a25ddc", "#ffcb00", "#333333"];
+/** Colors offered for a benchmark line, ten from Tonk's palette. */
+const BENCHMARK_COLORS = [PALETTE.moss, PALETTE.amber, PALETTE.blue, PALETTE.red, PALETTE.green, PALETTE.slate, PALETTE.teal, PALETTE.lavender, PALETTE.orange, PALETTE.charcoal];
 const MAX_BENCHMARKS = 5;
 
 

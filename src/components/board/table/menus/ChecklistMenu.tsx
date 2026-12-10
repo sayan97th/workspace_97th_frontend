@@ -31,7 +31,7 @@ export default function ChecklistMenu({ items, onChange, onClose }: ChecklistMen
               type="button"
               onClick={() => onChange(items.map((it) => (it.id === item.id ? { ...it, is_done: !it.is_done } : it)))}
               className="flex h-[16px] w-[16px] flex-none items-center justify-center rounded-[4px] border-[1.5px]"
-              style={{ borderColor: item.is_done ? "transparent" : "var(--color-boardtree-border)", background: item.is_done ? "#00c875" : "transparent" }}
+              style={{ borderColor: item.is_done ? "transparent" : "var(--color-boardtree-border)", background: item.is_done ? "#60943f" : "transparent" }}
             >
               {item.is_done && <svg viewBox="0 0 14 14" width="10" height="10"><path d="M2 7.4 L5.4 10.8 L12 3.4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" /></svg>}
             </button>

@@ -60,7 +60,7 @@ export function contrastFg(hex: string): string {
 }
 
 export function pillColors(color: string) {
-  return { fg: color || "#9aa0b6", bd: tintOf(color || "#9aa0b6", 0.66), bg: tintOf(color || "#9aa0b6", 0.93) };
+  return { fg: color || "#7e8889", bd: tintOf(color || "#7e8889", 0.66), bg: tintOf(color || "#7e8889", 0.93) };
 }
 
 /**

@@ -1952,9 +1952,8 @@ html.dark {
 .iw-options[data-variant="dropdown"] .iw-option-chip {
   padding: 0 8px;
   border-radius: 9px;
-  background: color-mix(in srgb, var(--iw-option-color) 14%, transparent);
-  color: var(--iw-text);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iw-option-color) 45%, transparent);
+  background: var(--iw-option-color);
+  color: #ffffff;
 }
 
 .iw-option-more {

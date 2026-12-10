@@ -2,7 +2,7 @@ import React from "react";
 import type { BoardAutomationImportance } from "@/types/board-automation";
 
 const FILLED_BARS: Record<BoardAutomationImportance, number> = { minor: 1, major: 2, critical: 3 };
-const BAR_COLORS: Record<BoardAutomationImportance, string> = { minor: "#2783c5", major: "#fdab3d", critical: "#e2445c" };
+const BAR_COLORS: Record<BoardAutomationImportance, string> = { minor: "#2783c5", major: "#e29703", critical: "#e53e2e" };
 
 /** Three rising bars, one to three of them filled, the importance mark next to each automation. */
 export function ImportanceIcon({ importance, size = 14 }: { importance: BoardAutomationImportance; size?: number }) {

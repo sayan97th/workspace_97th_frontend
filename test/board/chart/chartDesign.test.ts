@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { PALETTE, PALETTE_CYCLE } from "@/lib/color-palette";
 import { CHART_FADED_OPACITY, fadeChartColor, getCategoricalPalette, getSeriesColor } from "@/components/board/chart/chartDesign";
 
 describe("chart series palette", () => {
@@ -8,15 +9,15 @@ describe("chart series palette", () => {
 
     expect(light).toHaveLength(8);
     expect(dark).toHaveLength(8);
-    expect(light[0]).toBe("#2a78d6");
-    expect(dark[0]).toBe("#3987e5");
+    expect(light).toEqual(PALETTE_CYCLE.slice(0, 8));
+    expect(dark).toEqual(light);
     expect(new Set(light).size).toBe(8);
   });
 
   test("a series takes the hue of its slot", () => {
-    expect(getSeriesColor(0, false)).toBe("#2a78d6");
-    expect(getSeriesColor(1, false)).toBe("#eb6834");
-    expect(getSeriesColor(7, true)).toBe("#e66767");
+    expect(getSeriesColor(0, false)).toBe(PALETTE.green);
+    expect(getSeriesColor(1, false)).toBe(PALETTE.amber);
+    expect(getSeriesColor(7, true)).toBe(PALETTE.rose);
   });
 
   test("series past the eighth fall back to one neutral, never a cycled hue", () => {

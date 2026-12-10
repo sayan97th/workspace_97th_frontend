@@ -19,8 +19,8 @@ const EmptyCommentsArt: React.FC = () => (
   <svg width="128" height="116" viewBox="0 0 128 116" fill="none" aria-hidden="true" className="doc-comments-art">
     <rect x="34" y="4" width="92" height="52" rx="6" fill="#d4e6f3" />
     <path d="M100 56 L108 68 L110 56 Z" fill="#d4e6f3" />
-    <rect x="46" y="22" width="26" height="3" rx="1.5" fill="#323338" />
-    <rect x="46" y="32" width="26" height="3" rx="1.5" fill="#323338" />
+    <rect x="46" y="22" width="26" height="3" rx="1.5" fill="#2b3c40" />
+    <rect x="46" y="32" width="26" height="3" rx="1.5" fill="#2b3c40" />
     <rect x="84" y="14" width="30" height="26" rx="3" fill="#ffffff" />
     <path d="M88 36 L96 26 L102 32 L106 28 L112 36 Z" fill="#a1c9f7" />
     <circle cx="106" cy="20" r="3" fill="#a1c9f7" />
@@ -28,8 +28,8 @@ const EmptyCommentsArt: React.FC = () => (
     <rect x="12" y="62" width="46" height="3" rx="1.5" fill="#ffffff" />
     <rect x="12" y="72" width="30" height="3" rx="1.5" fill="#ffffff" />
     <rect x="12" y="82" width="38" height="3" rx="1.5" fill="#ffffff" />
-    <circle cx="64" cy="100" r="11" fill="#ffcb00" />
-    <path d="M59 99 Q64 105 69 99" stroke="#323338" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+    <circle cx="64" cy="100" r="11" fill="#e29703" />
+    <path d="M59 99 Q64 105 69 99" stroke="#2b3c40" strokeWidth="1.8" strokeLinecap="round" fill="none" />
   </svg>
 );
 

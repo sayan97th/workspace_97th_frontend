@@ -3,7 +3,7 @@ import type { DashboardChartType } from "@/types/dashboard";
 
 const PURPLE = "#6c4fd8";
 const BLUE = "#3c8ff5";
-const ORANGE = "#fdab3d";
+const ORANGE = "#e29703";
 const SKY = "#8fd0ff";
 
 /** A bar from the baseline (y 27) up to `top`, `width` wide. */
@@ -149,7 +149,7 @@ const ICONS: Record<DashboardChartType, React.ReactNode> = {
       {bar(5, 9, BLUE, 3.4)}
       {bar(13, 15, BLUE, 3.4)}
       {bar(19.5, 19, BLUE, 3.4)}
-      {bar(25, 21, "#00c875", 3.4)}
+      {bar(25, 21, "#60943f", 3.4)}
     </>
   ),
 };

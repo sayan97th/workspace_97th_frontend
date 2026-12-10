@@ -110,7 +110,7 @@ function ColorRuleRow<TRow>({ toolbar, rule, onUpdate, onRemove }: ColorRuleRowP
   const picker_options: BoardQuickFilterFacetOption[] = [
     ...(has_done_label ? [{ id: BOARD_CONDITIONAL_COLOR_DONE_VALUE, label: "All done labels", dot_color: DONE_LABELS_DOT }] : []),
     ...value_options,
-    { id: BOARD_FILTER_BLANK_OPTION_ID, label: "Blank", dot_color: "#c4c4c4" },
+    { id: BOARD_FILTER_BLANK_OPTION_ID, label: "Blank", dot_color: "#7e8889" },
   ];
   // Rules saved before multi select hold one label in `value`, shown here as its picked option.
   const legacy_option = rule.value ? value_options.find((option) => option.label.toLowerCase() === rule.value.trim().toLowerCase()) : undefined;

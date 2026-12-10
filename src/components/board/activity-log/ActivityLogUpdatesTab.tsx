@@ -92,7 +92,7 @@ const ActivityLogUpdatesTab: React.FC<ActivityLogUpdatesTabProps> = ({ board_id,
                       <span className={`activity-log__update-author ${getDeactivatedClass(update.author?.is_deactivated)}`}>{author_name}</span>
                       <button type="button" className="activity-log__update-item" onClick={() => onOpenItem(update.item.id)} title={`Open ${update.item.name}`}>
                         {update.item.group && (
-                          <span className="activity-log__group-dot" style={{ background: update.item.group.color ?? "#c4c4c4" }} aria-hidden="true" />
+                          <span className="activity-log__group-dot" style={{ background: update.item.group.color ?? "#7e8889" }} aria-hidden="true" />
                         )}
                         <span className="activity-log__update-item-name">{update.item.name}</span>
                       </button>

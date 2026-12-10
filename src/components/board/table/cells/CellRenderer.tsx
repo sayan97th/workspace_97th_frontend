@@ -355,7 +355,7 @@ export default function CellRenderer({ node_id, column, values, node_name, state
 
   if (column.kind === "progress") {
     const pct = Number(asString(value) || 0);
-    const bar_color = pct >= 100 ? "#12c46b" : pct > 0 ? "#f2a53c" : "var(--color-boardtree-track)";
+    const bar_color = pct >= 100 ? "#60943f" : pct > 0 ? "#f2a53c" : "var(--color-boardtree-track)";
     return (
       <div className="relative flex flex-1 items-center gap-2 px-3.5">
         <button type="button" onClick={openMenu} className="flex flex-1 items-center gap-2">
@@ -652,7 +652,7 @@ export default function CellRenderer({ node_id, column, values, node_name, state
           {items.length > 0 ? (
             <>
               <div className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-boardtree-track">
-                <div className="h-full rounded-[3px]" style={{ width: `${pct}%`, background: pct >= 100 ? "#00c875" : "#fdab3d" }} />
+                <div className="h-full rounded-[3px]" style={{ width: `${pct}%`, background: pct >= 100 ? "#60943f" : "#e29703" }} />
               </div>
               <div className="flex-none font-mono text-[10.5px] text-boardtree-text-muted">{done_count}/{items.length}</div>
             </>

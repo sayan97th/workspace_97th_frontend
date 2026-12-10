@@ -525,11 +525,7 @@
   line-height: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: color-mix(in srgb, var(--kanban-pill-color) 18%, var(--kanban-card-bg));
-  color: color-mix(in srgb, var(--kanban-pill-color) 72%, var(--kanban-text));
-}
-
-.kanban-pill[data-solid] {
+  /* Labels show their exact Tonk color with white text, as in the table. */
   background: var(--kanban-pill-color);
   color: #ffffff;
 }

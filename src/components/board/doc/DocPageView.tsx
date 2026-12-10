@@ -467,7 +467,7 @@ const DocPageBody: React.FC<DocPageBodyProps> = ({
                 aria-pressed={is_favorite}
                 onClick={() => void toggleFavorite()}
               >
-                <Star size={20} fill={is_favorite ? "#ffcb00" : "none"} stroke={is_favorite ? "#ffcb00" : "currentColor"} />
+                <Star size={20} fill={is_favorite ? "#e29703" : "none"} stroke={is_favorite ? "#e29703" : "currentColor"} />
               </button>
             </div>
 
@@ -528,7 +528,7 @@ const DocPageBody: React.FC<DocPageBodyProps> = ({
                 aria-pressed={is_favorite}
                 onClick={() => void toggleFavorite()}
               >
-                <Star size={22} fill={is_favorite ? "#ffcb00" : "none"} stroke={is_favorite ? "#ffcb00" : "currentColor"} />
+                <Star size={22} fill={is_favorite ? "#e29703" : "none"} stroke={is_favorite ? "#e29703" : "currentColor"} />
               </button>
             </div>
             <DocMetaRow creator={node.creator} created_at={node.created_at} updated_at={doc.updated_at} className="mt-4 mb-10" />

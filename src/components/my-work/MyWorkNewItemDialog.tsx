@@ -442,10 +442,10 @@ const FieldNote: React.FC<{ is_error?: boolean; children: React.ReactNode }> = (
 );
 
 const GLYPH_COLORS: Record<"group" | "people" | "status" | "date", string> = {
-  group: "#fdab3d",
-  people: "#66ccff",
-  status: "#00c875",
-  date: "#a25ddc",
+  group: "#e29703",
+  people: "#8cd1cb",
+  status: "#60943f",
+  date: "#9a7ab6",
 };
 
 /** monday.com's column type badges: a small colored square with a white glyph. */

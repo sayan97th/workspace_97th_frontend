@@ -11,7 +11,7 @@ import "./connect-items-picker.css";
 
 /** The item name, always searchable, listed first in "Choose columns to search". */
 const NAME_COLUMN_ID = "name";
-const NAME_COLUMN_SWATCH = { accent_color: "#a25ddc", glyph: "T" };
+const NAME_COLUMN_SWATCH = { accent_color: "#9a7ab6", glyph: "T" };
 /** Per viewer memory of the columns a Connect boards column's picker searches. */
 const SEARCH_COLUMNS_STORAGE_PREFIX = "connect_search_columns:";
 const SKELETON_ROWS = 4;

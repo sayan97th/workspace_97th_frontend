@@ -523,7 +523,7 @@ const CheckboxCell: React.FC<{ value: BoardCellValue; onCommit: (value: BoardCel
       }}
       aria-label={checked ? "Uncheck" : "Check"}
       className="flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded"
-      style={checked ? { background: "#00c875" } : { border: "1.5px solid var(--color-boardtree-border)" }}
+      style={checked ? { background: "#60943f" } : { border: "1.5px solid var(--color-boardtree-border)" }}
     >
       {checked && <CheckIcon size={11} className="text-white" />}
     </button>

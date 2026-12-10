@@ -5,8 +5,8 @@ import { cssVars, percent } from "./previewHelpers";
 /** Drawn for a Kanban that has no lanes yet. */
 const SAMPLE_LANES = [
   { label: "To do", color: "#2783c5", item_count: 0, cards: [] },
-  { label: "Working on it", color: "#fdab3d", item_count: 0, cards: [] },
-  { label: "Done", color: "#00c875", item_count: 0, cards: [] },
+  { label: "Working on it", color: "#e29703", item_count: 0, cards: [] },
+  { label: "Done", color: "#60943f", item_count: 0, cards: [] },
 ];
 
 /** The most cards a lane draws, the sheet crops the rest anyway. */

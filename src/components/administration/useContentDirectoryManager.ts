@@ -98,8 +98,8 @@ export const buildContentFilterDefs = (options: AdminContentFilterOptionsDto, mo
       kind: "multi_select",
       param: "status",
       options: [
-        { id: "active", label: "Active", color: "#00c875" },
-        { id: "archived", label: "Archived", color: "#c4c4c4" },
+        { id: "active", label: "Active", color: "#60943f" },
+        { id: "archived", label: "Archived", color: "#7e8889" },
       ],
     });
     defs.push({

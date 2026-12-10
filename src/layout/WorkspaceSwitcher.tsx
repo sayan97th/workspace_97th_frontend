@@ -121,7 +121,7 @@ const WorkspaceRow: React.FC<WorkspaceRowProps> = ({
           aria-label={is_priority ? "Remove as priority client" : "Mark as priority client"}
           className="flex h-6 w-6 flex-none items-center justify-center rounded-md transition-colors hover:bg-shell-hover-strong"
           style={{
-            color: is_priority ? "#fdab3d" : "var(--color-shell-text-muted)",
+            color: is_priority ? "#e29703" : "var(--color-shell-text-muted)",
             opacity: is_priority ? 1 : undefined,
           }}
         >
@@ -241,7 +241,7 @@ const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
             {active_workspace.name}
           </span>
           {active_workspace.is_priority && (
-            <span className="flex flex-none" style={{ color: "#fdab3d" }} title="Priority client">
+            <span className="flex flex-none" style={{ color: "#e29703" }} title="Priority client">
               <StarIcon filled size={13} />
             </span>
           )}

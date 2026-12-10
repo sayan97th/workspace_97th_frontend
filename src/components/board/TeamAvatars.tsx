@@ -38,7 +38,7 @@ export const AVATAR_GRADIENTS = [
 export const AVATAR_COLORS = [
   "#4f6bed",
   "#7b52c9",
-  "#2f9e78",
+  "#8fac87",
   "#e0723f",
   "#c94f7c",
   "#3a8fc9",

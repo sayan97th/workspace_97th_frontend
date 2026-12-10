@@ -1,4 +1,5 @@
 import type { MyWorkItemDto } from "@/types/personal";
+import { PALETTE } from "@/lib/color-palette";
 import { addDays, toDateKey } from "./myWorkBuckets";
 import type { MyWorkCalendarMode } from "./myWorkPreferences";
 
@@ -11,7 +12,7 @@ export const MY_WORK_CALENDAR_MODE_LABELS: Record<MyWorkCalendarMode, string> = 
 export const MY_WORK_CALENDAR_MODES: MyWorkCalendarMode[] = ["month", "week", "day"];
 
 /** Legend colors, handed out to date sources in alphabetical order so a source keeps its color between visits. */
-const SOURCE_PALETTE = ["#579bfc", "#a25ddc", "#00c875", "#fdab3d", "#e2445c", "#ff642e", "#66ccff", "#9cd326"];
+const SOURCE_PALETTE = [PALETTE.blue, PALETTE.lavender, PALETTE.green, PALETTE.amber, PALETTE.red, PALETTE.orange, PALETTE.teal, PALETTE.rose];
 
 /** A date column label the items are laid out by, shown as one legend entry. */
 export type MyWorkCalendarSource = { key: string; label: string; color: string };

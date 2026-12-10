@@ -9,7 +9,7 @@ export type StarredFilterControlProps<TRow> = {
   toolbar: BoardToolbarApi<TRow>;
 };
 
-const STARRED_COLOR = "#fdab3d";
+const STARRED_COLOR = "#e29703";
 
 const FilledStarIcon = ({ className }: IconProps) => (
   <span className={className} style={{ color: STARRED_COLOR, display: "flex" }}>

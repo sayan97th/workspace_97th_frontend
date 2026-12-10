@@ -1,7 +1,7 @@
 import type React from "react";
 
 /** monday group colors, used when a group or series has no color of its own. */
-export const PREVIEW_PALETTE = ["#579bfc", "#00c875", "#a25ddc", "#fdab3d", "#ff158a", "#66ccff"];
+export const PREVIEW_PALETTE = ["#2783c5", "#60943f", "#9a7ab6", "#e29703", "#e697b2", "#8cd1cb"];
 
 /** The color of the `index`th group or series, its own when set. */
 export const paletteColor = (color: string | null | undefined, index: number): string =>

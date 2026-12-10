@@ -37,7 +37,7 @@ export type NavTreeRowProps = {
 };
 
 /** Priority star color, matches the board table's item/subitem priority star (see ItemRow.tsx). */
-const PRIORITY_COLOR = "#fdab3d";
+const PRIORITY_COLOR = "#e29703";
 
 /** Left indent grows with depth so arbitrarily nested folders stay readable. */
 /** monday.com nesting: each level moves 22px, so a child icon lines up under its folder label. */

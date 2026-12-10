@@ -254,7 +254,7 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
                   onClick={(e) => { e.stopPropagation(); actions.toggleNodePriority(sub.id); }}
                   title={sub.is_priority ? "Unmark as priority" : "Mark as priority, this task sorts above the rest"}
                   className="flex h-5 w-5 flex-none items-center justify-center rounded-[5px] hover:bg-boardtree-hover-strong"
-                  style={{ color: sub.is_priority ? "#fdab3d" : "var(--color-boardtree-text-faint)" }}
+                  style={{ color: sub.is_priority ? "#e29703" : "var(--color-boardtree-text-faint)" }}
                 >
                   <svg viewBox="0 0 16 16" width="12" height="12">
                     <path

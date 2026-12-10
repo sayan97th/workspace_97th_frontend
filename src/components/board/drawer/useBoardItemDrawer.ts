@@ -30,7 +30,7 @@ import type {
 } from "./types";
 import { scheduleFeedUnreadRefresh } from "@/hooks/feedUnreadStore";
 
-const DEFAULT_ACCENT_COLOR = "#00c875";
+const DEFAULT_ACCENT_COLOR = "#60943f";
 const DESCRIPTION_AUTOSAVE_DELAY_MS = 800;
 const ACTION_FEEDBACK_DISMISS_DELAY_MS = 3000;
 

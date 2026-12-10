@@ -11,13 +11,13 @@ const EXPIRING_SOON_DAYS = 2;
 
 const AVATAR_GRADIENTS: ReadonlyArray<readonly [string, string]> = [
   ["#2783c5", "#2783c5"],
-  ["#9d50dd", "#6a2fa8"],
-  ["#00c875", "#00854d"],
-  ["#fdab3d", "#c47a12"],
-  ["#e2445c", "#a8243a"],
-  ["#66ccff", "#1f8fc7"],
-  ["#ff7575", "#c94b4b"],
-  ["#037f4c", "#025a36"],
+  ["#9a7ab6", "#6a2fa8"],
+  ["#60943f", "#567460"],
+  ["#e29703", "#c47a12"],
+  ["#e53e2e", "#a8243a"],
+  ["#8cd1cb", "#1f8fc7"],
+  ["#e53e2e", "#c94b4b"],
+  ["#567460", "#025a36"],
 ];
 
 const parseDate = (iso: string | null | undefined): Date | null => {

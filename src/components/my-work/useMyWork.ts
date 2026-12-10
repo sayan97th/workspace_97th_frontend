@@ -9,7 +9,7 @@ import type { CreateMyWorkItemPayload, CreateMyWorkItemResponseDto, MyWorkItemDt
 const DONE_LABELS = ["done", "complete", "completed", "finished", "closed"];
 
 /** "Done" greens: Tonk's palette green, plus monday's green still saved on older labels. */
-const DONE_COLORS = [PALETTE.green, "#00c875"];
+const DONE_COLORS = [PALETTE.green, "#60943f"];
 
 /** Mirrors `MyWorkService::isDoneStatus()` on the API, so a status change moves the row right away. */
 const isDoneStatus = (status: MyWorkStatus | null): boolean =>

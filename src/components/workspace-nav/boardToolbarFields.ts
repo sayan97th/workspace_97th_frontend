@@ -75,7 +75,7 @@ const FILTER_KIND_BY_COLUMN_TYPE: Partial<Record<BoardColumnDto["type"], BoardFi
 const RATING_OPTIONS: BoardQuickFilterFacetOption[] = [5, 4, 3, 2, 1].map((stars) => ({
   id: String(stars),
   label: stars === 1 ? "1 star" : `${stars} stars`,
-  dot_color: "#fdab3d",
+  dot_color: "#e29703",
 }));
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}/;
@@ -167,7 +167,7 @@ export function buildBoardFilterFields(sources: BoardToolbarFieldSources): Board
     id: item_column_id,
     label: item_column_label,
     kind: "text",
-    swatch: { accent_color: "#7e5bef", glyph: "It" },
+    swatch: { accent_color: "#9a7ab6", glyph: "It" },
     getText: (row) => row.name,
   };
 
@@ -175,7 +175,7 @@ export function buildBoardFilterFields(sources: BoardToolbarFieldSources): Board
     id: BOARD_FILTER_GROUP_FIELD_ID,
     label: "Group",
     kind: "group",
-    swatch: { accent_color: "#5b6180", glyph: "Gr" },
+    swatch: { accent_color: "#7e8889", glyph: "Gr" },
     options: groups.map((group) => ({ id: String(group.id), label: group.name, dot_color: group.accent_color })),
     getText: (row) => groups.find((group) => group.id === row.group_id)?.name ?? "",
     getOptionIds: (row) => [String(row.group_id)],
@@ -272,10 +272,10 @@ function buildItemDetailFields(person_options: BoardQuickFilterFacetOption[]): B
       label: "Starred",
       kind: "checkbox",
       section: ITEM_DETAILS_SECTION,
-      swatch: { accent_color: "#fdab3d", glyph: "★" },
+      swatch: { accent_color: "#e29703", glyph: "★" },
       options: [
-        { id: BOARD_FILTER_CHECKED_OPTION_ID, label: "Starred", dot_color: "#fdab3d" },
-        { id: BOARD_FILTER_UNCHECKED_OPTION_ID, label: "Not starred", dot_color: "#c4c4c4" },
+        { id: BOARD_FILTER_CHECKED_OPTION_ID, label: "Starred", dot_color: "#e29703" },
+        { id: BOARD_FILTER_UNCHECKED_OPTION_ID, label: "Not starred", dot_color: "#7e8889" },
       ],
       getText: (row) => (row.is_priority ? "Starred" : ""),
       getChecked: (row) => row.is_priority,
@@ -443,7 +443,7 @@ export function buildBoardGroupByOptions(sources: BoardToolbarFieldSources): Boa
           },
           getGroupLabel: (key) =>
             key === BOARD_EMPTY_GROUP_KEY ? empty_label : key.split("|").map((id) => lookup.get(id)?.label ?? id).join(", "),
-          getGroupColor: (key) => lookup.get(key.split("|")[0])?.color ?? "#c4c4c4",
+          getGroupColor: (key) => lookup.get(key.split("|")[0])?.color ?? "#7e8889",
           getGroupSortValue: (key) => lookup.get(key.split("|")[0])?.position ?? Number.MAX_SAFE_INTEGER,
           order_kind: "labels",
         });
@@ -461,7 +461,7 @@ export function buildBoardGroupByOptions(sources: BoardToolbarFieldSources): Boa
           },
           getGroupLabel: (key) =>
             key === BOARD_EMPTY_GROUP_KEY ? "Unassigned" : key.split("|").map((id) => people_names_by_id[id] ?? id).join(", "),
-          getGroupColor: () => "#a358df",
+          getGroupColor: () => "#9a7ab6",
           getGroupSortValue: (key) => key.split("|").map((id) => people_names_by_id[id] ?? id).join(", ").toLowerCase(),
         });
         break;
@@ -472,7 +472,7 @@ export function buildBoardGroupByOptions(sources: BoardToolbarFieldSources): Boa
           swatch,
           getGroupKey: (row) => (isValueChecked(row.values[column_id]) ? "checked" : "unchecked"),
           getGroupLabel: (key) => (key === "checked" ? "Checked" : "Unchecked"),
-          getGroupColor: (key) => (key === "checked" ? "#00c875" : "#c4c4c4"),
+          getGroupColor: (key) => (key === "checked" ? "#60943f" : "#7e8889"),
           getGroupSortValue: (key) => (key === "checked" ? 0 : 1),
         });
         break;
@@ -486,7 +486,7 @@ export function buildBoardGroupByOptions(sources: BoardToolbarFieldSources): Boa
             return number === null ? BOARD_EMPTY_GROUP_KEY : String(Math.round(number));
           },
           getGroupLabel: (key) => (key === BOARD_EMPTY_GROUP_KEY ? "No rating" : key === "1" ? "1 star" : `${key} stars`),
-          getGroupColor: () => "#fdab3d",
+          getGroupColor: () => "#e29703",
           getGroupSortValue: (key) => -Number(key),
         });
         break;
@@ -501,7 +501,7 @@ export function buildBoardGroupByOptions(sources: BoardToolbarFieldSources): Boa
             return number === null ? BOARD_EMPTY_GROUP_KEY : String(number);
           },
           getGroupLabel: (key) => (key === BOARD_EMPTY_GROUP_KEY ? "No value" : column.type === "progress" ? `${key}%` : key),
-          getGroupColor: () => "#fdab3d",
+          getGroupColor: () => "#e29703",
           getGroupSortValue: (key) => Number(key),
         });
         break;
@@ -556,7 +556,7 @@ export function buildBoardGroupByOptions(sources: BoardToolbarFieldSources): Boa
     swatch: COLUMN_KIND_SWATCH.people,
     getGroupKey: (row) => (row.created_by_id != null ? String(row.created_by_id) : BOARD_EMPTY_GROUP_KEY),
     getGroupLabel: (key) => (key === BOARD_EMPTY_GROUP_KEY ? "Unknown author" : people_names_by_id[key] ?? key),
-    getGroupColor: () => "#a358df",
+    getGroupColor: () => "#9a7ab6",
     getGroupSortValue: (key) => (people_names_by_id[key] ?? key).toLowerCase(),
   });
 

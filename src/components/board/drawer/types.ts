@@ -195,7 +195,7 @@ export type BoardItemDrawerConfig<TRow> = {
   getRowTitle: (row: TRow) => string;
   /** Breadcrumb-style label shown above the item title, e.g. "Client Hub · Item". */
   eyebrow_label: string;
-  /** Accent stripe + active-tab underline colour. Defaults to "#00c875". */
+  /** Accent stripe + active-tab underline colour. Defaults to "#60943f". */
   accent_color?: string;
   current_user: BoardPersonOption;
   mentionable_people: BoardPersonOption[];

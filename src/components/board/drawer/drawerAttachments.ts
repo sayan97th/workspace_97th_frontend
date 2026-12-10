@@ -2,8 +2,8 @@ import type { DrawerAttachment, DrawerAttachmentMediaKind, DrawerAttachmentTag }
 
 type AttachmentClass = { tag: DrawerAttachmentTag; tag_color: string; media_kind: DrawerAttachmentMediaKind };
 
-const IMAGE_CLASS: AttachmentClass = { tag: "IMG", tag_color: "#a358df", media_kind: "image" };
-const VIDEO_CLASS: AttachmentClass = { tag: "VID", tag_color: "#e2445c", media_kind: "video" };
+const IMAGE_CLASS: AttachmentClass = { tag: "IMG", tag_color: "#9a7ab6", media_kind: "image" };
+const VIDEO_CLASS: AttachmentClass = { tag: "VID", tag_color: "#e53e2e", media_kind: "video" };
 
 const EXTENSION_TAGS: Record<string, AttachmentClass> = {
   pdf: { tag: "PDF", tag_color: "#e0524a", media_kind: "file" },

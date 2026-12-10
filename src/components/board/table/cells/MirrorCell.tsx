@@ -13,7 +13,7 @@ import "./mirror-cell.css";
 /** Items listed in the popover before "Show N more items". */
 const VISIBLE_POPOVER_ITEMS = 5;
 /** Color of the share of items with no label, like monday's blank status. */
-const EMPTY_LABEL_COLOR = "#c4c4c4";
+const EMPTY_LABEL_COLOR = "#7e8889";
 /** Mirrored kinds drawn as colored pills and a label bar. */
 const LABEL_KINDS = new Set(["status", "label"]);
 

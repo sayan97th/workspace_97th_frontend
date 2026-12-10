@@ -170,7 +170,7 @@ export const ActivityLogFilterPanel: React.FC<ActivityLogFilterPanelProps> = ({ 
           {groups.length === 0 && <p className="activity-log__panel-empty">No groups match.</p>}
           {groups.map((group) => (
             <CheckOption key={group.id} is_checked={filters.group_ids.includes(group.id)} onToggle={() => onChange({ group_ids: toggleIn(filters.group_ids, group.id) })}>
-              <span className="activity-log__group-dot" style={{ background: group.color ?? "#c4c4c4" }} aria-hidden="true" />
+              <span className="activity-log__group-dot" style={{ background: group.color ?? "#7e8889" }} aria-hidden="true" />
               <span className="activity-log__option-label">{group.name}</span>
               {group.is_archived && <span className="activity-log__option-hint">Archived</span>}
             </CheckOption>

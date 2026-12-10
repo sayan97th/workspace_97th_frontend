@@ -57,48 +57,48 @@ function entry(kind: ColumnKind, description: string, accent: string, label?: st
   return { id: `${type.kind}:${type.label}`, type, title: type.label, description, accent };
 }
 
-const STATUS = entry("status", "Get an instant overview of where things stand", "#00c875", "Status");
-const PRIORITY = entry("status", "Prioritize tasks and focus on what is most important", "#ffcb00", "Priority");
-const LABEL = entry("label", "Categorize and triage work with custom labels", "#a25ddc");
+const STATUS = entry("status", "Get an instant overview of where things stand", "#60943f", "Status");
+const PRIORITY = entry("status", "Prioritize tasks and focus on what is most important", "#e29703", "Priority");
+const LABEL = entry("label", "Categorize and triage work with custom labels", "#9a7ab6");
 const PEOPLE = entry("people", "Assign people to improve team work", "#00c2e8");
-const DOC = entry("doc", "Document your work and increase collaboration", "#5559df");
-const NUMBERS = entry("number", "Add revenue, costs, time estimations and more", "#ffcb00");
-const TIMELINE = entry("timeline", "Visualize your item's duration, with a start and end date", "#a25ddc");
+const DOC = entry("doc", "Document your work and increase collaboration", "#9a7ab6");
+const NUMBERS = entry("number", "Add revenue, costs, time estimations and more", "#e29703");
+const TIMELINE = entry("timeline", "Visualize your item's duration, with a start and end date", "#9a7ab6");
 const DATE = entry("date", "Add dates like deadlines to ensure you never drop the ball", "#00d26a");
-const TEXT = entry("text", "Add textual information e.g. addresses, names or keywords", "#00a9ff");
-const LONG_TEXT = entry("longtext", "Add large amounts of text without changing column width", "#5559df");
-const CONNECT_BOARDS = entry("connect_board", "Connect data from other boards", "#f65f7c");
-const MIRROR = entry("mirror", "Show and edit columns' data from connected boards", "#f65f7c");
+const TEXT = entry("text", "Add textual information e.g. addresses, names or keywords", "#2783c5");
+const LONG_TEXT = entry("longtext", "Add large amounts of text without changing column width", "#9a7ab6");
+const CONNECT_BOARDS = entry("connect_board", "Connect data from other boards", "#e697b2");
+const MIRROR = entry("mirror", "Show and edit columns' data from connected boards", "#e697b2");
 
-const CHECKBOX = entry("checkbox", "Check off items and see what's done at a glance", "#ffcb00");
-const LINK = entry("link", "Simply hyperlink to any website", "#00a9ff");
+const CHECKBOX = entry("checkbox", "Check off items and see what's done at a glance", "#e29703");
+const LINK = entry("link", "Simply hyperlink to any website", "#2783c5");
 const WORLD_CLOCK = entry("world_clock", "Keep track of the time anywhere in the world", "#00d26a");
-const ITEM_ID = entry("auto_number", "Show a unique ID for each item", "#00a9ff");
-const PHONE = entry("phone", "Call your contacts directly from your board", "#5559df");
-const LOCATION = entry("location", "Place your locations and open them on a map", "#f65f7c");
+const ITEM_ID = entry("auto_number", "Show a unique ID for each item", "#2783c5");
+const PHONE = entry("phone", "Call your contacts directly from your board", "#9a7ab6");
+const LOCATION = entry("location", "Place your locations and open them on a map", "#e697b2");
 const FILES = entry("files", "Add files & docs to your item", "#00c2e8");
 
-const TAGS = entry("tags", "Add tags to categorize items across multiple boards", "#a25ddc");
+const TAGS = entry("tags", "Add tags to categorize items across multiple boards", "#9a7ab6");
 const VOTE = entry("vote", "Vote on an item e.g. pick a new feature or a favorite lunch place", "#00d26a");
-const RATING = entry("rating", "Rate or rank anything visually", "#00a9ff");
+const RATING = entry("rating", "Rate or rank anything visually", "#2783c5");
 const REPORTER = entry("people", "Assign the person who created each item, and change it anytime", "#00c2e8", "Reporter");
-const CREATION_LOG = entry("creation_log", "Add the item's creator and creation date automatically", "#5559df");
-const LAST_UPDATED = entry("last_updated", "Add the person that last updated the item and the date", "#f65f7c");
-const AUTO_NUMBER = entry("item_number", "Number items according to their order in the group", "#ffcb00");
-const PROGRESS_TRACKING = entry("progress_tracking", "Show progress by combining status columns in a battery", "#a25ddc");
+const CREATION_LOG = entry("creation_log", "Add the item's creator and creation date automatically", "#9a7ab6");
+const LAST_UPDATED = entry("last_updated", "Add the person that last updated the item and the date", "#e697b2");
+const AUTO_NUMBER = entry("item_number", "Number items according to their order in the group", "#e29703");
+const PROGRESS_TRACKING = entry("progress_tracking", "Show progress by combining status columns in a battery", "#9a7ab6");
 const CHECKLIST = entry("checklist", "Break an item into sub-tasks and check them off", "#00d26a");
 
-const BUTTON = entry("button", "Perform actions on items by clicking a button", "#5559df");
-const DEPENDENCY = entry("dependency", "Set up dependencies between items in the board", "#5559df");
+const BUTTON = entry("button", "Perform actions on items by clicking a button", "#9a7ab6");
+const DEPENDENCY = entry("dependency", "Set up dependencies between items in the board", "#9a7ab6");
 const DROPDOWN = entry("dropdown", "Create a dropdown list of options", "#00d26a");
-const WEEK = entry("week", "Select the week on which each item should be completed", "#ffcb00");
-const FORMULA = entry("formula", "Use functions to manipulate data across multiple columns", "#5559df");
+const WEEK = entry("week", "Select the week on which each item should be completed", "#e29703");
+const FORMULA = entry("formula", "Use functions to manipulate data across multiple columns", "#9a7ab6");
 const COUNTRY = entry("country", "Choose a country", "#00d26a");
-const COLOR_PICKER = entry("color_picker", "Manage a design system using a color palette", "#00a9ff");
-const TIME_TRACKING = entry("time_tracking", "Easily track time spent on each item, group, and board", "#ffcb00");
-const HOUR = entry("hour", "Add times to manage and schedule tasks, shifts and more", "#ffcb00");
-const EMAIL = entry("email", "Email team members and clients directly from your board", "#ffcb00");
-const PROGRESS = entry("progress", "Set a 0 to 100% progress bar by hand", "#00c875");
+const COLOR_PICKER = entry("color_picker", "Manage a design system using a color palette", "#2783c5");
+const TIME_TRACKING = entry("time_tracking", "Easily track time spent on each item, group, and board", "#e29703");
+const HOUR = entry("hour", "Add times to manage and schedule tasks, shifts and more", "#e29703");
+const EMAIL = entry("email", "Email team members and clients directly from your board", "#e29703");
+const PROGRESS = entry("progress", "Set a 0 to 100% progress bar by hand", "#60943f");
 
 export const COLUMN_CENTER_FEATURED: ColumnCenterFeature[] = [
   { ...DEPENDENCY, illustration: "dependency" },

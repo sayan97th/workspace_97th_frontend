@@ -494,7 +494,7 @@ function KanbanItemModal<TRow>(props: KanbanItemModalProps<TRow>) {
                         aria-haspopup="listbox"
                         aria-expanded={group_anchor_el !== null}
                       >
-                        <span className="kanban-item-modal__group-dot" style={{ background: selected_group?.color ?? "#c4c4c4" }} />
+                        <span className="kanban-item-modal__group-dot" style={{ background: selected_group?.color ?? "#7e8889" }} />
                         <span className="truncate">{selected_group?.label ?? "No group"}</span>
                       </button>
                     </div>

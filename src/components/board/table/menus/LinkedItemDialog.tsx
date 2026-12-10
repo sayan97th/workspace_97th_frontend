@@ -15,8 +15,8 @@ import StatusMenu from "./StatusMenu";
 import { RatingDisplay } from "../cells/VoteRatingCells";
 import "./linked-item-dialog.css";
 
-const GROUP_SWATCH = { accent_color: "#fdab3d", glyph: "●" };
-const EMPTY_PILL_COLOR = "#c4c4c4";
+const GROUP_SWATCH = { accent_color: "#e29703", glyph: "●" };
+const EMPTY_PILL_COLOR = "#7e8889";
 const MAX_AVATARS = 3;
 /** Field kinds the card edits in place, saved on the connected item. */
 const LABEL_KINDS = new Set(["status", "label"]);

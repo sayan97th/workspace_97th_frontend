@@ -313,7 +313,7 @@ describe("chart widget: funnel, groups, customization and cumulative", () => {
   });
 
   test("funnel colors follow the display option", () => {
-    expect(buildFunnel(deals, { chart_type: "funnel" }, no_filter).stages.map((stage) => stage.color)).toEqual(["#579bfc", "#579bfc", "#579bfc", "#00c875"]);
+    expect(buildFunnel(deals, { chart_type: "funnel" }, no_filter).stages.map((stage) => stage.color)).toEqual(["#2783c5", "#2783c5", "#2783c5", "#60943f"]);
     expect(buildFunnel(deals, { chart_type: "funnel", funnel_color_mode: "status" }, no_filter).stages[1].color).toBe("#0086c0");
   });
 

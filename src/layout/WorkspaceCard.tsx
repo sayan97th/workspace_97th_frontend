@@ -90,7 +90,7 @@ const WorkspaceCard: React.FC<WorkspaceCardProps> = ({
         title={workspace.is_priority ? "Remove as priority client" : "Mark as priority client — their tasks sort above the rest"}
         aria-label={workspace.is_priority ? "Remove as priority client" : "Mark as priority client"}
         className="flex h-7 w-7 flex-none items-center justify-center rounded-md transition-colors hover:bg-shell-hover"
-        style={{ color: workspace.is_priority ? "#fdab3d" : "var(--color-shell-text-muted)" }}
+        style={{ color: workspace.is_priority ? "#e29703" : "var(--color-shell-text-muted)" }}
       >
         <span className={workspace.is_priority ? "" : "opacity-0 group-hover:opacity-100"}>
           <StarIcon filled={!!workspace.is_priority} size={15} />

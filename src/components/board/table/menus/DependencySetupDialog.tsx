@@ -23,7 +23,7 @@ export const DEPENDENCY_MODE_OPTIONS: { mode: DependencyMode; label: string; hin
 ];
 
 /** Date and Timeline share monday's purple column chip. */
-const DATE_COLUMN_ACCENT = "#a25ddc";
+const DATE_COLUMN_ACCENT = "#9a7ab6";
 
 interface DependencySetupDialogProps {
   column: ColumnDef;
@@ -309,7 +309,7 @@ interface IllustrationTask {
 /** Where each mode's bars sit and which of them move in the loop, after monday's own setup animations. */
 const ILLUSTRATIONS: Record<DependencyMode, { color: string; tasks: IllustrationTask[]; cursor: { x: number; y: number; motion: string } | null }> = {
   strict: {
-    color: "#ff158a",
+    color: "#e697b2",
     tasks: [
       { label: "Task 01", x: 28, y: 82, width: 74, motion: "dependency-art__move--lead" },
       { label: "Task 02", x: 132, y: 136, width: 50, motion: "dependency-art__move--lead" },
@@ -318,7 +318,7 @@ const ILLUSTRATIONS: Record<DependencyMode, { color: string; tasks: Illustration
     cursor: null,
   },
   flexible: {
-    color: "#fdab3d",
+    color: "#e29703",
     tasks: [
       { label: "Task 01", x: 28, y: 76, width: 74, motion: "dependency-art__move--drag" },
       { label: "Task 02", x: 196, y: 130, width: 50, motion: "dependency-art__move--push" },

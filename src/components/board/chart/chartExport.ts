@@ -141,7 +141,7 @@ export const buildChartSvg = (canvas: HTMLElement, title: string, legend: ChartL
   clone.setAttribute("height", String(chart_height));
 
   const root_style = window.getComputedStyle(canvas);
-  const ink = root_style.color || "#323338";
+  const ink = root_style.color || "#2b3c40";
   const font = root_style.fontFamily || "sans-serif";
   const background = window.getComputedStyle(document.body).backgroundColor || "#ffffff";
 

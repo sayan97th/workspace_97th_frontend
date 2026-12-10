@@ -143,13 +143,13 @@ export const BOARD_FILTER_DATE_PRESETS: { id: string; label: string }[] = [
 
 /** Quick filters buckets for a date field. A row can sit in several at once (Today is also This week). */
 export const BOARD_FILTER_DATE_BUCKETS: BoardQuickFilterFacetOption[] = [
-  { id: "overdue", label: "Overdue", dot_color: "#e2445c" },
-  { id: "today", label: "Today", dot_color: "#00c875" },
-  { id: "tomorrow", label: "Tomorrow", dot_color: "#9cd326" },
+  { id: "overdue", label: "Overdue", dot_color: "#e53e2e" },
+  { id: "today", label: "Today", dot_color: "#60943f" },
+  { id: "tomorrow", label: "Tomorrow", dot_color: "#60943f" },
   { id: "this_week", label: "This week", dot_color: "#2783c5" },
-  { id: "next_week", label: "Next week", dot_color: "#a25ddc" },
-  { id: "this_month", label: "This month", dot_color: "#0086c0" },
-  { id: "upcoming", label: "Upcoming", dot_color: "#fdab3d" },
+  { id: "next_week", label: "Next week", dot_color: "#9a7ab6" },
+  { id: "this_month", label: "This month", dot_color: "#2783c5" },
+  { id: "upcoming", label: "Upcoming", dot_color: "#e29703" },
 ];
 
 const formatDay = (date: Date) => format(date, DATE_FORMAT);
@@ -501,7 +501,7 @@ const getDateBucketIds = (range: { start: string; end: string } | null, today: s
   return ids;
 };
 
-const BLANK_OPTION: BoardQuickFilterFacetOption = { id: BOARD_FILTER_BLANK_OPTION_ID, label: "Blank", dot_color: "#c4c4c4" };
+const BLANK_OPTION: BoardQuickFilterFacetOption = { id: BOARD_FILTER_BLANK_OPTION_ID, label: "Blank", dot_color: "#7e8889" };
 
 /** Whether a field shows up in Quick filters: every kind except free text, unless the field says otherwise. */
 export const isQuickFilterable = <TRow>(field: BoardFilterField<TRow>): boolean =>
@@ -548,8 +548,8 @@ export function buildQuickFilterFacets<TRow>(
           ...base,
           // A field can rename both options (e.g. Starred/Not starred), the ids stay the same.
           options: field.options ?? [
-            { id: BOARD_FILTER_CHECKED_OPTION_ID, label: "Checked", dot_color: "#00c875" },
-            { id: BOARD_FILTER_UNCHECKED_OPTION_ID, label: "Unchecked", dot_color: "#c4c4c4" },
+            { id: BOARD_FILTER_CHECKED_OPTION_ID, label: "Checked", dot_color: "#60943f" },
+            { id: BOARD_FILTER_UNCHECKED_OPTION_ID, label: "Unchecked", dot_color: "#7e8889" },
           ],
           getOptionIds: (row) => [field.getChecked?.(row) ? BOARD_FILTER_CHECKED_OPTION_ID : BOARD_FILTER_UNCHECKED_OPTION_ID],
         };

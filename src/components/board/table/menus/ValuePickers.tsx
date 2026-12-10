@@ -356,7 +356,7 @@ export function ColorPickerMenu({ value, onPick, onClear, onClose }: ValuePicker
     <PopoverPanel unstyled onClose={onClose} className={PANEL_CLASS}>
       <div className="value-picker" onKeyDown={(event) => event.key === "Escape" && onClose()}>
         <div className="value-picker__title">Choose a color</div>
-        <ColorSwatchGrid value={value} onSelect={pick} aria_label="Colors" className="value-picker__swatches" />
+        <ColorSwatchGrid value={value} onSelect={pick} aria_label="Colors" allow_custom className="value-picker__swatches" />
         {value && (
           <div className="value-picker__footer">
             <button

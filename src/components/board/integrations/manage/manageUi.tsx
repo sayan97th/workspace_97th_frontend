@@ -30,7 +30,7 @@ function RobotIllustration({ is_sleeping }: { is_sleeping: boolean }) {
       <rect x="18" y="86" width="6" height="34" rx="2" fill="currentColor" className="text-boardtree-accent-soft" />
       <rect x="34" y="98" width="26" height="3" rx="1.5" fill="#fff" />
       <rect x="34" y="106" width="20" height="3" rx="1.5" fill="#fff" />
-      <rect x="98" y="97" width="34" height="14" rx="7" fill="#00c875" />
+      <rect x="98" y="97" width="34" height="14" rx="7" fill="#60943f" />
       <circle cx="125" cy="104" r="5" fill="#fff" />
       <line x1="80" y1="14" x2="80" y2="24" stroke="currentColor" strokeWidth="2" className="text-boardtree-accent" />
       <circle cx="80" cy="12" r="3.5" fill="currentColor" className="text-boardtree-accent" />
@@ -50,7 +50,7 @@ function RobotIllustration({ is_sleeping }: { is_sleeping: boolean }) {
           <circle cx="92" cy="45" r="3" fill="#1e2237" />
           <path d="M70 56 Q80 63 90 56" fill="none" stroke="#1e2237" strokeWidth="2" strokeLinecap="round" />
           <circle cx="132" cy="30" r="7" fill="none" stroke="currentColor" strokeWidth="4" className="text-boardtree-accent" />
-          <circle cx="140" cy="66" r="5" fill="#fdab3d" />
+          <circle cx="140" cy="66" r="5" fill="#e29703" />
         </>
       )}
     </svg>

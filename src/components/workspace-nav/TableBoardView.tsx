@@ -1214,7 +1214,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       id: ITEM_COLUMN_ID,
       label: item_column_label,
       width: 280,
-      swatch: { accent_color: "#7e5bef", glyph: "It" },
+      swatch: { accent_color: "#9a7ab6", glyph: "It" },
       full_label: item_column_label,
       // Not a real `board_columns` row (see `onResizeItemColumn`'s own doc
       // comment below), so it's absent from `item_columns`/`table_base_columns`
@@ -3255,7 +3255,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         {
           id: "details",
           label: "Details",
-          accent_color: "#00c875",
+          accent_color: "#60943f",
           rows: [
             { label: "Group", value: group?.name ?? "—" },
             { label: "Created by", value: detail?.creator?.full_name ?? "Loading…" },
@@ -3268,8 +3268,8 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   );
 
   const ACTIVITY_ACCENT_COLOR_BY_ACTION: Record<string, string> = {
-    item_restored: "#00c875",
-    item_deleted: "#e2445c",
+    item_restored: "#60943f",
+    item_deleted: "#e53e2e",
     automation_ran: "#2783c5",
   };
 
@@ -4766,7 +4766,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       return value == null || !known_ids.has(String(value));
     });
     if (unassigned.length > 0) {
-      lanes.push({ id: "__none__", label: "No status", color: "#c4c4c4", rows: unassigned, renamable: false });
+      lanes.push({ id: "__none__", label: "No status", color: "#7e8889", rows: unassigned, renamable: false });
     }
     return lanes;
   }, [board_status_column, filtered_rows]);
@@ -4853,7 +4853,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         ? (board_priority_column.config?.options ?? []).find((option) => option.id === priority_value) ?? null
         : null;
     const pills: KanbanTaskPill[] = priority_option
-      ? [{ key: "priority", label: priority_option.label, color: priority_option.color, solid: true }]
+      ? [{ key: "priority", label: priority_option.label, color: priority_option.color }]
       : [];
 
     const due_date_value = board_date_column ? row.values[String(board_date_column.id)] : null;
@@ -5187,7 +5187,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       const status_column = item_columns.find((c) => String(c.id) === calendar_color_by);
       if (!status_column) return DEFAULT_EVENT_COLOR;
       const option = (status_column.config?.options ?? []).find((o) => o.id === row.values[String(status_column.id)]);
-      return option?.color ?? "#c4c4c4";
+      return option?.color ?? "#7e8889";
     },
     [calendar_color_by, groups, item_columns]
   );
@@ -5330,7 +5330,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       if (gantt_color_by === "group") return groups.find((group) => group.id === row.group_id)?.accent_color ?? DEFAULT_GANTT_BAR_COLOR;
       const status_column = item_columns.find((c) => String(c.id) === gantt_color_by);
       const option = (status_column?.config?.options ?? []).find((o) => o.id === row.values[gantt_color_by]);
-      return option?.color ?? "#c4c4c4";
+      return option?.color ?? "#7e8889";
     },
     [gantt_color_by, groups, item_columns]
   );

@@ -64,7 +64,7 @@ const DEFAULT_ITEM_NAME = "New Item";
 const BLEED_KINDS = new Set<BoardColumnKind>(["status", "label"]);
 const OPTION_KINDS = new Set<BoardColumnKind>(["status", "label", "tags", "dropdown"]);
 /** Group chip color, monday.com's yellow. */
-const GROUP_ACCENT = "#ffcb00";
+const GROUP_ACCENT = "#e29703";
 
 /** Chip color per kind. Presets (Priority is a yellow Status column) come after their base kind and must not override it. */
 const KIND_ACCENTS = new Map<ColumnKind, string>();

@@ -11,7 +11,7 @@ const SAMPLE_COLUMNS = ["status", "people", "date"];
 /** Drawn when a board has no groups yet. */
 const SAMPLE_GROUPS = [
   { id: -1, color: "#2783c5", rows: 2 },
-  { id: -2, color: "#a25ddc", rows: 1 },
+  { id: -2, color: "#9a7ab6", rows: 1 },
 ];
 
 type DrawnGroup = { id: number; color: string; rows: Array<RecentBoardPreviewRow | null> };

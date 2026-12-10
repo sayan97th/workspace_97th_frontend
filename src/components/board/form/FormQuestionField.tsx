@@ -148,7 +148,7 @@ const FormQuestionField: React.FC<FormQuestionFieldProps> = ({ question, value, 
                 disabled={is_preview}
                 onClick={() => onChange(rating === star ? null : star)}
                 className="text-[26px] leading-none transition-transform hover:scale-110 disabled:cursor-default disabled:hover:scale-100"
-                style={{ color: star <= rating ? "#fdab3d" : "var(--color-shell-border-strong)" }}
+                style={{ color: star <= rating ? "#e29703" : "var(--color-shell-border-strong)" }}
               >
                 ★
               </button>

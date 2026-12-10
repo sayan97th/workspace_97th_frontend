@@ -593,16 +593,16 @@ const GroupedPreview: React.FC = () => (
       <g key={y}>
         <rect x="12" y={y} width="3" height="7" fill="#2783c5" />
         <rect x="17" y={y} width="56" height="7" rx="2" className="bx-sheet__cell" />
-        <rect x="77" y={y} width="40" height="7" rx="2" fill={y === 30 ? "#00c875" : "#fdab3d"} />
+        <rect x="77" y={y} width="40" height="7" rx="2" fill={y === 30 ? "#60943f" : "#e29703"} />
         <rect x="121" y={y} width="87" height="7" rx="2" className="bx-sheet__cell" />
       </g>
     ))}
     <rect x="26" y="48" width="70" height="5" rx="2" className="bx-sheet__line" />
-    <rect x="12" y="62" width="44" height="6" rx="3" fill="#a25ddc" />
+    <rect x="12" y="62" width="44" height="6" rx="3" fill="#9a7ab6" />
     <rect x="12" y="72" width="196" height="7" rx="2" className="bx-sheet__header" />
-    <rect x="12" y="82" width="3" height="7" fill="#a25ddc" />
+    <rect x="12" y="82" width="3" height="7" fill="#9a7ab6" />
     <rect x="17" y="82" width="56" height="7" rx="2" className="bx-sheet__cell" />
-    <rect x="77" y="82" width="40" height="7" rx="2" fill="#e2445c" />
+    <rect x="77" y="82" width="40" height="7" rx="2" fill="#e53e2e" />
     <rect x="121" y="82" width="87" height="7" rx="2" className="bx-sheet__cell" />
   </svg>
 );

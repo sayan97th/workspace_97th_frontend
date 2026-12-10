@@ -13,8 +13,6 @@ export type KanbanTaskPill = {
   key: string;
   label: string;
   color: string;
-  /** Solid fill instead of the soft tint, used for the priority pill so it reads first. */
-  solid?: boolean;
 };
 
 export type KanbanTaskCardProps = {
@@ -184,7 +182,6 @@ const KanbanTaskCard: React.FC<KanbanTaskCardProps> = ({
             <span
               key={pill.key}
               className="kanban-pill"
-              data-solid={pill.solid || undefined}
               style={{ "--kanban-pill-color": pill.color } as React.CSSProperties}
               title={pill.label}
             >

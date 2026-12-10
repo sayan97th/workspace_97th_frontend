@@ -16,7 +16,7 @@ import type { WidgetBodyProps } from "./types";
 const CHART_RESIZE_DELAY_MS = 120;
 
 /** Default color of a benchmark line, monday's red. */
-const BENCHMARK_COLOR = "#e2445c";
+const BENCHMARK_COLOR = "#e53e2e";
 
 type ApexType = "bar" | "line" | "area" | "pie" | "donut" | "bubble";
 
@@ -245,9 +245,9 @@ const ApexChartWidget: React.FC<WidgetBodyProps> = ({ widget, chart_selection = 
         style: {
           fontSize: "11.5px",
           fontWeight: 600,
-          colors: is_pie || (is_bar && is_stacked) ? ["#fff"] : [is_dark ? "#d5d8df" : "#323338"],
+          colors: is_pie || (is_bar && is_stacked) ? ["#fff"] : [is_dark ? "#d5d8df" : "#2b3c40"],
         },
-        background: { enabled: shape.family === "line" || shape.family === "area", borderWidth: 0, opacity: 0.85, foreColor: is_dark ? "#d5d8df" : "#323338" },
+        background: { enabled: shape.family === "line" || shape.family === "area", borderWidth: 0, opacity: 0.85, foreColor: is_dark ? "#d5d8df" : "#2b3c40" },
         dropShadow: { enabled: false },
       },
       // Grouped bars keep a small gap between the bars of one category, like monday's.

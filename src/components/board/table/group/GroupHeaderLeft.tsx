@@ -103,7 +103,7 @@ export default function GroupHeaderLeft({ group, state, actions, show_menu_butto
         onClick={(e) => { e.stopPropagation(); actions.togglePriority(group.key); }}
         title={group.is_priority ? "Unmark as priority client" : "Mark as priority client, their tasks sort above everyone else's"}
         className="flex h-6 w-6 flex-none items-center justify-center rounded-[5px] hover:bg-boardtree-hover-strong"
-        style={{ color: group.is_priority ? "#fdab3d" : "var(--color-boardtree-text-faint)", opacity: group.is_priority || is_hovered ? 1 : 0, pointerEvents: group.is_priority || is_hovered ? "auto" : "none" }}
+        style={{ color: group.is_priority ? "#e29703" : "var(--color-boardtree-text-faint)", opacity: group.is_priority || is_hovered ? 1 : 0, pointerEvents: group.is_priority || is_hovered ? "auto" : "none" }}
       >
         <svg viewBox="0 0 16 16" width="15" height="15">
           <path

@@ -1,4 +1,5 @@
 import { getTodayIso } from "@/components/board/toolbar/filterEngine";
+import { PALETTE_CYCLE } from "@/lib/color-palette";
 import type {
   DashboardAggregate,
   DashboardBenchmarkLine,
@@ -40,8 +41,8 @@ export const BOARD_DIMENSION = "__board__";
 /** "Choose groups" entry that follows whichever group is first on the board, like monday's "Top group". */
 export const TOP_GROUP = "__top__";
 export const NONE_KEY = "__none__";
-const NONE_COLOR = "#c4c4c4";
-const DONE_COLOR = "#00c875";
+const NONE_COLOR = "#7e8889";
+const DONE_COLOR = "#60943f";
 
 /** Column types each widget setting offers. */
 export const DIMENSION_TYPES = ["status", "label", "dropdown", "people", "date", "timeline", "checkbox"];
@@ -51,7 +52,7 @@ export const STATUS_TYPES = ["status", "label"];
 export const DATE_TYPES = ["date", "timeline"];
 
 /** Palette for people, dates and boards, which have no color of their own. */
-const SERIES_PALETTE = ["#579bfc", "#ff642e", "#00c875", "#fdab3d", "#e2445c", "#a25ddc", "#037f4c", "#ff158a", "#66ccff", "#784bd1"];
+const SERIES_PALETTE = PALETTE_CYCLE;
 
 export type WidgetItem = DashboardDataItem & { board: DashboardDataBoard };
 
@@ -491,7 +492,7 @@ export const AGGREGATE_LABELS: Record<DashboardAggregate, string> = {
 export const COUNT_SERIES = "__count__";
 
 /** Colors of Y axis series, in order: monday's blue, yellow, green, red, purple... */
-export const MEASURE_PALETTE = ["#579bfc", "#fdab3d", "#00c875", "#e2445c", "#a25ddc", "#66ccff", "#ff642e", "#037f4c", "#ff158a", "#784bd1"];
+export const MEASURE_PALETTE = PALETTE_CYCLE;
 
 /** Most Y axis series one chart draws. */
 export const MAX_CHART_SERIES = 6;
@@ -824,8 +825,8 @@ const round = (value: number): number => Math.round(value * 100) / 100;
 /** Functions a funnel's Y axis offers, like monday's funnel chart. */
 export const FUNNEL_AGGREGATES: DashboardAggregate[] = ["sum", "average", "median"];
 
-const FUNNEL_BLUE = "#579bfc";
-const FUNNEL_GREEN = "#00c875";
+const FUNNEL_BLUE = "#2783c5";
+const FUNNEL_GREEN = "#60943f";
 
 export type FunnelStage = {
   key: string;

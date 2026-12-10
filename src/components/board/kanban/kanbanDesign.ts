@@ -42,5 +42,3 @@ export const KANBAN_COLORS = {
   shadow_dragging: "0 20px 36px rgba(10,23,23,0.20)",
 } as const;
 
-/** A pill's tinted background for a given accent color — ~15% alpha, legible over both the light and dark card surface, same formula used by priority/label chips and the drawer's active priority pill. */
-export const kanbanTint = (hex: string): string => `${hex}26`;
