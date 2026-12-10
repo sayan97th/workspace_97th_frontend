@@ -1,5 +1,5 @@
 import { describeFilterRule, isRuleComplete } from "./filterEngine";
-import { BOARD_DEFAULT_GROUP_BY_ID, type BoardAdvancedFilterRow, type BoardToolbarApi, type BoardToolbarPanelId } from "./types";
+import { BOARD_DEFAULT_GROUP_BY_ID, type BoardAdvancedFilterRow, type BoardToolbarApi } from "./types";
 
 export type ActiveFilterChipKind = "search" | "person" | "quick" | "advanced" | "sort" | "group_by";
 
@@ -8,15 +8,6 @@ export type ActiveFilterChip = {
   kind: ActiveFilterChipKind;
   label: string;
   onRemove: () => void;
-};
-
-/** Panel each chip kind opens, so a filter can be edited straight from its summary. */
-export const ACTIVE_FILTER_CHIP_PANELS: Record<Exclude<ActiveFilterChipKind, "search">, BoardToolbarPanelId> = {
-  person: "person",
-  quick: "filter",
-  advanced: "filter",
-  sort: "sort",
-  group_by: "group",
 };
 
 const joinWord = (operator: "and" | "or") => (operator === "or" ? " or " : " and ");

@@ -1,7 +1,7 @@
 @use "../../../styles/responsive/breakpoints" as *;
 
 // Board toolbar (New item, Search, Person, Filter, Starred, Sort, Hide, Group by, ...)
-// and the applied filters bar under it, styled after monday.com.
+// styled after monday.com. Applied filters show on the Filter button itself (count badge and hover summary).
 //
 // The toolbar answers to its own width, not the window's: a board next to an open
 // sidebar or the item drawer is narrow even on a wide screen. `.board-toolbar` is
@@ -24,8 +24,6 @@ $fold-1: 1080px;
 $fold-2: 900px;
 $fold-3: 680px;
 $strip: 520px;
-$chips-strip: 720px;
-$actions-short: 560px;
 
 $badge-size: 16px;
 $ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -178,182 +176,5 @@ $ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
   // The spacer would push "Collapse all groups" past the strip's end.
   .board-toolbar__spacer {
     display: none;
-  }
-}
-
-// Applied filters bar (ActiveFiltersBar.tsx).
-
-.active-filters {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px 12px;
-  min-width: 0;
-  margin-top: 8px;
-  font-family: var(--font-outfit);
-
-  &__chips {
-    display: flex;
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  &__chip {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 2px;
-    max-width: 320px;
-    height: 28px;
-    padding: 0 3px 0 12px;
-    border: 1px solid var(--color-boardtree-border);
-    border-radius: 14px;
-    background: var(--color-boardtree-hover);
-    color: var(--color-boardtree-text);
-    font-size: 12.5px;
-    font-weight: 500;
-    transition:
-      border-color 120ms ease,
-      background-color 120ms ease;
-
-    &:hover {
-      border-color: var(--color-boardtree-accent);
-    }
-
-    &[data-summary="true"] {
-      padding-right: 12px;
-    }
-  }
-
-  &__chip-label {
-    min-width: 0;
-    overflow: hidden;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    &:is(button):hover {
-      color: var(--color-boardtree-accent);
-    }
-  }
-
-  &__chip-remove {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    color: var(--color-boardtree-text-faint);
-
-    &:hover {
-      background: var(--color-boardtree-hover-strong);
-      color: var(--color-boardtree-text);
-    }
-  }
-
-  &__note {
-    flex: none;
-    color: var(--color-boardtree-text-muted);
-    font-size: 12px;
-    font-weight: 500;
-    white-space: nowrap;
-  }
-
-  // Count and links never wrap or get cut off, the chips give way instead.
-  &__actions {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 12px;
-    height: 28px;
-    white-space: nowrap;
-  }
-
-  &__count {
-    padding-right: 12px;
-    border-right: 1px solid var(--color-boardtree-border);
-    color: var(--color-boardtree-text-muted);
-    font-size: 12.5px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__link {
-    font-size: 12.5px;
-    font-weight: 600;
-    transition: color 120ms ease;
-
-    &[data-tone="accent"] {
-      color: var(--color-boardtree-accent);
-
-      &:hover {
-        color: var(--color-boardtree-accent-hover);
-      }
-    }
-
-    &[data-tone="secondary"] {
-      color: var(--color-boardtree-text-secondary);
-
-      &:hover {
-        color: var(--color-boardtree-text);
-      }
-    }
-
-    &[data-tone="faint"] {
-      color: var(--color-boardtree-text-faint);
-      font-weight: 500;
-
-      &:hover {
-        color: var(--color-boardtree-text);
-      }
-    }
-  }
-}
-
-// Narrow: the chips become one swipeable line so the bar keeps a single row.
-@container board-toolbar (max-width: #{$chips-strip}) {
-  .active-filters {
-    align-items: center;
-  }
-
-  .active-filters__chips {
-    flex-wrap: nowrap;
-    @include swipe-strip;
-    @include fade-right-edge(20px);
-  }
-
-  .active-filters__chip {
-    max-width: 220px;
-  }
-}
-
-// Narrower: shorter wording, "24 of 26" and "Clear" instead of the full sentences.
-@container board-toolbar (max-width: #{$actions-short}) {
-  .active-filters__count-prefix,
-  .active-filters__count-suffix,
-  .active-filters__link-suffix {
-    display: none;
-  }
-
-  .active-filters__actions {
-    gap: 10px;
-  }
-
-  .active-filters__count {
-    padding-right: 10px;
-  }
-}
-
-// Phones: chips on their own line, the count and links right under them.
-@container board-toolbar (max-width: 380px) {
-  .active-filters {
-    flex-wrap: wrap;
-  }
-
-  .active-filters__chips {
-    flex-basis: 100%;
   }
 }

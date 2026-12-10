@@ -23,7 +23,6 @@ import GroupByControl from "./toolbar/GroupByControl";
 import OverflowControl from "./toolbar/OverflowControl";
 import ConditionalColoringPanel from "./toolbar/ConditionalColoringPanel";
 import BoardPopover from "./toolbar/BoardPopover";
-import ActiveFiltersBar from "./toolbar/ActiveFiltersBar";
 import GiveFeedbackModal from "./GiveFeedbackModal";
 import "./toolbar/board-toolbar.scss";
 
@@ -190,7 +189,6 @@ function BoardToolbar<TRow>({
           )}
         </BoardPopover>
       </div>
-      <ActiveFiltersBar toolbar={toolbar} view_actions={view_actions} />
 
       {is_color_feedback_open &&
         onSubmitFeedback &&

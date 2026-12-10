@@ -52,7 +52,7 @@ function sortKeyOf(iso: string | undefined): number {
   return Number.isNaN(parsed) ? Date.now() : parsed;
 }
 
-/** The drawer's default "Updates" tab: the new-update composer, plus every comment thread interleaved chronologically with the item's activity log (column/status changes, moves, archives, ...), which folds what used to be a separate "Activity Log" tab into this single feed. Pinned comments render in their own section above the chronological feed. A search and filter row narrows the threads (and hides the activity log, which has nothing to match) while any filter is on. */
+/** The drawer's default "Updates" tab: the new-update composer, plus every comment thread interleaved chronologically with the item's activity log (column/status changes, moves, archives, ...), which folds what used to be a separate "Activity Log" tab into this single feed. Pinned comments render in their own section above the chronological feed. A quiet Search | Filter line above the composer narrows the threads (and hides the activity log, which has nothing to match) while any filter is on. */
 function UpdatesPanel({
   drawer,
   presence,
@@ -207,6 +207,19 @@ function UpdatesPanel({
 
   const composer_area = (
     <div className="board-drawer__composer-area">
+      {drawer.comments.length > 0 && (
+        <CommentFilterBar
+          filters={filters}
+          onChange={updateFilters}
+          onClear={clearFilters}
+          authors={authors}
+          visible_count={visible_comments.length}
+          total_count={drawer.comments.length}
+          resolved_count={resolved_count}
+          sort_order={sort_order}
+          onSortChange={setSortOrder}
+        />
+      )}
       <CommentComposer
         target="composer"
         value={drawer.composer_text}
@@ -251,19 +264,6 @@ function UpdatesPanel({
         <CommentPresenceIndicator
           presence_users={show_viewers ? presence.presence_users : []}
           typing_names={presence.typing_names}
-        />
-      )}
-      {drawer.comments.length > 0 && (
-        <CommentFilterBar
-          filters={filters}
-          onChange={updateFilters}
-          onClear={clearFilters}
-          authors={authors}
-          visible_count={visible_comments.length}
-          total_count={drawer.comments.length}
-          resolved_count={resolved_count}
-          sort_order={sort_order}
-          onSortChange={setSortOrder}
         />
       )}
     </div>
