@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeftIcon, EyedropperIcon } from "@/icons/workspace-icons";
-import { glyphColorOn, hexToHsv, hsvToHex, parseHexInput, type Hsv } from "@/lib/color-palette";
+import { glyphColorOn, hexToHsv, hsvToHex, isSameColor, parseHexInput, type Hsv } from "@/lib/color-palette";
 
 type EyeDropperConstructor = new () => { open: () => Promise<{ sRGBHex: string }> };
 
@@ -14,6 +14,19 @@ const FINE_STEP = 0.01;
 const COARSE_STEP = 0.1;
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
+/**
+ * Saturation and brightness steps of the "Shades" row, light to dark. They hang off the hue
+ * alone, so picking a shade never moves the row: the person can step through them freely.
+ */
+const SHADE_STEPS: ReadonlyArray<Pick<Hsv, "saturation" | "value">> = [
+  { saturation: 0.22, value: 1 },
+  { saturation: 0.45, value: 0.96 },
+  { saturation: 0.72, value: 0.9 },
+  { saturation: 0.86, value: 0.74 },
+  { saturation: 0.9, value: 0.56 },
+  { saturation: 0.92, value: 0.38 },
+];
 
 /** Where a pointer sits inside an element, as 0 to 1 on both axes. */
 const pointerRatio = (event: React.PointerEvent<HTMLElement>) => {
@@ -34,10 +47,10 @@ export type CustomColorPanelProps = {
 
 /**
  * The "Custom color" view of {@link ColorSwatchGrid}: a saturation and
- * brightness area, a hue slider, a hex field and (in Chromium) a screen
- * eyedropper. Both sliders work with the pointer and the arrow keys (Shift for
- * bigger steps). The preview shows the current color next to the new one, so
- * the change is clear before Apply.
+ * brightness area, a hue slider, a row of quick shades of the chosen hue, a hex
+ * field and (in Chromium) a screen eyedropper. Both sliders work with the pointer and the arrow keys (Shift for
+ * bigger steps). The preview draws the new color as a label with its readable
+ * text color, the current color as a dot, so the change is clear before Apply.
  */
 const CustomColorPanel: React.FC<CustomColorPanelProps> = ({ initial_hex, onApply, onBack }) => {
   const start_hex = parseHexInput(initial_hex ?? "") ?? DEFAULT_CUSTOM_COLOR;
@@ -49,6 +62,8 @@ const CustomColorPanel: React.FC<CustomColorPanelProps> = ({ initial_hex, onAppl
   const hex = hsvToHex(hsv);
   const draft_hex = parseHexInput(hex_draft);
   const hue_hex = hsvToHex({ hue: hsv.hue, saturation: 1, value: 1 });
+  const preview_hex = draft_hex ?? hex;
+  const shade_hexes = SHADE_STEPS.map((step) => hsvToHex({ hue: hsv.hue, ...step }));
 
   /** Moves the picker, keeping the typed field in sync. */
   const updateHsv = (next: Hsv) => {
@@ -187,11 +202,33 @@ const CustomColorPanel: React.FC<CustomColorPanelProps> = ({ initial_hex, onAppl
         <span className="color-custom-panel__thumb color-custom-panel__thumb--hue" style={{ left: `${(hsv.hue / 360) * 100}%`, background: hue_hex }} />
       </div>
 
+      <div className="color-custom-panel__shades" role="group" aria-label="Shades">
+        {shade_hexes.map((shade_hex) => (
+          <button
+            key={shade_hex}
+            type="button"
+            onClick={() => updateHsv(hexToHsv(shade_hex))}
+            aria-label={`Shade ${shade_hex.slice(1).toUpperCase()}`}
+            aria-pressed={isSameColor(shade_hex, preview_hex)}
+            title={shade_hex.slice(1).toUpperCase()}
+            className="color-custom-panel__shade"
+            style={{ "--color-custom-shade": shade_hex } as React.CSSProperties}
+          />
+        ))}
+      </div>
+
       {/* Not a <form>: the picker often sits inside one (workspace dialogs), and forms cannot nest. */}
       <div className="color-custom-panel__footer">
-        <span className="color-custom-panel__preview" aria-hidden="true">
-          {initial_hex && <span style={{ background: initial_hex }} title="Current" />}
-          <span style={{ background: draft_hex ?? hex }} title="New" />
+        {/* Label preview: the new color with the text color labels will use on it, the current one as a dot. */}
+        <span
+          className="color-custom-panel__preview"
+          aria-hidden="true"
+          style={{ "--color-custom-preview": preview_hex, "--color-custom-preview-ink": glyphColorOn(preview_hex) } as React.CSSProperties}
+        >
+          Aa
+          {initial_hex && !isSameColor(initial_hex, preview_hex) && (
+            <span className="color-custom-panel__preview-before" style={{ background: initial_hex }} title="Current" />
+          )}
         </span>
         <label className="color-custom-panel__field" data-invalid={!draft_hex || undefined}>
           <span aria-hidden="true">#</span>

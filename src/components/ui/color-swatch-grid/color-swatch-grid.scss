@@ -403,19 +403,79 @@ html.dark .color-swatch-popover {
     gap: 6px;
   }
 
-  // Current color on the left, new color on the right.
+  // Quick shades of the chosen hue, light to dark, one row as wide as the palette.
+  &__shades {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+  }
+
+  &__shade {
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: var(--color-custom-shade);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    cursor: pointer;
+    transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    &:hover {
+      transform: translateY(-1px) scaleY(1.12);
+    }
+
+    &[aria-pressed="true"] {
+      box-shadow:
+        0 0 0 2px #{$surface},
+        0 0 0 3px #{$ring};
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow:
+        0 0 0 2px #{$surface},
+        0 0 0 3px #{$focus};
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
+      &:hover {
+        transform: none;
+      }
+    }
+  }
+
+  // The new color as a label, with the text color labels will get on it. The current color sits as a dot.
   &__preview {
+    position: relative;
     display: flex;
     flex: none;
-    overflow: hidden;
-    width: 32px;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
     height: 28px;
-    border-radius: 7px;
+    border-radius: 999px;
+    background: var(--color-custom-preview);
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+    color: var(--color-custom-preview-ink);
+    font-size: 12px;
+    font-weight: 600;
+    transition:
+      background-color 80ms linear,
+      color 80ms linear;
+  }
 
-    span {
-      flex: 1;
-    }
+  &__preview-before {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 2px #{$surface},
+      inset 0 0 0 1px rgba(0, 0, 0, 0.1);
   }
 
   &__field {
@@ -510,7 +570,8 @@ html.dark .color-swatch-popover {
 // The small grid (162px) needs a narrower preview to fit the hex field and Apply.
 .color-swatch-grid--sm .color-custom-panel {
   &__preview {
-    width: 24px;
+    width: 28px;
+    font-size: 11px;
   }
 
   &__apply {

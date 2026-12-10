@@ -23,7 +23,7 @@ describe("ColorSwatchGrid", () => {
   });
 
   test("names a color outside the palette as Custom", () => {
-    render(<ColorSwatchGrid value="#00c875" onSelect={vi.fn()} />);
+    render(<ColorSwatchGrid value="#00c875" onSelect={vi.fn()} allow_custom={false} />);
     expect(screen.getByText("Custom")).toBeInTheDocument();
     expect(screen.getByText("00C875")).toBeInTheDocument();
   });
@@ -111,8 +111,24 @@ describe("ColorSwatchGrid custom color", () => {
     expect(screen.getByRole("textbox", { name: "Hex color" })).toHaveValue("FF2A00");
   });
 
-  test("Custom color is hidden unless allow_custom is set, labels keep to Tonk's palette", () => {
-    render(<ColorSwatchGrid value={null} onSelect={vi.fn()} />);
+  test("Custom color is offered by default and can be turned off", () => {
+    const { unmount } = render(<ColorSwatchGrid value={null} onSelect={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Custom color" })).toBeInTheDocument();
+    unmount();
+    render(<ColorSwatchGrid value={null} onSelect={vi.fn()} allow_custom={false} />);
     expect(screen.queryByRole("button", { name: "Custom color" })).not.toBeInTheDocument();
+  });
+
+  test("a shade of the chosen hue fills the hex field and is applied", async () => {
+    const onSelect = vi.fn();
+    render(<ColorSwatchGrid value="#ff0000" onSelect={onSelect} />);
+    await openCustom();
+    const shades = screen.getAllByRole("button", { name: /^Shade / });
+    expect(shades).toHaveLength(6);
+    await userEvent.click(shades[5]);
+    expect(shades[5]).toHaveAttribute("aria-pressed", "true");
+    const typed = (screen.getByRole("textbox", { name: "Hex color" }) as HTMLInputElement).value;
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onSelect).toHaveBeenCalledWith(`#${typed.toLowerCase()}`);
   });
 });

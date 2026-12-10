@@ -38,9 +38,9 @@ export type ColorSwatchGridProps = {
   /** Focuses the current swatch (or the first one) on mount, for grids opened from a trigger. */
   auto_focus?: boolean;
   /**
-   * Offers "Custom color" (any hex, plus this browser's recent custom colors). Defaults to false: labels,
-   * tags, groups and badges use Tonk's palette only, like monday.com's fixed label colors. Only the
-   * Color column, whose value is a color of its own, turns it on.
+   * Offers "Custom color" (any hex, plus this browser's recent custom colors as one more row). Defaults
+   * to true, so a label, tag, group or badge can take a color outside Tonk's palette. Pass false where
+   * only palette colors make sense.
    */
   allow_custom?: boolean;
   className?: string;
@@ -65,7 +65,7 @@ const ColorSwatchGrid: React.FC<ColorSwatchGridProps> = ({
   aria_label = "Colors",
   disabled = false,
   auto_focus = false,
-  allow_custom = false,
+  allow_custom = true,
   className,
 }) => {
   const swatch_refs = useRef<(HTMLButtonElement | null)[]>([]);
