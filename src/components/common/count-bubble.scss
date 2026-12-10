@@ -1,0 +1,139 @@
+// Red unread bubble (`CountBubble`), the inbox count on the top bar and the
+// phone tab bar. monday.com look: a solid brand red pill, white bold digits,
+// a ring in the host surface color so it reads as cut out of the icon.
+// Hosts position it and may swap the ring color through `--cb-ring`.
+
+.count-bubble {
+  --cb-bg: var(--color-brand-500);
+  --cb-fg: #fff;
+  --cb-ring: var(--color-shell-surface);
+  --cb-size: 16px;
+  --cb-glow: color-mix(in srgb, var(--color-brand-500) 45%, transparent);
+
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--cb-size);
+  height: var(--cb-size);
+  padding: 0 4px;
+  box-sizing: border-box;
+  border: 2px solid var(--cb-ring);
+  border-radius: 999px;
+  background: var(--cb-bg);
+  box-shadow: 0 1px 3px var(--cb-glow);
+  color: var(--cb-fg);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  pointer-events: none;
+  transform-origin: center;
+  user-select: none;
+}
+
+.count-bubble--wide {
+  padding: 0 4.5px;
+}
+
+// Top bar inbox button, 34px square: tucked into the icon's top right corner.
+.count-bubble.count-bubble--top-bar {
+  top: 1px;
+  right: 0;
+}
+
+// --- Motion -----------------------------------------------------------------
+
+// First update: springs in from nothing.
+.count-bubble--enter {
+  animation: count-bubble-enter 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+// One more update: a quick bump and a soft ring that fades out.
+.count-bubble--up {
+  animation: count-bubble-bump 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  &::after {
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    box-shadow: 0 0 0 0 var(--cb-glow);
+    content: "";
+    animation: count-bubble-ring 600ms ease-out;
+  }
+}
+
+// One read: a small settle, calmer than the bump.
+.count-bubble--down {
+  animation: count-bubble-settle 220ms ease-out;
+}
+
+// Inbox clear: shrinks away with the last number still showing.
+.count-bubble--leave {
+  animation: count-bubble-leave 200ms ease-in forwards;
+}
+
+@keyframes count-bubble-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes count-bubble-bump {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes count-bubble-ring {
+  from {
+    box-shadow: 0 0 0 0 var(--cb-glow);
+  }
+  to {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+@keyframes count-bubble-settle {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.86);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes count-bubble-leave {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+// No movement, but the animations still end (1ms), so a cleared bubble still unmounts.
+@media (prefers-reduced-motion: reduce) {
+  .count-bubble,
+  .count-bubble::after {
+    animation-duration: 1ms !important;
+  }
+}

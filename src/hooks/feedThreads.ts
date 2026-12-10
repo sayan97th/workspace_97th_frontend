@@ -17,6 +17,21 @@ export function countThreadUnread(card: FeedUpdate): number {
   return Number(card.is_unread) + card.replies.filter((reply) => reply.is_unread).length;
 }
 
+/**
+ * How many entries of a card move the inbox bubble for `viewer_id`, the
+ * server's rule: unread, not the viewer's own, and it `@mentions` them or
+ * replies to their update. A card can hold unread entries that do not count
+ * (the "All account updates" tab), so closing it must not drop the bubble by them.
+ */
+export function countThreadUnreadForViewer(card: FeedUpdate, viewer_id: string | number | undefined): number {
+  if (viewer_id === undefined) return 0;
+  const viewer = String(viewer_id);
+  const counts = (entry: FeedUpdate, root_actor_id: string | undefined) =>
+    entry.is_unread && entry.actor.id !== viewer && (entry.categories.includes("mentioned") || (entry.is_reply && root_actor_id === viewer));
+
+  return Number(counts(card, undefined)) + card.replies.filter((reply) => counts(reply, card.actor.id)).length;
+}
+
 /** Every id on screen, cards and the replies inside them. */
 export function collectFeedIds(cards: FeedUpdate[]): Set<string> {
   const ids = new Set<string>();

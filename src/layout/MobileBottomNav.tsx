@@ -7,6 +7,7 @@ import { BellIcon, FeedIcon, HomeIcon, WorkspaceRailIcon } from "@/icons/workspa
 import { CalendarViewIcon } from "@/icons/board-icons";
 import { HOME_PATH, isSidebarlessPath } from "./sidebar-routes";
 import "./mobile-bottom-nav.scss";
+import CountBubble from "@/components/common/CountBubble";
 
 const MY_WORK_PATH = "/my-work";
 const ICON_SIZE = 22;
@@ -102,11 +103,7 @@ const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     <>
       <span className="mobile-bottom-nav__icon">
         {tab.icon}
-        {tab.badge ? (
-          <span className="mobile-bottom-nav__badge" aria-hidden="true">
-            {formatBadge(tab.badge)}
-          </span>
-        ) : null}
+        {tab.badge !== undefined && <CountBubble count={tab.badge} className="mobile-bottom-nav__badge" />}
       </span>
       <span className="mobile-bottom-nav__label">{tab.label}</span>
     </>

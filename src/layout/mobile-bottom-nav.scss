@@ -107,23 +107,13 @@
   text-overflow: ellipsis;
 }
 
-.mobile-bottom-nav__badge {
-  position: absolute;
+// The shared `CountBubble`, placed over the tab icon with the rail as its ring.
+.count-bubble.mobile-bottom-nav__badge {
+  --cb-ring: var(--color-sidebar-rail);
+  --cb-size: 17px;
+
   top: -1px;
   left: calc(50% + 4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border: 2px solid var(--color-sidebar-rail);
-  border-radius: 999px;
-  background: var(--color-brand-500);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -13,12 +13,19 @@ import { getUserInitials } from "@/lib/user";
 import {
   appendReply,
   collectFeedIds,
-  countThreadUnread,
+  countThreadUnreadForViewer,
   isThreadUnread,
   mergeThread,
   patchFeedEntry,
   replaceFeedEntry,
 } from "./feedThreads";
+import {
+  adjustFeedUnreadCount,
+  onFeedUnreadRemoteChange,
+  refreshFeedUnreadCount,
+  setFeedUnreadCount,
+  useFeedUnreadCount,
+} from "./feedUnreadStore";
 import {
   default_feed_filters,
   feed_page_size,
@@ -39,7 +46,7 @@ type UseFeedUpdatesOptions = {
   board_id?: string;
   /** Search, person, kind, date range and unread filters, applied server-side. Keep the object stable between renders, a new one refetches. */
   filters?: FeedFilters;
-  /** False for a caller that only wants the unread badge (the top bar), so it never fetches the list itself. Defaults to true. */
+  /** False for a caller that never shows the list, so it is not fetched. Defaults to true. The unread badge lives in `feedUnreadStore`. */
   load_updates?: boolean;
 };
 
@@ -104,7 +111,8 @@ export function useFeedUpdates({ tab, board_id, filters = default_feed_filters, 
   const [next_cursor, setNextCursor] = useState<string | null>(null);
   const [boards, setBoards] = useState<FeedBoardFilter[]>([]);
   const [authors, setAuthors] = useState<FeedAuthorOption[]>([]);
-  const [unread_count, setUnreadCount] = useState(0);
+  // Shared with the top bar bubble, so a close here clears the bubble at once.
+  const unread_count = useFeedUnreadCount();
   const [is_loading, setIsLoading] = useState(load_updates);
   const [is_loading_more, setIsLoadingMore] = useState(false);
   const [follows, setFollows] = useState<FeedFollowsDto | null>(null);
@@ -164,13 +172,7 @@ export function useFeedUpdates({ tab, board_id, filters = default_feed_filters, 
     }
   }, []);
 
-  const loadUnreadCount = useCallback(async () => {
-    try {
-      setUnreadCount(await feedService.getUnreadCount());
-    } catch {
-      // Badge keeps its last known value.
-    }
-  }, []);
+  const loadUnreadCount = useCallback(() => refreshFeedUnreadCount(), []);
 
   const loadFollows = useCallback(async () => {
     try {
@@ -209,19 +211,29 @@ export function useFeedUpdates({ tab, board_id, filters = default_feed_filters, 
   );
 
   useEffect(() => {
-    if (user) {
-      loadBoards();
-      loadUnreadCount();
-    }
-  }, [user, loadBoards, loadUnreadCount]);
+    if (user && load_updates) loadBoards();
+  }, [user, load_updates, loadBoards]);
+
+  // A count changed elsewhere (another tab, another device, the item drawer): the per board badges follow it.
+  useEffect(() => {
+    if (!user || !load_updates) return;
+    let timeout: ReturnType<typeof setTimeout> | null = null;
+    const stop = onFeedUnreadRemoteChange(() => {
+      if (timeout) clearTimeout(timeout);
+      timeout = setTimeout(loadBoards, COUNTS_REFRESH_DELAY_MS);
+    });
+    return () => {
+      stop();
+      if (timeout) clearTimeout(timeout);
+    };
+  }, [user, load_updates, loadBoards]);
 
   useEffect(() => {
     const token = getToken();
     if (!user || !token) return;
 
     return listenOnPrivateChannel<FeedUpdateDto>(token, `feed.${user.id}`, ".new_feed_update", (payload) => {
-      if (payload.is_unread) setUnreadCount((previous) => previous + 1);
-
+      // The unread count itself is kept by `useFeedUnreadSync`, so it is never counted twice.
       if (!load_updates) return;
       if (board_id && board_id !== "all-boards" && String(payload.board.id) !== board_id) return;
       if (known_ids_ref.current.has(payload.id)) return;
@@ -396,10 +408,10 @@ export function useFeedUpdates({ tab, board_id, filters = default_feed_filters, 
 
       const dto = await feedService.markSeen(id, true);
       applyUpdate(dto);
-      setUnreadCount((previous) => Math.max(0, previous - countThreadUnread(target)));
+      adjustFeedUnreadCount(-countThreadUnreadForViewer(target, user?.id));
       scheduleCountsRefresh();
     },
-    [updates, applyUpdate, scheduleCountsRefresh]
+    [updates, user?.id, applyUpdate, scheduleCountsRefresh]
   );
 
   /** "Mark as unread": brings a card the viewer already read back as unread. */
@@ -424,7 +436,7 @@ export function useFeedUpdates({ tab, board_id, filters = default_feed_filters, 
             replies: update.replies.map((reply) => ({ ...reply, is_unread: false })),
           }))
     );
-    setUnreadCount(result.unread_count);
+    setFeedUnreadCount(result.unread_count);
     loadBoards();
   }, [tab, board_id, filters, loadBoards]);
 
@@ -457,7 +469,7 @@ export function useFeedUpdates({ tab, board_id, filters = default_feed_filters, 
       const target = updates[index];
       if (!target || !isThreadUnread(target)) return null;
 
-      const unread_in_thread = countThreadUnread(target);
+      const unread_in_thread = countThreadUnreadForViewer(target, user?.id);
       const read = (update: FeedUpdate): FeedUpdate => ({
         ...update,
         is_unread: false,
@@ -467,21 +479,21 @@ export function useFeedUpdates({ tab, board_id, filters = default_feed_filters, 
       setUpdates((previous) =>
         filters.unread_only ? previous.filter((update) => update.id !== id) : previous.map((update) => (update.id === id ? read(update) : update))
       );
-      setUnreadCount((previous) => Math.max(0, previous - unread_in_thread));
+      adjustFeedUnreadCount(-unread_in_thread);
 
       let closed_comment_ids: number[];
       try {
         ({ closed_comment_ids } = await feedService.closeThread(id, true));
       } catch (error) {
         putCardBack(target, index);
-        setUnreadCount((previous) => previous + unread_in_thread);
+        adjustFeedUnreadCount(unread_in_thread);
         throw error;
       }
       scheduleCountsRefresh();
 
       return async () => {
         putCardBack(target, index);
-        setUnreadCount((previous) => previous + unread_in_thread);
+        adjustFeedUnreadCount(unread_in_thread);
         try {
           const dto = closed_comment_ids.length > 0 ? await feedService.reopenClosed(id, closed_comment_ids) : await feedService.markUnseen(id, true);
           applyUpdate(dto);
@@ -489,24 +501,27 @@ export function useFeedUpdates({ tab, board_id, filters = default_feed_filters, 
           setUpdates((previous) =>
             filters.unread_only ? previous.filter((update) => update.id !== id) : previous.map((update) => (update.id === id ? read(update) : update))
           );
-          setUnreadCount((previous) => Math.max(0, previous - unread_in_thread));
+          adjustFeedUnreadCount(-unread_in_thread);
           throw error;
         } finally {
           scheduleCountsRefresh();
         }
       };
     },
-    [updates, filters.unread_only, putCardBack, applyUpdate, scheduleCountsRefresh]
+    [updates, user?.id, filters.unread_only, putCardBack, applyUpdate, scheduleCountsRefresh]
   );
 
   /** The check on a card already read: brings the whole thread back as unread. */
   const markThreadUnread = useCallback(
     async (id: string) => {
+      const before = updates.find((update) => update.id === id);
       const dto = await feedService.markUnseen(id, true);
       applyUpdate(dto);
+      const reopened = countThreadUnreadForViewer(mapFeedUpdateDto(dto), user?.id);
+      adjustFeedUnreadCount(reopened - (before ? countThreadUnreadForViewer(before, user?.id) : 0));
       scheduleCountsRefresh();
     },
-    [applyUpdate, scheduleCountsRefresh]
+    [updates, user?.id, applyUpdate, scheduleCountsRefresh]
   );
 
   /** The board row's "Close All": reads every update the open tab shows for that board. */
@@ -523,7 +538,7 @@ export function useFeedUpdates({ tab, board_id, filters = default_feed_filters, 
                 : update
             )
       );
-      setUnreadCount(result.unread_count);
+      setFeedUnreadCount(result.unread_count);
       loadBoards();
       return result.marked_count;
     },

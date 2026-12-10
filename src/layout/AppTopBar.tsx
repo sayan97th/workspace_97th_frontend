@@ -26,7 +26,9 @@ import {
 import { useWorkspaces } from "@/context/WorkspaceContext";
 import { invitationService } from "@/services/invitation.service";
 import { useNotifications } from "@/hooks/useNotifications";
-import { useFeedUpdates } from "@/hooks/useFeedUpdates";
+import { useFeedUnreadCount } from "@/hooks/feedUnreadStore";
+import { useFeedUnreadSync } from "@/hooks/useFeedUnreadSync";
+import CountBubble from "@/components/common/CountBubble";
 import NotificationsPanel from "./NotificationsPanel";
 import UpdateFeedPanel from "./UpdateFeedPanel";
 import { TrashModal, type TrashTabId } from "@/components/trash";
@@ -80,7 +82,9 @@ const AppTopBar: React.FC = () => {
     bulkAction,
     deleteAllNotifications,
   } = useNotifications();
-  const { unread_count: feed_unread_count } = useFeedUpdates({ tab: "all", load_updates: false });
+  // The one place the inbox bubble is kept live, every surface reads the same shared count.
+  useFeedUnreadSync();
+  const feed_unread_count = useFeedUnreadCount();
   const [is_account_open, setIsAccountOpen] = useState(false);
   const [is_help_open, setIsHelpOpen] = useState(false);
   const help_button_ref = useRef<HTMLButtonElement>(null);
@@ -263,16 +267,12 @@ const AppTopBar: React.FC = () => {
           type="button"
           onClick={toggleFeed}
           className={`${icon_button_class} max-md:hidden ${is_feed_open ? "bg-shell-hover-strong" : ""}`}
-          aria-label="Update feed"
+          aria-label={feed_unread_count > 0 ? `Update feed, ${feed_unread_count > 99 ? "99+" : feed_unread_count} unread` : "Update feed"}
           aria-haspopup="dialog"
           aria-expanded={is_feed_open}
         >
           <FeedIcon size={17} />
-          {feed_unread_count > 0 && (
-            <span className="absolute right-0.5 top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-lg border-[1.5px] border-shell-surface bg-brand-500 px-[3px] text-[9.5px] font-bold text-white">
-              {feed_unread_count > 99 ? "99+" : feed_unread_count}
-            </span>
-          )}
+          <CountBubble count={feed_unread_count} className="count-bubble--top-bar" />
         </button>
 
         <button

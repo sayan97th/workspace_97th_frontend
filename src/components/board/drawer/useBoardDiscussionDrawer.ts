@@ -25,6 +25,7 @@ import type {
   DrawerReaction,
   RemoteCommentEvent,
 } from "./types";
+import { scheduleFeedUnreadRefresh } from "@/hooks/feedUnreadStore";
 
 const createId = () => Math.random().toString(36).slice(2, 10);
 
@@ -683,14 +684,16 @@ export function useBoardDiscussionDrawer(config: BoardDiscussionDrawerConfig): B
 
     boardDiscussionService
       .toggleSeen(board_id, Number(comment_id))
-      .then((dto) =>
+      .then((dto) => {
+        // Seen in the drawer is read in the inbox too, the top bar bubble follows.
+        scheduleFeedUnreadRefresh();
         // The server's list of who has seen it, so the "seen by" popover includes the viewer right away.
         setComments((current) =>
           current.map((comment) =>
             comment.id === comment_id ? { ...comment, seen_by: dto.seen_by.map(mapSeenByDto), view_count: dto.view_count } : comment
           )
-        )
-      )
+        );
+      })
       .catch(() => {
         setComments((current) =>
           current.map((comment) => (comment.id === comment_id ? { ...comment, seen: !comment.seen } : comment))
