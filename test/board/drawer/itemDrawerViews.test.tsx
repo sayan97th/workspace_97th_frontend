@@ -217,3 +217,51 @@ describe("BoardItemDrawer views", () => {
     expect(await screen.findByText("No updates yet for this item")).toBeInTheDocument();
   });
 });
+
+describe("BoardItemDrawer header", () => {
+  test("shows no board or group line under the title, like monday's item panel", async () => {
+    render(<DrawerHarness config={makeConfig()} row={{ ...row, name: "Testing" }} />);
+    const heading = await screen.findByRole("heading", { name: "Testing" });
+
+    expect(document.querySelector(".board-drawer__eyebrow")).toBeNull();
+    expect(screen.queryByText(/· Item/)).not.toBeInTheDocument();
+    expect(heading.closest(".board-drawer__header")).toHaveAttribute("data-compact");
+  });
+
+  test("a name with blank lines reads as one heading, not a detached second title", async () => {
+    render(<DrawerHarness config={makeConfig()} row={{ ...row, name: "Browser width bug (specifically for People)\n\nTesting" }} />);
+    const heading = await screen.findByRole("heading", { name: /^Browser width bug/ });
+    const header = heading.closest(".board-drawer__header") as HTMLElement;
+
+    expect(heading.textContent).toBe("Browser width bug (specifically for People)\nTesting");
+    expect(within(header).getAllByRole("heading")).toHaveLength(1);
+  });
+
+  test("the tab bar comes right after the header", async () => {
+    render(<DrawerHarness config={makeConfig()} row={row} />);
+    const tablist = await screen.findByRole("tablist", { name: "Item views" });
+    const header = document.querySelector(".board-drawer__header") as HTMLElement;
+
+    expect(header.nextElementSibling).toBe(tablist.closest("nav"));
+  });
+
+  test("the header Updates button brings back the Updates tab", async () => {
+    render(<DrawerHarness config={makeConfig()} row={row} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Activity Log" }));
+    expect(screen.getByRole("button", { name: "Show updates" })).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show updates" }));
+    expect(screen.getByRole("tab", { name: "Updates" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Show updates" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("the close button sits before the title and closes the drawer", async () => {
+    render(<DrawerHarness config={makeConfig()} row={row} />);
+    const heading = await screen.findByRole("heading", { name: "Flex tasks" });
+    const close_button = screen.getByRole("button", { name: "Close item" });
+    expect(close_button.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(close_button);
+    await waitFor(() => expect(screen.queryByRole("tablist", { name: "Item views" })).not.toBeInTheDocument());
+  });
+});

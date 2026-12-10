@@ -26,8 +26,12 @@ export type BoardDrawerHeaderProps = {
 type TitleLengthTier = "short" | "medium" | "long";
 
 /** Keeps single line breaks of an item name but folds blank lines, so a pasted name never shows a detached second heading. */
-function normalizeTitleText(text: string): string {
-  return text.trim().replace(/\n[ \t]*(?:\n[ \t]*)+/g, "\n");
+export function normalizeTitleText(text: string): string {
+  // Windows line breaks (pasted from Excel or Word) count as plain ones.
+  return text
+    .replace(/\r\n?/g, "\n")
+    .trim()
+    .replace(/\n[ \t]*(?:\n[ \t]*)+/g, "\n");
 }
 
 function titleLengthTier(text: string): TitleLengthTier {
