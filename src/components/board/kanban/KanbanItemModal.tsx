@@ -652,7 +652,7 @@ function KanbanItemModal<TRow>(props: KanbanItemModalProps<TRow>) {
                 ))}
               </div>
 
-              {side_tab === "updates" && <UpdatesPanel drawer={drawer} presence={presence} />}
+              {side_tab === "updates" && <UpdatesPanel drawer={drawer} presence={presence} feed_key={drawer.open_row_id} />}
               {side_tab === "files" && <FilesPanel drawer={drawer} />}
               {side_tab === "activity" && drawer.board_id !== undefined && drawer.open_row_id && (
                 <KanbanItemActivityPanel

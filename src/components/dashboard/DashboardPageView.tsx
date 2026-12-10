@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { BoardPersonOption } from "@/components/board/toolbar/types";
 import TableBoardView, { type DashboardBoardEmbed, type DashboardBoardScope } from "@/components/workspace-nav/TableBoardView";
+import { createDashboardItemPanelCoordinator } from "./itemPanelCoordinator";
 import type { WorkspaceViewProps } from "@/components/workspace-nav/TableBoardView";
 import Tooltip from "@/components/ui/tooltip/Tooltip";
 import { useToast } from "@/components/ui/toast/ToastProvider";
@@ -120,8 +121,8 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   const [is_connect_open, setIsConnectOpen] = useState(false);
   const [match_counts, setMatchCounts] = useState<Record<number, number | null>>({});
   const [collapsed_ids, setCollapsedIds] = useState<number[]>(() => readCollapsedIds(dashboard_id));
-  // The connected board whose item panel is open, so only one panel shows at a time.
-  const [open_item_board_id, setOpenItemBoardId] = useState<number | null>(null);
+  // One item panel open at a time across the connected boards, without rendering them all on open.
+  const [item_panel] = useState(createDashboardItemPanelCoordinator);
   const [is_favorite, setIsFavorite] = useState(node.is_favorite);
   const [people, setPeople] = useState<BoardPersonOption[]>([]);
   const [board_filters, setBoardFilters] = useState<Record<string, DashboardBoardFilter>>({});
@@ -337,10 +338,9 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
       search_query: trimmed_search,
       person_ids,
       onMatchCountChange: handleMatchCountChange,
-      open_item_board_id,
-      onItemOpen: setOpenItemBoardId,
+      item_panel,
     }),
-    [trimmed_search, person_ids, handleMatchCountChange, open_item_board_id]
+    [trimmed_search, person_ids, handleMatchCountChange, item_panel]
   );
 
   const connected_count = connected?.length ?? 0;

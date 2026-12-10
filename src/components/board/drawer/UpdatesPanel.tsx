@@ -14,6 +14,7 @@ import ScheduledCommentsPanel from "./ScheduledCommentsPanel";
 import { CommentAttachmentActionsProvider, type CommentAttachmentActions } from "./media/CommentAttachmentActionsContext";
 import type { CommentFeedApi, DrawerActivityEntry, DrawerComment } from "./types";
 import { useCommentSortOrder } from "./useCommentSortOrder";
+import { useProgressiveCount } from "./useProgressiveCount";
 import type { CommentPresenceUser } from "./useCommentPresence";
 import "./board-drawer.css";
 
@@ -36,10 +37,17 @@ export type UpdatesPanelProps = {
   /** Empty state copy, shown while the thread has no updates at all. */
   empty_title?: string;
   empty_text?: string;
+  /** Identifies the thread shown (the open item id): a new one starts from the first page of updates. */
+  feed_key?: string | null;
 };
 
 /** Skips whispering "typing" on every single keystroke — one whisper per this interval is plenty for the indicator's purpose. */
 const TYPING_WHISPER_THROTTLE_MS = 2000;
+
+/** Updates and history entries rendered at first, then added as the viewer scrolls. */
+const FEED_PAGE_SIZE = 20;
+
+const EMPTY_ACTIVITY: DrawerActivityEntry[] = [];
 
 type FeedEntry =
   | { kind: "comment"; sort_key: number; comment: DrawerComment }
@@ -62,6 +70,7 @@ function UpdatesPanel({
   default_sort_order = "newest",
   empty_title = "No updates yet for this item",
   empty_text = "Be the first one to update about progress, mention someone or upload files to share with your team members.",
+  feed_key = null,
 }: UpdatesPanelProps) {
   const last_whisper_at_ref = useRef(0);
   const scroll_area_ref = useRef<HTMLDivElement>(null);
@@ -120,16 +129,50 @@ function UpdatesPanel({
   const collaboration = drawer.collaboration;
   const is_api_backed = drawer.board_id !== undefined;
 
-  const pinned_comments = sortComments(visible_comments.filter((comment) => comment.pinned), sort_order);
-  const unpinned_comments = visible_comments.filter((comment) => !comment.pinned);
+  const pinned_comments = useMemo(
+    () => sortComments(visible_comments.filter((comment) => comment.pinned), sort_order),
+    [visible_comments, sort_order]
+  );
 
-  const activity_log = drawer.activity_log ?? [];
+  const activity_log = drawer.activity_log ?? EMPTY_ACTIVITY;
   const is_empty = !drawer.comments_loading && !drawer.comments_error && drawer.comments.length === 0 && activity_log.length === 0;
 
-  const feed: FeedEntry[] = [
-    ...unpinned_comments.map((comment): FeedEntry => ({ kind: "comment", sort_key: sortKeyOf(comment.posted_at_iso), comment })),
-    ...(is_filtering ? [] : activity_log).map((entry): FeedEntry => ({ kind: "activity", sort_key: sortKeyOf(entry.occurred_at_iso), entry })),
-  ].sort((a, b) => (sort_order === "newest" ? b.sort_key - a.sort_key : a.sort_key - b.sort_key));
+  // Merged and sorted once per change of the thread, not on every keystroke in the composer.
+  const feed = useMemo<FeedEntry[]>(
+    () =>
+      [
+        ...visible_comments
+          .filter((comment) => !comment.pinned)
+          .map((comment): FeedEntry => ({ kind: "comment", sort_key: sortKeyOf(comment.posted_at_iso), comment })),
+        ...(is_filtering ? [] : activity_log).map((entry): FeedEntry => ({ kind: "activity", sort_key: sortKeyOf(entry.occurred_at_iso), entry })),
+      ].sort((a, b) => (sort_order === "newest" ? b.sort_key - a.sort_key : a.sort_key - b.sort_key)),
+    [visible_comments, activity_log, is_filtering, sort_order]
+  );
+
+  // Long threads render a page at a time as the viewer scrolls (newest first, the default).
+  // Oldest first renders everything: new updates land at its far end. A deep linked update
+  // further down is always rendered, so it can be scrolled to and highlighted.
+  const highlighted_comment_id = drawer.collaboration?.highlighted_comment_id ?? null;
+  const highlighted_index = useMemo(
+    () =>
+      highlighted_comment_id
+        ? feed.findIndex(
+            (entry) =>
+              entry.kind === "comment" &&
+              (entry.comment.id === highlighted_comment_id || entry.comment.replies.some((reply) => reply.id === highlighted_comment_id))
+          )
+        : -1,
+    [feed, highlighted_comment_id]
+  );
+  const { visible_count, has_more, attachSentinel } = useProgressiveCount({
+    total: feed.length,
+    page_size: FEED_PAGE_SIZE,
+    root_selector: ".board-drawer__scroll",
+    reset_key: `${feed_key ?? ""}:${sort_order}:${is_filtering}`,
+    min_count: highlighted_index + 1,
+    is_enabled: sort_order === "newest",
+  });
+  const shown_feed = has_more ? feed.slice(0, visible_count) : feed;
 
   const renderThread = (comment: DrawerComment) => (
     <CommentThread
@@ -317,7 +360,7 @@ function UpdatesPanel({
           </div>
         )}
 
-        {feed.map((entry) =>
+        {shown_feed.map((entry) =>
           entry.kind === "activity" ? (
             <div key={`activity-${entry.entry.id}`} className="board-drawer__activity">
               <PersonAvatar
@@ -334,6 +377,8 @@ function UpdatesPanel({
             renderThread(entry.comment)
           )
         )}
+
+        {has_more && <div ref={attachSentinel} className="board-drawer__feed-sentinel" aria-hidden="true" />}
 
         {sort_order === "oldest" && pending_updates_pill}
       </div>

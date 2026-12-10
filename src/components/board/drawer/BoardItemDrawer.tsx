@@ -123,7 +123,7 @@ function BoardItemDrawer<TRow>({ drawer, is_floating = false }: BoardItemDrawerP
         aria-labelledby={drawerTabId(TAB_ID_PREFIX, content.active_tab)}
         className="board-drawer__panel board-drawer__panel--item-switch"
       >
-        {content.active_tab === "updates" && <UpdatesPanel drawer={content} presence={presence} show_viewers={false} composer_scrolls_with_feed />}
+        {content.active_tab === "updates" && <UpdatesPanel drawer={content} presence={presence} show_viewers={false} composer_scrolls_with_feed feed_key={content.open_row_id} />}
         {content.active_tab === "files" && <FilesPanel drawer={content} />}
         {content.active_tab === "info_boxes" && <InfoBoxesPanel info_boxes={content.info_boxes} />}
         {content.active_tab === "dependencies" && content.open_row_id && content.renderDependenciesTab?.(content.open_row_id)}

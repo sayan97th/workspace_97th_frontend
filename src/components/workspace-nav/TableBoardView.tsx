@@ -6,6 +6,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { PALETTE } from "@/lib/color-palette";
 import { format, parseISO } from "date-fns";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { DashboardItemPanelCoordinator } from "@/components/dashboard/itemPanelCoordinator";
+import BoardItemDrawerHost, {
+  CLOSED_DRAWER_SUMMARY,
+  isSameDrawerSummary,
+  type BoardItemDrawerHandle,
+  type BoardItemDrawerSummary,
+} from "@/components/board/drawer/BoardItemDrawerHost";
 import {
   ADDABLE_COLUMN_TYPES,
   BOARD_DEFAULT_GROUP_BY_ID,
@@ -44,7 +51,6 @@ import {
   SelectionActionBar,
   toIsoDate,
   useBoardDiscussionDrawer,
-  useBoardItemDrawer,
   buildRuleFromRowValue,
   isRuleComplete,
   useBoardToolbar,
@@ -250,14 +256,10 @@ export type DashboardBoardEmbed = {
   onMatchCountChange?: (board_id: number, count: number | null) => void;
   /** Narrows the tables to some items, e.g. the chart segment clicked in a Chart full screen. */
   scope?: DashboardBoardScope | null;
-  /**
-   * The board whose item panel is open on the dashboard, like monday.com only one item
-   * panel shows at a time: every other board closes its own when this changes.
-   */
-  open_item_board_id?: number | null;
-  /** Tells the dashboard this board just opened an item panel. */
-  onItemOpen?: (board_id: number) => void;
+  /** Keeps one item panel open across the dashboard's boards, see {@link DashboardItemPanelCoordinator}. */
+  item_panel?: DashboardItemPanelCoordinator;
 };
+
 
 /**
  * The items a chart points at on one board: only those rows show, in the tables that hold
@@ -1103,12 +1105,12 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   const [integration_edit_id, setIntegrationEditId] = useState<number | null>(null);
   const integrations_return_path = `${pathname}?integrate=slack`;
 
-  // ── Item detail drawer's Activity tab — the board's own activity log
-  // already carries an `item_id` in `meta` for the entries that concern one
-  // specific item (restored, permanently deleted, an automation ran against
-  // it), see `getActivityLog` below. Fetched once per board rather than
-  // per-row, mirroring `automations`' own board-scoped fetch. ──
-  const [activity_log_entries, setActivityLogEntries] = useState<BoardActivityLogEntry[]>([]);
+  // ── The item drawer's history under its updates: the board activity log entries about one
+  // item (restored, deleted, an automation ran against it). Fetched per item when its drawer
+  // opens, through the API's indexed `item_id` filter: a board wide page only held the latest
+  // 50 entries, which on large boards rarely included the open item, and every board on a
+  // dashboard downloaded it on mount. Keyed by item id. ──
+  const [activity_log_by_item, setActivityLogByItem] = useState<Record<string, BoardActivityLogEntry[]>>({});
   const [item_detail_by_id, setItemDetailById] = useState<Record<string, BoardItemDetailDto>>({});
 
   const [editing_item_id, setEditingItemId] = useState<number | null>(null);
@@ -1644,16 +1646,6 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     boardContentService.recordViewVisit(board_id, view_tabs.active_view_id).catch(() => {});
   }, [board_id, view_tabs.active_view_id]);
 
-  useEffect(() => {
-    let cancelled = false;
-    boardOptionsService
-      .getActivityLog(board_id)
-      .then((data) => { if (!cancelled) setActivityLogEntries(data); })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [board_id]);
 
   const handleCreateAutomation = async (payload: Omit<CreateBoardAutomationPayload, "view_id">) => {
     if (view_tabs.active_view_id == null) return;
@@ -3281,10 +3273,20 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     automation_ran: "#2783c5",
   };
 
+  // Read again on every open, so the history is current. The cached copy shows meanwhile.
+  const fetchItemActivityLog = useCallback(
+    (item_id: string) => {
+      boardOptionsService
+        .getItemActivityLog(board_id, Number(item_id))
+        .then((entries) => setActivityLogByItem((current) => ({ ...current, [item_id]: entries })))
+        .catch(() => {});
+    },
+    [board_id]
+  );
+
   const getActivityLog = useCallback(
     (row: BoardItemDto): DrawerActivityEntry[] =>
-      activity_log_entries
-        .filter((entry) => entry.meta?.item_id === row.id)
+      (activity_log_by_item[String(row.id)] ?? [])
         .map((entry) => ({
           id: String(entry.id),
           actor: entry.user
@@ -3295,7 +3297,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
           occurred_at_iso: entry.created_at,
           accent_color: ACTIVITY_ACCENT_COLOR_BY_ACTION[entry.action] ?? "#676879",
         })),
-    [activity_log_entries]
+    [activity_log_by_item]
   );
 
   // ── Description — a first-class field on the item itself (like `name`),
@@ -3467,7 +3469,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       mentionable_people: persons,
       getInitialComments: () => [],
       board_id,
-      reference_items: listReferenceItems(items),
+      getReferenceItems: () => listReferenceItems(items),
       getInfoBoxes,
       getActivityLog,
       getDescription: (row) => row.description ?? "",
@@ -3488,7 +3490,22 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     [node.label, node.can_edit, current_user.id, persons, board_id, getInfoBoxes, getActivityLog, items, selection_move_targets]
   );
 
-  const drawer = useBoardItemDrawer(drawer_config);
+  // The drawer's own state lives in `BoardItemDrawerHost` (rendered below), so typing an update
+  // renders only the drawer, never this board. The board keeps the open item (summary) and
+  // calls the drawer's actions through `drawer_handle_ref`.
+  const drawer_handle_ref = useRef<BoardItemDrawerHandle<BoardItemDto>>(null);
+  const [drawer_summary, setDrawerSummary] = useState<BoardItemDrawerSummary>(CLOSED_DRAWER_SUMMARY);
+  const handleDrawerSummaryChange = useCallback((next: BoardItemDrawerSummary) => {
+    setDrawerSummary((current) => (isSameDrawerSummary(current, next) ? current : next));
+  }, []);
+  // Actions only, read nothing during render: the open item is `drawer_summary`.
+  const drawer = useMemo(
+    () => ({
+      openRow: (row: BoardItemDto) => drawer_handle_ref.current?.openRow(row),
+      close: () => drawer_handle_ref.current?.close(),
+    }),
+    []
+  );
   // The viewer's unsent update drafts on this board: restored by the drawers and marked on each row's chat bubble.
   useBoardCommentDrafts(board_id);
 
@@ -3518,11 +3535,11 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // "Launch plan | Client Hub | Blueprint", "Client Hub | Main table | Blueprint".
   useDocumentTitle(
     is_embedded
-      ? drawer.is_open
-        ? buildPageTitle(drawer.open_row_title, node.label)
+      ? drawer_summary.is_open
+        ? buildPageTitle(drawer_summary.open_row_title, node.label)
         : null
-      : drawer.is_open
-        ? buildPageTitle(drawer.open_row_title, node.label)
+      : drawer_summary.is_open
+        ? buildPageTitle(drawer_summary.open_row_title, node.label)
         : discussion_drawer.is_open
           ? buildPageTitle("Board updates", node.label)
           : buildPageTitle(node.label, view_tabs.active_view?.label)
@@ -3531,9 +3548,10 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   const handleRowClick = (row: BoardItemDto) => {
     drawer.openRow(row);
     fetchItemDetail(String(row.id));
+    fetchItemActivityLog(String(row.id));
     // On a dashboard the drawer opens in place, the page stays on the dashboard.
     if (is_embedded) {
-      embed?.onItemOpen?.(board_id);
+      embed?.item_panel?.claim(board_id, () => drawer_handle_ref.current?.close());
       return;
     }
     // Carries the active tab along so the board underneath the drawer keeps
@@ -3542,14 +3560,6 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       view_tabs.active_view && !view_tabs.active_view.is_primary ? `?view_id=${view_tabs.active_view.id}` : "";
     router.push(`/boards/${board_id}/pulses/${row.id}${suffix}`);
   };
-
-  // One item panel at a time on a dashboard: another connected board opening its own closes this one.
-  const embed_open_item_board_id = embed?.open_item_board_id ?? null;
-  useEffect(() => {
-    if (!is_embedded || embed_open_item_board_id === null || embed_open_item_board_id === board_id) return;
-    if (drawer.is_open) drawer.close();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [is_embedded, embed_open_item_board_id, board_id]);
 
   const handleDrawerClose = () => {
     drawer.close();
@@ -3637,7 +3647,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // drawer synchronously themselves; this effect just no-ops for those once
   // the pushed URL round-trips back down as a matching `initial_open_item_id`.
   //
-  // Deliberately NOT keyed on `drawer.open_row_id`: `router.push` inside
+  // Deliberately NOT keyed on `drawer_summary.open_row_id`: `router.push` inside
   // `handleRowClick` resolves a render or two after `drawer.openRow` sets
   // local state, so a row click produces one render where `open_row_id` has
   // already flipped to the clicked row but `initial_open_item_id` (still
@@ -3647,7 +3657,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // was just opened — then the *next* render (URL caught up) reopened it,
   // re-fetching its comments a second time. That open/close/reopen inside a
   // few milliseconds is what read as the table "flickering" or "reloading"
-  // when clicking a row's checkbox/selection cell. Reading `drawer.open_row_id`
+  // when clicking a row's checkbox/selection cell. Reading `drawer_summary.open_row_id`
   // inside the effect body (without depending on it) still lets the
   // `!initial_open_item_id` branch close the drawer correctly — it now just
   // does so only when the URL itself changes (deep link, tab switch, browser
@@ -3656,10 +3666,10 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     // On a dashboard the drawer is local state, there is no item URL to follow.
     if (is_embedded) return;
     if (!initial_open_item_id) {
-      if (drawer.open_row_id != null) drawer.close();
+      if (drawer_summary.open_row_id != null) drawer.close();
       return;
     }
-    if (String(initial_open_item_id) === drawer.open_row_id) return;
+    if (String(initial_open_item_id) === drawer_summary.open_row_id) return;
     // Deep links (e.g. a notification's `/boards/{id}/pulses/{id}`) can point
     // at a subitem, which no longer sits at the top level of `items` — use
     // the tree-aware lookup so opening one still works.
@@ -3667,6 +3677,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     if (!row) return;
     drawer.openRow(row);
     fetchItemDetail(String(row.id));
+    fetchItemActivityLog(String(row.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, initial_open_item_id]);
 
@@ -4915,7 +4926,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     } catch (error) {
       throw new Error(getApiErrorMessage(error, kind === "archive" ? "Couldn't archive the task. Please try again." : "Couldn't delete the task. Please try again."));
     }
-    if (drawer.open_row_id === row_id) handleDrawerClose();
+    if (drawer_summary.open_row_id === row_id) handleDrawerClose();
     setKanbanCardConfirm(null);
   };
 
@@ -5422,7 +5433,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   // (Table/Calendar) keeps using. Every field still writes through the exact
   // same persistence (`handleUpdateCellValue`/`handleRenameItem`) as the
   // card and the table cell it is mirrored from. ──
-  const kanban_open_row = active_view_type === "kanban" ? items.find((item) => String(item.id) === drawer.open_row_id) ?? null : null;
+  const kanban_open_row = active_view_type === "kanban" ? items.find((item) => String(item.id) === drawer_summary.open_row_id) ?? null : null;
   const kanban_open_row_detail = kanban_open_row ? item_detail_by_id[String(kanban_open_row.id)] : undefined;
   // The columns the Kanban view relies on come first in a fixed order and stay on every card, every other column follows in board order.
   const kanban_core_columns = [board_status_column, board_member_column, board_date_column, board_priority_column, board_label_column].filter(
@@ -5634,7 +5645,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
           }
           clear_selection_signal={selection_clear_signal}
           edit_item_request={new_item_edit_request}
-          active_row_id={drawer.is_open ? drawer.open_row_id : null}
+          active_row_id={drawer_summary.is_open ? drawer_summary.open_row_id : null}
         />
         </PendingMoveProvider>
         </RowHoldProvider>
@@ -5648,7 +5659,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
               renderCard={renderKanbanCard}
               isRowDone={isKanbanRowDone}
               onCardClick={handleRowClick}
-              selectedRowId={drawer.open_row_id}
+              selectedRowId={drawer_summary.open_row_id}
               onMoveCard={handleMoveKanbanCard}
               onReorderCards={handleReorderKanbanCards}
               onAddCard={(lane_id) => setAddingKanbanLaneId(lane_id)}
@@ -5712,7 +5723,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
               getRowColor={getCalendarRowColor}
               renderEvent={renderCalendarEvent}
               onSelectEvent={handleRowClick}
-              selectedRowId={drawer.open_row_id}
+              selectedRowId={drawer_summary.open_row_id}
               onChangeEntry={node.can_edit ? handleChangeCalendarEntry : undefined}
               onAddItem={node.can_edit ? (date) => void handleRequestCalendarItem(date) : undefined}
               pending_add_date={calendar_new_item?.date ?? null}
@@ -5773,7 +5784,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
             getRowColor={getGanttRowColor}
             legend_items={gantt_legend_items}
             onRowClick={handleRowClick}
-            selectedRowId={drawer.open_row_id}
+            selectedRowId={drawer_summary.open_row_id}
             onDateChange={node.can_edit ? writeGanttRange : undefined}
             onRemoveDates={node.can_edit ? (row_id) => void handleUpdateCellValue(Number(row_id), gantt_source.id, null) : undefined}
             onDeleteRow={node.can_edit ? handleDeleteGanttRow : undefined}
@@ -5870,88 +5881,92 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         <BoardComingSoonView view_type={active_view_type} />
       )}
 
-      {active_view_type === "kanban" ? (
-        <KanbanItemModal<BoardItemDto>
-          drawer={{ ...drawer, close: handleDrawerClose }}
-          board_label={node.label}
-          title={kanban_open_row?.name ?? ""}
-          onRenameTitle={(name) => kanban_open_row && void handleRenameItem(kanban_open_row.id, name)}
-          is_done={board_done_column && kanban_open_row ? kanban_open_row.values[String(board_done_column.id)] === true : false}
-          onToggleDone={
-            board_done_column && kanban_open_row
-              ? () =>
-                  handleUpdateCellValue(
-                    kanban_open_row.id,
-                    String(board_done_column.id),
-                    !(kanban_open_row.values[String(board_done_column.id)] === true)
-                  )
-              : undefined
-          }
-          created_by={
-            kanban_open_row_detail?.creator
-              ? {
-                  id: String(kanban_open_row_detail.creator.id),
-                  full_name: kanban_open_row_detail.creator.full_name,
-                  profile_photo_url: kanban_open_row_detail.creator.profile_photo_url,
-                }
-              : null
-          }
-          created_at={kanban_open_row_detail?.created_at ?? kanban_open_row?.created_at ?? null}
-          group={
-            kanban_open_row
-              ? {
-                  options: groups.map((group) => ({ id: String(group.id), label: group.name, color: group.accent_color })),
-                  selected_id: String(kanban_open_row.group_id),
-                  onSelect: kanban_open_row.parent_id === null ? (group_id) => void drawer.moveItemToGroup(group_id) : undefined,
-                }
-              : undefined
-          }
-          fields={
-            kanban_open_row
-              ? {
-                  columns: kanban_item_fields,
-                  people: roster_members,
-                  people_picker: {
-                    people: table_people,
-                    getNotifyOnAssignment: (column_id) => columns_by_id[column_id]?.config?.notify_on_assignment ?? true,
-                    onToggleNotifyOnAssignment: (column_id) => void handleToggleColumnNotifyOnAssignment(column_id),
-                  },
-                  getValue: (column_id) => kanban_open_row.values[column_id] ?? null,
-                  onCommit: (column_id, value) => void handleUpdateCellValue(kanban_open_row.id, column_id, value),
-                  onAddOption: (column_id, option) => handleAddColumnOption(column_id, option),
-                  onEditOptions: (column_id) => makeOptionActions(column_id),
-                  onAddProperty: (type) => void handleAddColumn(type),
-                  onRemoveProperty: (column_id) => void handleRemoveKanbanProperty(column_id),
-                }
-              : undefined
-          }
-          checklist={
-            kanban_open_row
-              ? {
-                  items: kanban_open_row_detail?.checklist_items ?? [],
-                  loading: !kanban_open_row_detail,
-                  onAdd: (label) => handleAddChecklistItem(String(kanban_open_row.id), label),
-                  onToggle: (checklist_item_id) => handleToggleChecklistItem(String(kanban_open_row.id), checklist_item_id),
-                  onRename: (checklist_item_id, label) =>
-                    handleRenameChecklistItem(String(kanban_open_row.id), checklist_item_id, label),
-                  onDelete: (checklist_item_id) => handleDeleteChecklistItem(String(kanban_open_row.id), checklist_item_id),
-                }
-              : undefined
-          }
-          navigation={
-            kanban_open_row_index >= 0
-              ? {
-                  index: kanban_open_row_index,
-                  total: kanban_ordered_rows.length,
-                  onPrevious: kanban_previous_row ? () => handleRowClick(kanban_previous_row) : undefined,
-                  onNext: kanban_next_row ? () => handleRowClick(kanban_next_row) : undefined,
-                }
-              : undefined
-          }
-        />
-      ) : (
-        <BoardItemDrawer drawer={{ ...drawer, close: handleDrawerClose }} is_floating={is_embedded} />
-      )}
+      <BoardItemDrawerHost<BoardItemDto> config={drawer_config} handle_ref={drawer_handle_ref} onSummaryChange={handleDrawerSummaryChange}>
+        {(item_drawer) =>
+          active_view_type === "kanban" ? (
+            <KanbanItemModal<BoardItemDto>
+              drawer={{ ...item_drawer, close: handleDrawerClose }}
+              board_label={node.label}
+              title={kanban_open_row?.name ?? ""}
+              onRenameTitle={(name) => kanban_open_row && void handleRenameItem(kanban_open_row.id, name)}
+              is_done={board_done_column && kanban_open_row ? kanban_open_row.values[String(board_done_column.id)] === true : false}
+              onToggleDone={
+                board_done_column && kanban_open_row
+                  ? () =>
+                      handleUpdateCellValue(
+                        kanban_open_row.id,
+                        String(board_done_column.id),
+                        !(kanban_open_row.values[String(board_done_column.id)] === true)
+                      )
+                  : undefined
+              }
+              created_by={
+                kanban_open_row_detail?.creator
+                  ? {
+                      id: String(kanban_open_row_detail.creator.id),
+                      full_name: kanban_open_row_detail.creator.full_name,
+                      profile_photo_url: kanban_open_row_detail.creator.profile_photo_url,
+                    }
+                  : null
+              }
+              created_at={kanban_open_row_detail?.created_at ?? kanban_open_row?.created_at ?? null}
+              group={
+                kanban_open_row
+                  ? {
+                      options: groups.map((group) => ({ id: String(group.id), label: group.name, color: group.accent_color })),
+                      selected_id: String(kanban_open_row.group_id),
+                      onSelect: kanban_open_row.parent_id === null ? (group_id) => void item_drawer.moveItemToGroup(group_id) : undefined,
+                    }
+                  : undefined
+              }
+              fields={
+                kanban_open_row
+                  ? {
+                      columns: kanban_item_fields,
+                      people: roster_members,
+                      people_picker: {
+                        people: table_people,
+                        getNotifyOnAssignment: (column_id) => columns_by_id[column_id]?.config?.notify_on_assignment ?? true,
+                        onToggleNotifyOnAssignment: (column_id) => void handleToggleColumnNotifyOnAssignment(column_id),
+                      },
+                      getValue: (column_id) => kanban_open_row.values[column_id] ?? null,
+                      onCommit: (column_id, value) => void handleUpdateCellValue(kanban_open_row.id, column_id, value),
+                      onAddOption: (column_id, option) => handleAddColumnOption(column_id, option),
+                      onEditOptions: (column_id) => makeOptionActions(column_id),
+                      onAddProperty: (type) => void handleAddColumn(type),
+                      onRemoveProperty: (column_id) => void handleRemoveKanbanProperty(column_id),
+                    }
+                  : undefined
+              }
+              checklist={
+                kanban_open_row
+                  ? {
+                      items: kanban_open_row_detail?.checklist_items ?? [],
+                      loading: !kanban_open_row_detail,
+                      onAdd: (label) => handleAddChecklistItem(String(kanban_open_row.id), label),
+                      onToggle: (checklist_item_id) => handleToggleChecklistItem(String(kanban_open_row.id), checklist_item_id),
+                      onRename: (checklist_item_id, label) =>
+                        handleRenameChecklistItem(String(kanban_open_row.id), checklist_item_id, label),
+                      onDelete: (checklist_item_id) => handleDeleteChecklistItem(String(kanban_open_row.id), checklist_item_id),
+                    }
+                  : undefined
+              }
+              navigation={
+                kanban_open_row_index >= 0
+                  ? {
+                      index: kanban_open_row_index,
+                      total: kanban_ordered_rows.length,
+                      onPrevious: kanban_previous_row ? () => handleRowClick(kanban_previous_row) : undefined,
+                      onNext: kanban_next_row ? () => handleRowClick(kanban_next_row) : undefined,
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <BoardItemDrawer drawer={{ ...item_drawer, close: handleDrawerClose }} is_floating={is_embedded} />
+          )
+        }
+      </BoardItemDrawerHost>
 
       <AutomationActivityToasts
         entries={automation_toasts.entries}

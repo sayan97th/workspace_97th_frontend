@@ -1232,3 +1232,9 @@ html.dark .board-drawer[data-docked-space] {
   color: var(--bd-text);
   overflow-wrap: anywhere;
 }
+
+/* Marks the end of the rendered updates: the next page renders as it nears the view (`useProgressiveCount`). */
+.board-drawer__feed-sentinel {
+  height: 1px;
+  pointer-events: none;
+}

@@ -16,6 +16,9 @@ import type { BoardDetail, BoardEditPermission } from "@/types/workspace";
  * exporting to Excel, and product feedback. Mirrors
  * {@link import("./board-content.service").boardContentService}'s style.
  */
+/** Most history entries shown under one item's updates (the API's page size cap). */
+const ITEM_ACTIVITY_LOG_LIMIT = 200;
+
 export const boardOptionsService = {
   /** POST /api/boards/{id}/archive — board options menu's "Archive board". */
   async archiveBoard(board_id: number): Promise<BoardDetail> {
@@ -38,6 +41,17 @@ export const boardOptionsService = {
   /** GET /api/boards/{id}/activity-log */
   async getActivityLog(board_id: number): Promise<BoardActivityLogEntry[]> {
     const response = await apiClient.get<{ data: BoardActivityLogEntry[] }>(`/api/boards/${board_id}/activity-log`);
+    return response.data;
+  },
+
+  /**
+   * GET /api/boards/{id}/activity-log?item_id=, one item's history for its drawer, newest first.
+   * Served from an indexed column, so it stays fast on boards with 30,000+ items.
+   */
+  async getItemActivityLog(board_id: number, item_id: number): Promise<BoardActivityLogEntry[]> {
+    const response = await apiClient.get<{ data: BoardActivityLogEntry[] }>(
+      `/api/boards/${board_id}/activity-log?item_id=${item_id}&per_page=${ITEM_ACTIVITY_LOG_LIMIT}`
+    );
     return response.data;
   },
 

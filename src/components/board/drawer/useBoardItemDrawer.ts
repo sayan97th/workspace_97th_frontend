@@ -51,6 +51,12 @@ type ComposerAttachmentDraft = { attachment: DrawerAttachment; file: File };
  * {@link boardCommentsService} against the real Laravel backend; otherwise (e.g.
  * Client Hub) everything stays local, synchronous mock state exactly as before.
  */
+const EMPTY_REFERENCE_ITEMS: DrawerReferenceItem[] = [];
+const EMPTY_COMMENTS: DrawerComment[] = [];
+const EMPTY_ATTACHMENTS: DrawerAttachment[] = [];
+const EMPTY_INFO_BOXES: ReturnType<NonNullable<BoardItemDrawerConfig<unknown>["getInfoBoxes"]>> = [];
+const EMPTY_ACTIVITY_LOG: ReturnType<NonNullable<BoardItemDrawerConfig<unknown>["getActivityLog"]>> = [];
+
 export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): BoardItemDrawerApi<TRow> {
   const { getRowId, getInitialComments, getInfoBoxes, getActivityLog, getDescription, board_id } = config;
   const accent_color = config.accent_color ?? DEFAULT_ACCENT_COLOR;
@@ -58,6 +64,9 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
   const can_edit = config.can_edit ?? true;
 
   const [open_row, setOpenRow] = useState<TRow | null>(null);
+  // Board wide extras (mention teams) are only fetched once an item was opened: a dashboard
+  // stacks up to 50 boards, each with its own drawer, and most of them never open one.
+  const [has_opened, setHasOpened] = useState(false);
   const [active_tab, setActiveTab] = useState<DrawerTabId>("updates");
   const [comments_by_row, setCommentsByRow] = useState<Record<string, DrawerComment[]>>({});
   const [comments_loading, setCommentsLoading] = useState(false);
@@ -111,7 +120,7 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
   const [reaction_palette_id, setReactionPaletteId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!is_api_backed) return;
+    if (!is_api_backed || !has_opened) return;
     let is_current = true;
     peopleService
       .listBoardTeams(board_id)
@@ -124,7 +133,7 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
     return () => {
       is_current = false;
     };
-  }, [is_api_backed, board_id]);
+  }, [is_api_backed, board_id, has_opened]);
 
   const id_seq_ref = useRef(0);
   const nextCommentId = () => {
@@ -134,7 +143,10 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
 
   // `open_row` is the snapshot taken when the drawer opened; everything shown
   // for the row is read from its live copy so it never goes stale mid-session.
-  const live_open_row = open_row && config.resolveRow ? config.resolveRow(open_row) : open_row;
+  // Memoized: `resolveRow` walks the whole item tree (30,000+ rows on large boards), and the
+  // hook renders on every keystroke in the composer.
+  const resolveRow = config.resolveRow;
+  const live_open_row = useMemo(() => (open_row && resolveRow ? resolveRow(open_row) : open_row), [open_row, resolveRow]);
   const open_row_id = open_row ? getRowId(open_row) : null;
   const open_row_title = live_open_row ? config.getRowTitle(live_open_row) : "";
   const current_group_id = live_open_row && config.getRowGroupId ? config.getRowGroupId(live_open_row) : null;
@@ -173,6 +185,7 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
     description_flush_ref.current();
     const row_id = getRowId(row);
     setOpenRow(row);
+    setHasOpened(true);
     setActiveTab("updates");
     setComposerText("");
     clearComposerAttachments();
@@ -833,13 +846,15 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
     return dtos.map(mapRevisionDto);
   };
 
-  const reference_items_with_links: DrawerReferenceItem[] = useMemo(
-    () =>
-      is_api_backed
-        ? (config.reference_items ?? []).map((item) => ({ ...item, href: `/boards/${board_id}/pulses/${item.id}` }))
-        : [],
-    [is_api_backed, board_id, config.reference_items]
-  );
+  // Built only while the drawer is open: the list holds every item of the board, so a closed
+  // drawer (every board on a dashboard) never pays for it when items load or change.
+  const is_drawer_open = open_row !== null;
+  const { reference_items, getReferenceItems } = config;
+  const reference_items_with_links: DrawerReferenceItem[] = useMemo(() => {
+    if (!is_api_backed || !is_drawer_open) return EMPTY_REFERENCE_ITEMS;
+    const source = getReferenceItems ? getReferenceItems() : (reference_items ?? []);
+    return source.map((item) => ({ ...item, href: `/boards/${board_id}/pulses/${item.id}` }));
+  }, [is_api_backed, is_drawer_open, board_id, reference_items, getReferenceItems]);
 
   const showActionFeedback = (tone: DrawerActionFeedback["tone"], message: string) =>
     setItemActionFeedback({ tone, message });
@@ -909,7 +924,8 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
     [mention_target, mention_query, config.mentionable_people, config.current_user.id, mention_teams]
   );
 
-  const comments = open_row_id ? comments_by_row[open_row_id] ?? [] : [];
+  // Same array between keystrokes, so the Updates feed and the attachment list are not rebuilt.
+  const comments = (open_row_id ? comments_by_row[open_row_id] : undefined) ?? EMPTY_COMMENTS;
 
   /** Refetches the open item's thread, used once a scheduled update is sent so it shows up in place. */
   const reloadThread = async () => {
@@ -941,7 +957,7 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
     onError: setCommentsError,
   });
 
-  const item_attachments = open_row_id ? item_attachments_by_row[open_row_id] ?? [] : [];
+  const item_attachments = (open_row_id ? item_attachments_by_row[open_row_id] : undefined) ?? EMPTY_ATTACHMENTS;
   const composer_attachments = useMemo(
     () => composer_attachment_drafts.map((draft) => draft.attachment),
     [composer_attachment_drafts]
@@ -954,8 +970,15 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
     () => [...item_attachments, ...comments.flatMap((comment) => comment.attachments)],
     [item_attachments, comments]
   );
-  const info_boxes = live_open_row && getInfoBoxes ? getInfoBoxes(live_open_row) : [];
-  const activity_log = live_open_row && getActivityLog ? getActivityLog(live_open_row) : [];
+  // Stable between keystrokes, so the Updates feed does not merge and sort its entries again.
+  const info_boxes = useMemo(
+    () => (live_open_row && getInfoBoxes ? getInfoBoxes(live_open_row) : EMPTY_INFO_BOXES),
+    [live_open_row, getInfoBoxes]
+  );
+  const activity_log = useMemo(
+    () => (live_open_row && getActivityLog ? getActivityLog(live_open_row) : EMPTY_ACTIVITY_LOG),
+    [live_open_row, getActivityLog]
+  );
 
   const editing_key = editing_target
     ? editing_target.reply_id

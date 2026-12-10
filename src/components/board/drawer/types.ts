@@ -229,6 +229,11 @@ export type BoardItemDrawerConfig<TRow> = {
   can_edit?: boolean;
   /** Items of the board a comment can link to by typing `#`. Omit to hide the reference picker. */
   reference_items?: { id: string; name: string }[];
+  /**
+   * Same list, built only while the drawer is open. Prefer it on large boards: the list
+   * walks every item, so a closed drawer should not rebuild it each time items change.
+   */
+  getReferenceItems?: () => { id: string; name: string }[];
   /** Tables the "Move to group" action can move the open item into. Omit to hide that action. */
   move_group_options?: DrawerMoveGroupOption[];
   /** Moves the item into another table of the same board. Rejecting surfaces an inline error in the move dialog. */
