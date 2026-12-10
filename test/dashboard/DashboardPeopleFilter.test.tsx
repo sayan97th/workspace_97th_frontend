@@ -58,7 +58,7 @@ describe("DashboardPeopleFilter", () => {
   test("the toolbar button shows how many people are picked", () => {
     render(<StatefulFilter onChange={vi.fn()} initial_ids={["2", "3"]} />);
 
-    expect(screen.getByRole("button", { name: "People" })).toHaveTextContent("People / 2");
+    expect(screen.getByRole("button", { name: "People" })).toHaveTextContent(/^People\s*\/\s*2$/);
   });
 
   test("Clear selection empties the filter and is off when nothing is picked", async () => {
