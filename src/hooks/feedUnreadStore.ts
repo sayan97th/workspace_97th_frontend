@@ -137,8 +137,9 @@ export function scheduleFeedUnreadRefresh(delay_ms: number = REFRESH_DELAY_MS): 
 export function resetFeedUnreadCount(): void {
   if (refresh_timeout) clearTimeout(refresh_timeout);
   refresh_timeout = null;
-  last_local_change_at = 0;
   commit(0, { share: false, is_remote: false });
+  // A reset is not an action of the viewer, the first push of the next session must not wait for a grace period.
+  last_local_change_at = 0;
 }
 
 /** The live unread count, re-rendering whenever any surface changes it. */
