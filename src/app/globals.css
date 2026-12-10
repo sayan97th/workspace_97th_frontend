@@ -186,7 +186,7 @@
   --color-boardtree-grid: #d0d4e4;
   --color-boardtree-control-border: #c3c6d4;
   /* Fill of an empty Timeline pill, monday's neutral gray. */
-  --color-boardtree-empty: #c4c4c4;
+  --color-boardtree-empty: #bfc4c4;
   /* The part of a set Timeline pill still ahead of today, the elapsed part takes the group color. */
   --color-boardtree-timeline-rest: #333333;
 

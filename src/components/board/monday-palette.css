@@ -41,7 +41,7 @@ html:not(.dark) .automation-center {
   /* Un-contained tables: soft brand neutral lines instead of monday's blue gray grid. */
   --color-boardtree-grid: color-mix(in srgb, var(--color-gray-200) 55%, #ffffff);
   --color-boardtree-control-border: #c3c6d4;
-  --color-boardtree-empty: #c4c4c4;
+  --color-boardtree-empty: #bfc4c4;
   --color-boardtree-timeline-rest: #333333;
 }
 

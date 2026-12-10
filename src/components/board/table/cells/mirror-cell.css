@@ -8,7 +8,7 @@
  */
 
 .mirror-cell {
-  --mirror-empty: #c4c4c4;
+  --mirror-empty: #bfc4c4;
   --mirror-text: #323338;
   --mirror-text-secondary: #676879;
   --mirror-fold: rgba(255, 255, 255, 0.85);

@@ -19,7 +19,7 @@
   --status-picker-focus: var(--color-accent-500);
   --status-picker-hover: #dcdfec;
   --status-picker-divider: #e7e9ef;
-  --status-picker-empty: #c4c4c4;
+  --status-picker-empty: #bfc4c4;
   --status-picker-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
   --status-picker-rows: 6;
   --status-picker-cell-width: 152px;

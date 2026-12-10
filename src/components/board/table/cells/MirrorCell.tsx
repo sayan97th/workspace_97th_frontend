@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { CellValue, ColumnDef, ConnectItemOption, MirroredColumnOption, StatusDef } from "../types";
 import type { BoardTableActions, BoardTableState } from "../useBoardTable";
-import { contrastFg, findDef } from "../colorUtils";
+import { findDef, OPTION_LABEL_INK } from "../colorUtils";
 import StatusMenu from "../menus/StatusMenu";
 import PopoverPanel from "../menus/PopoverPanel";
 import { connectItemIds } from "./ConnectItemsCell";
@@ -223,7 +223,7 @@ export default function MirrorCell({ node_id, column, values, state, actions }: 
 
 function MirrorPill({ label, background, tooltip, onClick }: { label: string; background: string; tooltip: string; onClick?: () => void }) {
   const { anchor_props, hide, tooltip: bubble } = useCellTooltip<HTMLButtonElement>(tooltip);
-  const style: CSSProperties = { background, color: contrastFg(background) };
+  const style: CSSProperties = { background, color: OPTION_LABEL_INK };
   // Read only (several items, or no edit rights) it stays a button without an action, so the tooltip still works.
   return (
     <>

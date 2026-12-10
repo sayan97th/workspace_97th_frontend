@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { CheckIcon } from "@/icons/workspace-icons";
 import ToggleSwitch from "../../toolbar/ToggleSwitch";
 import DeadlineIndicator from "../cells/DeadlineIndicator";
-import { contrastFg } from "../colorUtils";
+import { OPTION_LABEL_INK } from "../colorUtils";
 import { countdownFill, defaultDoneLabelIds, type DeadlineState } from "../deadlineUtils";
 import type { DateDeadline, DeadlineStatusColumn } from "../types";
 import "./deadline-settings.scss";
@@ -134,7 +134,7 @@ export default function DeadlineSettingsPanel({ deadline, status_columns, onChan
                     onClick={() => toggleDoneLabel(option.id)}
                     className="deadline-settings__label"
                     data-on={is_done || undefined}
-                    style={{ "--label-color": option.color, "--label-fg": contrastFg(option.color) } as CSSProperties}
+                    style={{ "--label-color": option.color, "--label-fg": OPTION_LABEL_INK } as CSSProperties}
                   >
                     {is_done && <CheckIcon size={12} />}
                     <span>{option.label}</span>

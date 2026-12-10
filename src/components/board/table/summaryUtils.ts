@@ -1,6 +1,7 @@
 import type { ColumnDef, StatusDef, BoardTableItem } from "./types";
 import { ratingMaxOf, ratingValueOf, voterIdsOf } from "./cells/VoteRatingCells";
 import { findDef } from "./colorUtils";
+import { EMPTY_STATUS_COLOR } from "./constants";
 import { fmtRange, parseRangeValue, rangeElapsedRatio } from "./dateUtils";
 import { computeFormulaOutcome, isNumericFormula } from "./formulaUtils";
 import { rowProgressOf, statusColumnsOf } from "./progressTracking";
@@ -121,7 +122,7 @@ export function summaryForColumn(items: BoardTableItem[], column: ColumnDef, sta
     const segments = Object.keys(counts).map((raw_value) => ({
       key: raw_value,
       width_pct: Math.round((counts[raw_value] / total) * 100),
-      background: findDef(defs, raw_value)?.color || "#c9ccd4",
+      background: findDef(defs, raw_value)?.color || EMPTY_STATUS_COLOR,
     }));
     return { ...base, is_status: true, segments };
   }

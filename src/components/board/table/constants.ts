@@ -14,7 +14,7 @@ export const LABEL_PALETTE = PALETTE_CYCLE;
 export const TAG_PALETTE = PALETTE_CYCLE;
 
 /** Neutral of an empty Status cell. System color, never offered in the picker. */
-export const EMPTY_STATUS_COLOR = "#c9ccd4";
+export const EMPTY_STATUS_COLOR = "#bfc4c4";
 
 /** Neutral of an empty Label cell. System color, never offered in the picker. */
 export const EMPTY_LABEL_COLOR = "#7e8889";

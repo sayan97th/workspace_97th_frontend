@@ -4,6 +4,9 @@ import type { StatusDef } from "./types";
 /** Text on a Status cell and on every Label, Dropdown and Tags pill: white, like monday.com labels. */
 export const OPTION_LABEL_INK = "#ffffff";
 
+/** Fill behind an empty Status, Label or Mirror cell: Tonk's slate, halfway to white, so it reads as "not set" next to real labels. */
+export const EMPTY_LABEL_COLOR = "#bfc4c4";
+
 /** Fill for an option that has no color of its own, Tonk's slate gray. */
 export const DEFAULT_OPTION_COLOR = "#7e8889";
 
@@ -48,7 +51,7 @@ export function tintOf(hex: string, mix = 0.72): string {
   return "#" + channel(0) + channel(2) + channel(4);
 }
 
-/** Picks a readable foreground (white or near-black) against a background hex. */
+/** Picks a readable foreground (white or Tonk's charcoal) against a background hex. Labels never use it, they are always {@link OPTION_LABEL_INK}. */
 export function contrastFg(hex: string): string {
   const h = String(hex || "").replace("#", "");
   if (h.length !== 6) return "#ffffff";
@@ -56,7 +59,7 @@ export function contrastFg(hex: string): string {
   const g = parseInt(h.slice(2, 4), 16);
   const b = parseInt(h.slice(4, 6), 16);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.62 ? "#1e2237" : "#ffffff";
+  return luminance > 0.62 ? "#2b3c40" : "#ffffff";
 }
 
 export function pillColors(color: string) {

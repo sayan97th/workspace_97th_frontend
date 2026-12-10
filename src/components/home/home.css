@@ -25,7 +25,7 @@
   --home-brand: var(--color-brand-500);
   --home-brand-hover: var(--color-brand-600);
   --home-thumb-bg: var(--color-surface-sunken);
-  --home-empty: #c4c4c4;
+  --home-empty: #bfc4c4;
   --home-kbd-bg: #ffffff;
   /* Boxes have no outline, they float on the shared soft drop shadow. */
   --home-card-shadow: var(--shadow-box);

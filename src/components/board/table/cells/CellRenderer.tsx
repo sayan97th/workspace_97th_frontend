@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { CellValue, ChecklistItemValue, ColumnDef, LinkValue } from "../types";
 import type { BoardTableActions, BoardTableState, ButtonPressOutcome } from "../useBoardTable";
-import { contrastFg, findDef, timelineFillBackground } from "../colorUtils";
+import { contrastFg, EMPTY_LABEL_COLOR, findDef, OPTION_LABEL_INK, timelineFillBackground } from "../colorUtils";
 import { encodeRangeValue, fmtDateWithWeekday, formatDateValue, fmtRange, isPastDate, parseRangeValue, rangeDayCount, rangeElapsedRatio } from "../dateUtils";
 import { collectColumnValues, findNode } from "../treeUtils";
 import { deadlineOwnerNames, isDeadlineDone } from "../deadlineUtils";
@@ -149,10 +149,10 @@ export default function CellRenderer({ node_id, column, values, node_name, state
   if (column.kind === "status") {
     const defs = column.options ?? state.status_defs;
     const def = findDef(defs, asString(value));
-    const bg = def?.color || "#c9ccd4";
+    const bg = def?.color || EMPTY_LABEL_COLOR;
     return (
       <div className="relative flex-1">
-        <button type="button" onClick={openMenu} title={def?.label ?? asString(value)} className="flex h-full w-full min-w-0 items-center justify-center px-2 text-board-cell" style={{ background: bg, color: contrastFg(bg) }}>
+        <button type="button" onClick={openMenu} title={def?.label ?? asString(value)} className="flex h-full w-full min-w-0 items-center justify-center px-2 text-board-cell" style={{ background: bg, color: OPTION_LABEL_INK }}>
           <span className="truncate">{def?.label ?? asString(value)}</span>
         </button>
         {is_menu_open && (

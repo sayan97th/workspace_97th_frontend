@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import ActionMenu from "@/components/ui/dropdown/ActionMenu";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { COLUMN_KIND_SWATCH } from "../../columnTypes";
-import { contrastFg, findDef } from "../colorUtils";
+import { EMPTY_LABEL_COLOR, findDef, OPTION_LABEL_INK } from "../colorUtils";
 import { fmtDate, fmtRange, parseRangeValue } from "../dateUtils";
 import { useCellTooltip } from "../cells/CellTooltip";
 import type { CellValue, LinkedItemDetail, LinkedItemField, LinkedItemRef, PersonDef } from "../types";
@@ -16,7 +16,6 @@ import { RatingDisplay } from "../cells/VoteRatingCells";
 import "./linked-item-dialog.css";
 
 const GROUP_SWATCH = { accent_color: "#e29703", glyph: "●" };
-const EMPTY_PILL_COLOR = "#7e8889";
 const MAX_AVATARS = 3;
 /** Field kinds the card edits in place, saved on the connected item. */
 const LABEL_KINDS = new Set(["status", "label"]);
@@ -316,10 +315,10 @@ function FieldValue({ field, people, is_picker_open, onOpenPicker, onClosePicker
 
   if (LABEL_KINDS.has(type)) {
     const def = findDef(field.options, asText(value));
-    const background = def?.color || EMPTY_PILL_COLOR;
+    const background = def?.color || EMPTY_LABEL_COLOR;
     return (
       <div className="linked-item__value">
-        <button type="button" className="linked-item__pill" style={{ background, color: contrastFg(background) }} onClick={onOpenPicker} aria-label={`${field.label}: ${def?.label || "empty"}`}>
+        <button type="button" className="linked-item__pill" style={{ background, color: OPTION_LABEL_INK }} onClick={onOpenPicker} aria-label={`${field.label}: ${def?.label || "empty"}`}>
           {def?.label ?? ""}
         </button>
         {is_picker_open && (
