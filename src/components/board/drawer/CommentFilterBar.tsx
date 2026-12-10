@@ -49,7 +49,7 @@ const MenuRow: React.FC<{ is_on: boolean; label: string; hint?: string; role: "m
   role,
   onClick,
 }) => (
-  <button type="button" role={role} aria-checked={is_on} onClick={onClick} className="update-tools-menu__row">
+  <button type="button" role={role} aria-checked={is_on} aria-label={hint ? `${label} (${hint})` : undefined} onClick={onClick} className="update-tools-menu__row">
     <span className="update-tools-menu__mark" data-shape={role === "menuitemradio" ? "radio" : "check"} aria-hidden="true">
       {is_on && (role === "menuitemradio" ? <span className="update-tools-menu__dot" /> : <Check size={11} strokeWidth={3} />)}
     </span>
