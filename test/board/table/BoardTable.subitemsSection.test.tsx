@@ -94,3 +94,83 @@ describe("expand arrow on an item with subitems", () => {
     expect(onCreateSubitem).not.toHaveBeenCalled();
   });
 });
+
+describe("empty subitems table", () => {
+  test("renders the subitem column header above the Add subitem row", async () => {
+    renderTable();
+    await userEvent.click(arrowOf("Row b"));
+    const section = document.querySelector<HTMLElement>('.subitems-section[data-empty="true"]');
+    expect(section).not.toBeNull();
+    expect(within(section!).getByText("Subitem")).toBeInTheDocument();
+    expect(within(section!).getAllByRole("button", { name: "Add subitem" })).toHaveLength(1);
+  });
+
+  test("only opens the table of the item whose arrow was clicked", async () => {
+    renderTable();
+    await userEvent.click(arrowOf("Row b"));
+    expect(document.querySelectorAll(".subitems-section")).toHaveLength(1);
+    expect(arrowOf("Row c")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("the arrow does not open the item drawer", async () => {
+    const onOpenItem = vi.fn();
+    renderTable({}, { onOpenItem });
+    await userEvent.click(arrowOf("Row b"));
+    expect(onOpenItem).not.toHaveBeenCalled();
+  });
+});
+
+/** Replaces the "New subitem" placeholder in the open name editor and commits it with Enter. */
+const renameNewSubitem = async (name: string) => {
+  const editor = screen.getByRole("textbox", { name: "Subitem name" });
+  await userEvent.clear(editor);
+  await userEvent.type(editor, `${name}{Enter}`);
+};
+
+describe("adding the first subitem without a backend", () => {
+  test("adds it in place, renames it and leaves the table filled", async () => {
+    renderTable();
+    await userEvent.click(arrowOf("Row b"));
+    await userEvent.click(addSubitemButtons()[0]);
+
+    await renameNewSubitem("Research");
+
+    expect(screen.getByText("Research")).toBeInTheDocument();
+    expect(document.querySelector('.subitems-section[data-empty="true"]')).toBeNull();
+    expect(addSubitemButtons()[0]).not.toHaveAttribute("data-first");
+    expect(arrowOf("Row b")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("collapsing and expanding again shows the same subitem once", async () => {
+    renderTable();
+    await userEvent.click(arrowOf("Row b"));
+    await userEvent.click(addSubitemButtons()[0]);
+    await renameNewSubitem("Research");
+
+    await userEvent.click(arrowOf("Row b"));
+    expect(screen.queryByText("Research")).not.toBeInTheDocument();
+
+    await userEvent.click(arrowOf("Row b"));
+    expect(screen.getAllByText("Research")).toHaveLength(1);
+  });
+
+  test("the row hover plus still adds the first subitem and opens the table", async () => {
+    renderTable();
+    fireEvent.mouseEnter(rowOf("Row c"));
+    await userEvent.click(within(rowOf("Row c")).getByTitle("Add subitem"));
+
+    expect(screen.getByRole("textbox", { name: "Subitem name" })).toBeInTheDocument();
+    expect(arrowOf("Row c")).toHaveAttribute("aria-expanded", "true");
+    expect(addSubitemButtons()).toHaveLength(1);
+  });
+});
+
+describe("read only boards", () => {
+  test("still show existing subitems, without the Add subitem row", async () => {
+    renderTable({}, { read_only: true });
+    await userEvent.click(arrowOf("Row a"));
+    expect(screen.getByText("Row a1")).toBeInTheDocument();
+    expect(screen.getByText("Row a2")).toBeInTheDocument();
+    expect(addSubitemButtons()).toHaveLength(0);
+  });
+});
