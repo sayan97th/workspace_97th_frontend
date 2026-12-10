@@ -223,6 +223,11 @@ html.dark .board-drawer[data-docked-space] {
   padding: 18px 20px 12px 16px;
 }
 
+.board-drawer__header[data-compact] {
+  padding-top: 14px;
+  padding-bottom: 6px;
+}
+
 .board-drawer__header[data-bordered] {
   border-bottom: 1px solid var(--bd-border);
   padding-bottom: 16px;
@@ -296,13 +301,6 @@ html.dark .board-drawer[data-docked-space] {
   font-size: 13px;
   line-height: 18px;
   color: var(--bd-text-secondary);
-}
-
-.board-drawer__eyebrow-swatch {
-  width: 10px;
-  height: 10px;
-  flex: none;
-  border-radius: 3px;
 }
 
 .board-drawer__eyebrow-text {
@@ -762,6 +760,32 @@ html.dark .board-drawer[data-docked-space] {
 
   .board-drawer__header {
     padding: 14px 12px 10px 8px;
+  }
+
+  .board-drawer__header[data-compact] {
+    padding-top: 12px;
+    padding-bottom: 4px;
+  }
+
+  /* Phones: the item title steps down so a long name never pushes the tabs off screen. */
+  .board-drawer__title.text-page-title {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .board-drawer__title.text-page-title[data-length="medium"] {
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .board-drawer__title.text-page-title[data-length="long"] {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .board-drawer__title[data-clamped] {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
 
   .board-drawer__composer-area,

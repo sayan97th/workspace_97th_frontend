@@ -1,21 +1,24 @@
 "use client";
-import React from "react";
-import { GitBranch, Zap } from "lucide-react";
-import { CloseIcon } from "@/icons/board-icons";
-import { FilesTabIcon, InfoBoxesTabIcon, UpdatesTabIcon } from "@/icons/drawer-icons";
+import React, { useCallback, useEffect, useMemo } from "react";
+import { Link2 } from "lucide-react";
+import { CloseIcon, DownloadIcon } from "@/icons/board-icons";
+import { UpdatesTabIcon } from "@/icons/drawer-icons";
+import type { AnchoredMenuItem } from "@/components/ui/dropdown/AnchoredMenu";
 import BoardDrawerHeader from "./BoardDrawerHeader";
-import BoardDrawerTabs, { drawerTabId, drawerTabPanelId, type BoardDrawerTab } from "./BoardDrawerTabs";
 import BoardDrawerViewers from "./BoardDrawerViewers";
 import BoardItemOptionsMenu from "./BoardItemOptionsMenu";
 import DrawerExpandButton from "./DrawerExpandButton";
-import FilesPanel from "./FilesPanel";
-import InfoBoxesPanel from "./InfoBoxesPanel";
 import SlideOverPanel from "./SlideOverPanel";
-import UpdatesPanel from "./UpdatesPanel";
+import ItemDrawerViewNav, { itemViewPanelId, itemViewTabId } from "./item-views/ItemDrawerViewNav";
+import { ItemDrawerProvider, type ItemDrawerContextValue } from "./item-views/ItemDrawerContext";
+import { itemViewIdOf, itemViewKey, type ResolvedItemView } from "./item-views/itemViewKeys";
+import { ITEM_VIEW_DEFINITIONS, addableItemViewKinds, itemViewDefinition } from "./item-views/itemViewRegistry";
+import { useItemDrawerViews } from "./item-views/useItemDrawerViews";
 import type { BoardItemDrawerApi, DrawerTabId } from "./types";
 import { useCommentPresence } from "./useCommentPresence";
 import { useDrawerExpanded } from "./useDrawerExpanded";
 import { useLatchWhileOpen } from "./useLatchWhileOpen";
+import "./item-views/item-drawer-views.scss";
 
 export type BoardItemDrawerProps<TRow> = {
   drawer: BoardItemDrawerApi<TRow>;
@@ -29,12 +32,16 @@ export type BoardItemDrawerProps<TRow> = {
 const TAB_ID_PREFIX = "board-item-drawer";
 
 /**
- * Slide in item detail drawer, laid out like monday.com's item drawer: close
- * button and bold item title, the board and group it sits in, who is
- * viewing it and the "..." options menu, then the Updates, Files and Info
- * Boxes tabs (plus Dependencies and Automations when given). Driven entirely
- * by {@link useBoardItemDrawer} and generic over the row type, so any board
- * view can reuse it as is.
+ * The item drawer, laid out like monday.com's: a header (close, item name,
+ * who is on it, Updates and the "..." options), the view navigation (Updates,
+ * Activity Log, Files, the views the board added, "All" and "+") and the
+ * active view.
+ *
+ * The drawer is only the container. Each view is an entry of
+ * `ITEM_VIEW_DEFINITIONS` that reads the open item through `ItemDrawerProvider`,
+ * so views stay apart from each other and from the drawer, and a new kind of
+ * view never needs a change here. Driven entirely by {@link useBoardItemDrawer}
+ * and generic over the row type, so any board view can reuse it as is.
  */
 function BoardItemDrawer<TRow>({ drawer, is_floating = false }: BoardItemDrawerProps<TRow>) {
   // Keeps showing the row that was open while `SlideOverPanel` slides the
@@ -51,16 +58,58 @@ function BoardItemDrawer<TRow>({ drawer, is_floating = false }: BoardItemDrawerP
   const presence = useCommentPresence(presence_channel_name, { onCommentPosted: content.onRemoteCommentPosted });
 
   const { is_expanded, toggleExpanded } = useDrawerExpanded(drawer.is_open);
+  const item_views = useItemDrawerViews(drawer.board_id, drawer.is_open);
+  const generic_content = content as unknown as BoardItemDrawerApi<unknown>;
+
+  const file_count = content.all_attachments.length + content.column_files.length;
+  const { tab_views, menu_views } = useMemo(() => {
+    const counts: Partial<Record<string, number>> = { updates: content.comments.length, files: file_count };
+    const builtin_tabs: ResolvedItemView[] = ITEM_VIEW_DEFINITIONS.filter((definition) => definition.placement === "tab").map((definition) => ({
+      key: definition.kind as DrawerTabId,
+      kind: definition.kind,
+      label: definition.label,
+      count: counts[definition.kind],
+    }));
+    const added_tabs: ResolvedItemView[] = item_views.views
+      .filter((record) => itemViewDefinition(record.kind)?.isAvailable(generic_content))
+      .map((record) => ({ key: itemViewKey(record.id), kind: record.kind, label: record.label, record, count: record.kind === "file_gallery" ? file_count : undefined }));
+    const added_kinds = new Set(item_views.views.map((record) => record.kind));
+    const menu_only: ResolvedItemView[] = ITEM_VIEW_DEFINITIONS.filter(
+      (definition) => definition.placement === "menu" && !added_kinds.has(definition.kind as never) && definition.isAvailable(generic_content)
+    ).map((definition) => ({ key: definition.kind as DrawerTabId, kind: definition.kind, label: definition.label }));
+    return { tab_views: [...builtin_tabs, ...added_tabs], menu_views: menu_only };
+  }, [content.comments.length, file_count, item_views.views, generic_content]);
+
+  // An added view another person removed, or a view this board does not offer, falls back to Updates.
+  const active_view = [...tab_views, ...menu_views].find((view) => view.key === content.active_tab) ?? null;
+  const { setActiveTab } = drawer;
+  useEffect(() => {
+    if (drawer.is_open && !active_view && (itemViewIdOf(content.active_tab) === null || item_views.is_loaded)) setActiveTab("updates");
+  }, [drawer.is_open, active_view, content.active_tab, item_views.is_loaded, setActiveTab]);
+
+  const openView = useCallback((view_key: DrawerTabId) => setActiveTab(view_key), [setActiveTab]);
+  const context_value = useMemo<ItemDrawerContextValue>(() => ({ drawer: generic_content, presence, openView }), [generic_content, presence, openView]);
+
+  const can_manage_views = drawer.board_id !== undefined && drawer.can_edit !== false;
+  const addable_kinds = can_manage_views ? addableItemViewKinds(generic_content) : [];
+
+  const addView = async (kind: Parameters<typeof item_views.addView>[0]) => {
+    const created = await item_views.addView(kind);
+    if (created) setActiveTab(itemViewKey(created.id));
+  };
+
+  const getTabMenuItems = (view: ResolvedItemView): AnchoredMenuItem[] => {
+    if (view.kind !== "updates" || drawer.board_id === undefined) return [];
+    return [
+      { key: "export", label: "Export updates to Excel", icon: <DownloadIcon size={14} />, onClick: () => void content.exportUpdates() },
+      { key: "copy-link", label: "Copy item link", icon: <Link2 size={14} />, onClick: () => void content.copyItemLink() },
+    ];
+  };
 
   if (!drawer.is_open && !content.is_open) return null;
 
-  const tabs: BoardDrawerTab<DrawerTabId>[] = [
-    { id: "updates", label: "Updates", icon: <UpdatesTabIcon size={16} />, count: content.comments.length },
-    { id: "files", label: "Files", icon: <FilesTabIcon size={16} />, count: content.all_attachments.length },
-    { id: "info_boxes", label: "Info Boxes", icon: <InfoBoxesTabIcon size={16} /> },
-    ...(content.renderDependenciesTab ? [{ id: "dependencies" as const, label: "Dependencies", icon: <GitBranch size={16} /> }] : []),
-    ...(content.renderAutomationsTab ? [{ id: "automations" as const, label: "Automations", icon: <Zap size={16} /> }] : []),
-  ];
+  const ActiveView = active_view ? itemViewDefinition(active_view.kind)?.Component : undefined;
+  const is_updates_active = content.active_tab === "updates";
 
   return (
     <SlideOverPanel
@@ -81,17 +130,22 @@ function BoardItemDrawer<TRow>({ drawer, is_floating = false }: BoardItemDrawerP
         close_position="start"
         close_label="Close item"
         onClose={drawer.close}
-        eyebrow={
-          content.eyebrow_label ? (
-            <>
-              <span className="board-drawer__eyebrow-swatch" style={{ background: content.accent_color }} aria-hidden="true" />
-              <span className="board-drawer__eyebrow-text">{content.eyebrow_label}</span>
-            </>
-          ) : undefined
-        }
+        is_compact
         actions={
           <>
             <BoardDrawerViewers viewers={presence.presence_users} />
+            <button
+              type="button"
+              onClick={() => setActiveTab("updates")}
+              aria-label="Show updates"
+              aria-pressed={is_updates_active}
+              title="Updates"
+              className="board-drawer__icon-button item-drawer__updates-shortcut"
+            >
+              <UpdatesTabIcon size={18} />
+              {content.comments.length > 0 && <span className="item-drawer__updates-badge">{content.comments.length > 99 ? "99+" : content.comments.length}</span>}
+            </button>
+            <span className="item-drawer__header-divider" aria-hidden="true" />
             <DrawerExpandButton is_expanded={is_expanded} onToggle={toggleExpanded} />
             <BoardItemOptionsMenu drawer={content} onItemRemoved={drawer.close} />
           </>
@@ -107,27 +161,32 @@ function BoardItemDrawer<TRow>({ drawer, is_floating = false }: BoardItemDrawerP
         </div>
       )}
 
-      <BoardDrawerTabs
-        tabs={tabs}
-        active_tab={content.active_tab}
-        onChange={drawer.setActiveTab}
-        aria_label="Item sections"
+      <ItemDrawerViewNav
+        tab_views={tab_views}
+        menu_views={menu_views}
+        active_key={active_view?.key ?? "updates"}
+        onSelect={setActiveTab}
+        addable_kinds={addable_kinds}
+        onAddView={(kind) => void addView(kind)}
+        onRenameView={(view_id, label) => void item_views.renameView(view_id, label)}
+        onRemoveView={(view_id) => {
+          if (itemViewIdOf(content.active_tab) === view_id) setActiveTab("updates");
+          void item_views.removeView(view_id);
+        }}
+        can_manage_views={can_manage_views}
+        getTabMenuItems={getTabMenuItems}
         id_prefix={TAB_ID_PREFIX}
       />
 
-      {/* Keyed by item: picking another row in the table starts the new item at the top with a short fade, like monday.com. */}
+      {/* Keyed by item and view: picking another row starts the new item at the top with a short fade, like monday.com. */}
       <div
-        key={content.open_row_id ?? "none"}
-        id={drawerTabPanelId(TAB_ID_PREFIX)}
+        key={`${content.open_row_id ?? "none"}:${active_view?.key ?? "none"}`}
+        id={itemViewPanelId(TAB_ID_PREFIX)}
         role="tabpanel"
-        aria-labelledby={drawerTabId(TAB_ID_PREFIX, content.active_tab)}
+        aria-labelledby={active_view ? itemViewTabId(TAB_ID_PREFIX, active_view.key) : undefined}
         className="board-drawer__panel board-drawer__panel--item-switch"
       >
-        {content.active_tab === "updates" && <UpdatesPanel drawer={content} presence={presence} show_viewers={false} composer_scrolls_with_feed feed_key={content.open_row_id} />}
-        {content.active_tab === "files" && <FilesPanel drawer={content} />}
-        {content.active_tab === "info_boxes" && <InfoBoxesPanel info_boxes={content.info_boxes} />}
-        {content.active_tab === "dependencies" && content.open_row_id && content.renderDependenciesTab?.(content.open_row_id)}
-        {content.active_tab === "automations" && content.open_row_id && content.renderAutomationsTab?.(content.open_row_id)}
+        <ItemDrawerProvider value={context_value}>{active_view && ActiveView ? <ActiveView view={active_view} /> : null}</ItemDrawerProvider>
       </div>
     </SlideOverPanel>
   );

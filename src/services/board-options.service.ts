@@ -63,9 +63,9 @@ export const boardOptionsService = {
   async getActivityFeed(
     board_id: number,
     filters: BoardActivityFilters,
-    { cursor = null, with_facets = false }: { cursor?: string | null; with_facets?: boolean } = {}
+    { cursor = null, with_facets = false, item_id = null }: { cursor?: string | null; with_facets?: boolean; item_id?: number | null } = {}
   ): Promise<BoardActivityFeedPage> {
-    const query = buildActivityQuery(filters);
+    const query = buildActivityQuery(filters, item_id);
     if (cursor) query.set("cursor", cursor);
     // The filter menus' choices are only computed when asked for, once per drawer opening.
     if (with_facets) query.set("with_facets", "1");
@@ -89,8 +89,8 @@ export const boardOptionsService = {
   },
 
   /** GET /api/boards/{id}/activity-log/export, the log as a CSV file with the same filters as the list. */
-  async exportActivityLog(board_id: number, filters: BoardActivityFilters): Promise<Blob> {
-    return apiClient.get<Blob>(`/api/boards/${board_id}/activity-log/export?${buildActivityQuery(filters).toString()}`, { responseType: "blob" });
+  async exportActivityLog(board_id: number, filters: BoardActivityFilters, item_id: number | null = null): Promise<Blob> {
+    return apiClient.get<Blob>(`/api/boards/${board_id}/activity-log/export?${buildActivityQuery(filters, item_id).toString()}`, { responseType: "blob" });
   },
 
   /** GET /api/boards/{id}/trash — this board's own archived + deleted items. */
@@ -136,9 +136,10 @@ const startOfLocalDay = (days_ago: number): Date => {
   return date;
 };
 
-/** Query string of the Activity log filters, shared by the list and the CSV export. */
-function buildActivityQuery(filters: BoardActivityFilters): URLSearchParams {
+/** Query string of the Activity log filters, shared by the list and the CSV export. `item_id` narrows it to one item (the item drawer). */
+function buildActivityQuery(filters: BoardActivityFilters, item_id: number | null = null): URLSearchParams {
   const query = new URLSearchParams();
+  if (item_id) query.set("item_id", String(item_id));
   const search = filters.search.trim();
   if (search) query.set("search", search);
   filters.user_ids.forEach((id) => query.append("user_ids[]", String(id)));

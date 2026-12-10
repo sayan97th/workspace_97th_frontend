@@ -15,6 +15,10 @@ export type ActivityLogActivityTabProps = {
   board_name: string;
   current_user_id: number | null;
   onOpenItem: (item_id: number) => void;
+  /** Narrows the log to one item, the item drawer's Activity Log tab. Omit for the whole board. */
+  item_id?: number | null;
+  /** Name the CSV export is saved under, defaults to the board name. */
+  export_name?: string;
 };
 
 export const EMPTY_FILTERS: BoardActivityFilters = {
@@ -52,7 +56,7 @@ const refreshBoardRows = (board_id: number, item_ids: number[], needs_structure_
  * Person, refresh and export), the "Automation activity" shortcut, day
  * headings, endless scrolling and Undo on each entry that allows it.
  */
-const ActivityLogActivityTab: React.FC<ActivityLogActivityTabProps> = ({ board_id, board_name, current_user_id, onOpenItem }) => {
+const ActivityLogActivityTab: React.FC<ActivityLogActivityTabProps> = ({ board_id, board_name, current_user_id, onOpenItem, item_id = null, export_name }) => {
   const toast = useToast();
   const [filters, setFilters] = useState<BoardActivityFilters>(EMPTY_FILTERS);
   const [search_draft, setSearchDraft] = useState("");
@@ -101,7 +105,7 @@ const ActivityLogActivityTab: React.FC<ActivityLogActivityTabProps> = ({ board_i
       let requests = 0;
       try {
         do {
-          const page = await boardOptionsService.getActivityFeed(board_id, active_filters, { cursor, with_facets: needs_facets_ref.current });
+          const page = await boardOptionsService.getActivityFeed(board_id, active_filters, { cursor, with_facets: needs_facets_ref.current, item_id });
           if (request_id !== request_id_ref.current) return;
           if (page.meta.facets) {
             setFacets(page.meta.facets);
@@ -136,7 +140,7 @@ const ActivityLogActivityTab: React.FC<ActivityLogActivityTabProps> = ({ board_i
         }
       }
     },
-    [board_id, toast]
+    [board_id, item_id, toast]
   );
 
   const loadFirstPage = useCallback(
@@ -209,11 +213,11 @@ const ActivityLogActivityTab: React.FC<ActivityLogActivityTabProps> = ({ board_i
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      const blob = await boardOptionsService.exportActivityLog(board_id, filters);
+      const blob = await boardOptionsService.exportActivityLog(board_id, filters, item_id);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${board_name.trim().replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "board"}-activity-log.csv`;
+      link.download = `${(export_name ?? board_name).trim().replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "board"}-activity-log.csv`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -411,7 +415,9 @@ const ActivityLogActivityTab: React.FC<ActivityLogActivityTabProps> = ({ board_i
             <p className="activity-log__empty-text">
               {is_filtering
                 ? "Try another person, column or date range."
-                : "Every change made on this board, from status updates to new items, groups and columns, will show up here."}
+                : item_id
+                  ? "Every change made to this item, from status updates to moves and renames, will show up here."
+                  : "Every change made on this board, from status updates to new items, groups and columns, will show up here."}
             </p>
             {is_filtering && (
               <button type="button" className="activity-log__secondary-button" onClick={clearAll}>

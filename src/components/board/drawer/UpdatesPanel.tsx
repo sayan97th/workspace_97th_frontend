@@ -39,6 +39,8 @@ export type UpdatesPanelProps = {
   empty_text?: string;
   /** Identifies the thread shown (the open item id): a new one starts from the first page of updates. */
   feed_key?: string | null;
+  /** False when the host shows the item history in its own Activity Log view, so the feed only holds updates, like monday. */
+  show_activity?: boolean;
 };
 
 /** Skips whispering "typing" on every single keystroke — one whisper per this interval is plenty for the indicator's purpose. */
@@ -71,6 +73,7 @@ function UpdatesPanel({
   empty_title = "No updates yet for this item",
   empty_text = "Be the first one to update about progress, mention someone or upload files to share with your team members.",
   feed_key = null,
+  show_activity = true,
 }: UpdatesPanelProps) {
   const last_whisper_at_ref = useRef(0);
   const scroll_area_ref = useRef<HTMLDivElement>(null);
@@ -134,7 +137,7 @@ function UpdatesPanel({
     [visible_comments, sort_order]
   );
 
-  const activity_log = drawer.activity_log ?? EMPTY_ACTIVITY;
+  const activity_log = (show_activity ? drawer.activity_log : undefined) ?? EMPTY_ACTIVITY;
   const is_empty = !drawer.comments_loading && !drawer.comments_error && drawer.comments.length === 0 && activity_log.length === 0;
 
   // Merged and sorted once per change of the thread, not on every keystroke in the composer.

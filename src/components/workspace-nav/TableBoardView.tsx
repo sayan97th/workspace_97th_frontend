@@ -85,6 +85,7 @@ import {
   type BoardToolbarViewActions,
   type BoardViewKind,
   type DrawerActivityEntry,
+  type DrawerColumnFile,
   type ColumnDef as TableColumnDef,
   type DependencyLinkInput,
   type ColumnKind as TableColumnKind,
@@ -178,6 +179,7 @@ import IntegrationsModal from "../board/integrations/IntegrationsModal";
 import { automationSource } from "../board/integrations/manage/manageFormat";
 import ItemAutomationsPanel from "../board/automations/ItemAutomationsPanel";
 import ItemDependenciesPanel from "../board/dependencies/ItemDependenciesPanel";
+import ItemCardView from "../board/drawer/item-views/ItemCardView";
 import { buildItemDependencySections } from "../board/dependencies/buildItemDependencySections";
 import { countAutomationsByColumn } from "../board/automations/builder/automationColumns";
 import { boardInvitationService } from "@/services/board-invitation.service";
@@ -3402,6 +3404,31 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     [item_detail_by_id, groups]
   );
 
+  // Files stored in the item's Files columns, for the drawer's Files view.
+  const getColumnFiles = useCallback(
+    (row: BoardItemDto): DrawerColumnFile[] =>
+      columns
+        .filter((column) => column.type === "files")
+        .flatMap((column) => {
+          const value = row.values[String(column.id)];
+          if (!Array.isArray(value)) return [];
+          return (value as unknown as BoardCellFile[])
+            .filter((file) => file && typeof file === "object" && typeof file.file_name === "string")
+            .map((file) => ({
+              id: String(file.id),
+              file_name: file.file_name,
+              url: file.url,
+              mime_type: file.mime_type ?? "",
+              size_bytes: file.size_bytes ?? 0,
+              thumb_url: file.thumb_url ?? null,
+              column_id: String(column.id),
+              column_label: column.label,
+              is_link: file.kind === "link" || file.kind === "doc",
+            }));
+        }),
+    [columns]
+  );
+
   const ACTIVITY_ACCENT_COLOR_BY_ACTION: Record<string, string> = {
     item_restored: "#60943f",
     item_deleted: "#e53e2e",
@@ -3594,12 +3621,12 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
   const item_automations_render_ref = useRef<(row_id: string) => React.ReactNode>(() => null);
   // Same for the Dependencies tab, which edits links through handlers declared further down.
   const item_dependencies_render_ref = useRef<(row_id: string) => React.ReactNode>(() => null);
+  const item_card_render_ref = useRef<(row_id: string) => React.ReactNode>(() => null);
 
   const drawer_config: BoardItemDrawerConfig<BoardItemDto> = useMemo(
     () => ({
       getRowId: (row) => String(row.id),
       getRowTitle: (row) => row.name,
-      eyebrow_label: `${node.label} · Item`,
       current_user,
       mentionable_people: persons,
       getInitialComments: () => [],
@@ -3620,9 +3647,11 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
       can_edit: node.can_edit,
       renderDependenciesTab: (row_id) => item_dependencies_render_ref.current(row_id),
       renderAutomationsTab: (row_id) => item_automations_render_ref.current(row_id),
+      renderItemCard: (row_id) => item_card_render_ref.current(row_id),
+      getColumnFiles,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [node.label, node.can_edit, current_user.id, persons, board_id, getInfoBoxes, getActivityLog, items, selection_move_targets]
+    [node.can_edit, current_user.id, persons, board_id, getInfoBoxes, getActivityLog, getColumnFiles, items, selection_move_targets]
   );
 
   // The drawer's own state lives in `BoardItemDrawerHost` (rendered below), so typing an update
@@ -4410,6 +4439,40 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     (column_id: string) => permission_columns_ref.current[column_id]?.can_edit_values ?? true,
     []
   );
+
+  // The item drawer's "Item Card" view: the open item's columns as editable fields, saved
+  // through the same cell update as the table, so the row changes with every edit.
+  item_card_render_ref.current = (row_id: string) => {
+    const row = findItemInTree(items, Number(row_id));
+    if (!row) return null;
+    const scope_columns = row.parent_id === null ? item_columns : subitem_columns;
+    if (scope_columns.length === 0) return null;
+    const group = groups.find((candidate) => candidate.id === row.group_id);
+    return (
+      <ItemCardView
+        fields={scope_columns.map((column) => ({
+          id: String(column.id),
+          label: column.label,
+          kind: column.type,
+          options: column.config?.options,
+          is_removable: false,
+          pill_style: column.id === board_priority_column?.id ? "outline" : undefined,
+        }))}
+        people={roster_members}
+        getValue={(column_id) => row.values[column_id] ?? null}
+        onCommit={(column_id, value) => void handleUpdateCellValue(row.id, column_id, value)}
+        onAddOption={(column_id, option) => handleAddColumnOption(column_id, option)}
+        onEditOptions={(column_id) => makeOptionActions(column_id)}
+        people_picker={{
+          people: table_people,
+          getNotifyOnAssignment: (column_id) => columns_by_id[column_id]?.config?.notify_on_assignment ?? true,
+          onToggleNotifyOnAssignment: (column_id) => void handleToggleColumnNotifyOnAssignment(column_id),
+        }}
+        group={row.parent_id === null && group ? { label: group.name, color: group.accent_color } : null}
+        can_edit={node.can_edit && (!is_assigned_only || canEditTableNode(row_id))}
+      />
+    );
+  };
 
   item_dependencies_render_ref.current = (row_id: string) => {
     const row = findItemInTree(items, Number(row_id));

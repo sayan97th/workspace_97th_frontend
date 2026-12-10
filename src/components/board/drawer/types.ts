@@ -165,8 +165,26 @@ export type DrawerInfoBox = {
   rows: DrawerInfoBoxRow[];
 };
 
-/** `"activity"` folded into `"updates"` (see `UpdatesPanel`'s merged feed) — no longer a separate tab. */
-export type DrawerTabId = "updates" | "files" | "info_boxes" | "dependencies" | "automations";
+/**
+ * A view of the item drawer. The built in ones by name, a view added with "Add view"
+ * (see `item-views/`) as `item_view:{id}`. The Kanban card only uses the first few.
+ */
+export type DrawerTabId = "updates" | "activity_log" | "files" | "info_boxes" | "dependencies" | "automations" | `item_view:${number}`;
+
+/** One file of a Files column on the open item, listed by the drawer's Files view next to the update files. */
+export type DrawerColumnFile = {
+  id: string;
+  file_name: string;
+  url: string;
+  mime_type: string;
+  size_bytes: number;
+  /** Small WebP copy of an uploaded image, for thumbnails. */
+  thumb_url?: string | null;
+  column_id: string;
+  column_label: string;
+  /** An external link or a Doc rather than an uploaded file: opened, never downloaded. */
+  is_link: boolean;
+};
 
 /** Payload of the `item_comment_posted` broadcast, ids only (see `App\Events\ItemCommentPosted`). */
 export type RemoteCommentEvent = {
@@ -193,8 +211,6 @@ export type DrawerMoveGroupOption = {
 export type BoardItemDrawerConfig<TRow> = {
   getRowId: (row: TRow) => string;
   getRowTitle: (row: TRow) => string;
-  /** Breadcrumb-style label shown above the item title, e.g. "Client Hub · Item". */
-  eyebrow_label: string;
   /** Accent stripe + active-tab underline colour. Defaults to "#60943f". */
   accent_color?: string;
   current_user: BoardPersonOption;
@@ -248,6 +264,10 @@ export type BoardItemDrawerConfig<TRow> = {
   renderDependenciesTab?: (row_id: string) => ReactNode;
   /** The Automations tab: what runs on the item. Omit to hide the tab. */
   renderAutomationsTab?: (row_id: string) => ReactNode;
+  /** The "Item Card" view: the item's column values as editable fields. Omit to leave that view out of "Add view". */
+  renderItemCard?: (row_id: string) => ReactNode;
+  /** Files stored in the item's Files columns, listed by the Files view next to the update files. */
+  getColumnFiles?: (row: TRow) => DrawerColumnFile[];
 };
 
 /**
@@ -321,6 +341,8 @@ export type BoardItemDrawerApi<TRow> = BoardItemDrawerConfig<TRow> & {
   fresh_comment_ids: string[];
   /** Every attachment across `comments` (top-level only), flattened for the Files tab. */
   all_attachments: DrawerAttachment[];
+  /** Files in the open item's Files columns, see {@link BoardItemDrawerConfig.getColumnFiles}. */
+  column_files: DrawerColumnFile[];
   info_boxes: DrawerInfoBox[];
   activity_log: DrawerActivityEntry[];
 

@@ -19,6 +19,7 @@ import type {
   BoardItemDrawerConfig,
   DrawerActionFeedback,
   DrawerAttachment,
+  DrawerColumnFile,
   DrawerComment,
   DrawerCommentRevision,
   DrawerComposerTarget,
@@ -56,6 +57,7 @@ const EMPTY_COMMENTS: DrawerComment[] = [];
 const EMPTY_ATTACHMENTS: DrawerAttachment[] = [];
 const EMPTY_INFO_BOXES: ReturnType<NonNullable<BoardItemDrawerConfig<unknown>["getInfoBoxes"]>> = [];
 const EMPTY_ACTIVITY_LOG: ReturnType<NonNullable<BoardItemDrawerConfig<unknown>["getActivityLog"]>> = [];
+const EMPTY_COLUMN_FILES: DrawerColumnFile[] = [];
 
 export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): BoardItemDrawerApi<TRow> {
   const { getRowId, getInitialComments, getInfoBoxes, getActivityLog, getDescription, board_id } = config;
@@ -979,6 +981,11 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
     () => (live_open_row && getActivityLog ? getActivityLog(live_open_row) : EMPTY_ACTIVITY_LOG),
     [live_open_row, getActivityLog]
   );
+  const { getColumnFiles } = config;
+  const column_files = useMemo(
+    () => (live_open_row && getColumnFiles ? getColumnFiles(live_open_row) : EMPTY_COLUMN_FILES),
+    [live_open_row, getColumnFiles]
+  );
 
   const editing_key = editing_target
     ? editing_target.reply_id
@@ -1030,6 +1037,7 @@ export function useBoardItemDrawer<TRow>(config: BoardItemDrawerConfig<TRow>): B
     onRemoteCommentPosted,
     fresh_comment_ids,
     all_attachments,
+    column_files,
     info_boxes,
     activity_log,
 

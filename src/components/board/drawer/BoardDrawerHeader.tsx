@@ -17,11 +17,18 @@ export type BoardDrawerHeaderProps = {
   title_size?: "page" | "dialog";
   /** Draws a divider under the header, for drawers without a tab bar. */
   is_bordered?: boolean;
+  /** Tighter bottom spacing, so a tab bar right below sits close to the title like monday's item panel. */
+  is_compact?: boolean;
   title_id?: string;
 };
 
 /** Title length tiers. Longer titles step down in size so a 255 character item name still reads as a heading, not a wall of text. */
 type TitleLengthTier = "short" | "medium" | "long";
+
+/** Keeps single line breaks of an item name but folds blank lines, so a pasted name never shows a detached second heading. */
+function normalizeTitleText(text: string): string {
+  return text.trim().replace(/\n[ \t]*(?:\n[ \t]*)+/g, "\n");
+}
 
 function titleLengthTier(text: string): TitleLengthTier {
   const length = text.trim().length;
@@ -38,7 +45,7 @@ function titleLengthTier(text: string): TitleLengthTier {
  */
 const DrawerTitle: React.FC<{ title: React.ReactNode; title_size: "page" | "dialog"; title_id?: string }> = ({ title, title_size, title_id }) => {
   const title_ref = useRef<HTMLHeadingElement>(null);
-  const title_text = typeof title === "string" ? title : null;
+  const title_text = typeof title === "string" ? normalizeTitleText(title) : null;
   const [is_expanded, setIsExpanded] = useState(false);
   const [is_overflowing, setIsOverflowing] = useState(false);
 
@@ -71,7 +78,7 @@ const DrawerTitle: React.FC<{ title: React.ReactNode; title_size: "page" | "dial
         data-clamped={title_text !== null && !is_expanded ? true : undefined}
         className={`board-drawer__title font-heading ${title_size === "page" ? "text-page-title" : "text-dialog-title"}`}
       >
-        {title}
+        {title_text ?? title}
       </h2>
       {(is_overflowing || is_expanded) && (
         <button type="button" onClick={() => setIsExpanded((value) => !value)} aria-expanded={is_expanded} className="board-drawer__title-toggle">
@@ -92,6 +99,7 @@ const BoardDrawerHeader: React.FC<BoardDrawerHeaderProps> = ({
   close_position = "end",
   title_size = "dialog",
   is_bordered = false,
+  is_compact = false,
   title_id,
 }) => {
   const close_button = (
@@ -101,7 +109,7 @@ const BoardDrawerHeader: React.FC<BoardDrawerHeaderProps> = ({
   );
 
   return (
-    <div className="board-drawer__header" data-bordered={is_bordered || undefined}>
+    <div className="board-drawer__header" data-bordered={is_bordered || undefined} data-compact={is_compact || undefined}>
       {close_position === "start" && <div className="board-drawer__actions">{close_button}</div>}
       <div className="board-drawer__heading">
         <DrawerTitle title={title} title_size={title_size} title_id={title_id} />

@@ -35,7 +35,6 @@ const current_user = { id: "1", name: "Ada Lovelace", initials: "AL", avatar_see
 const makeConfig = (overrides: Partial<BoardItemDrawerConfig<Row>> = {}): BoardItemDrawerConfig<Row> => ({
   getRowId: (row) => String(row.id),
   getRowTitle: (row) => row.name,
-  eyebrow_label: "Board · Item",
   current_user,
   mentionable_people: [current_user],
   getInitialComments: () => [],
