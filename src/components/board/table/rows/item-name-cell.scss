@@ -53,9 +53,17 @@ $toggle-easing: cubic-bezier(0.2, 0.9, 0.3, 1);
 // rotates down when open, so open and close are one smooth turn instead of
 // an icon swap.
 .item-expand-toggle {
+  opacity: 0;
   transition:
     opacity 150ms ease,
     background-color 120ms ease;
+
+  // `ItemRow` sets `data-shown` for items with subitems, an open subitems
+  // table, or a hovered row. Keyboard focus shows it too.
+  &[data-shown="true"],
+  &:focus-visible {
+    opacity: 1;
+  }
 
   &__icon {
     transition: transform $toggle-duration $toggle-easing;

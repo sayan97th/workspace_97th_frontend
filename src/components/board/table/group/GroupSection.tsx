@@ -260,14 +260,18 @@ export default function GroupSection({
                 );
                 const sub_min_width = subMinWidth(min_width, sub_name_col_width, group.sub_base_columns, group.sub_custom_columns);
                 const sorted_subs = applySort(item.subs, state.sort, `sub:${item.id}`, group.sub_base_columns.concat(group.sub_custom_columns));
+                // Like monday.com, the arrow opens the subitems table even with no subitems yet, so the
+                // "Add subitem" row is right there. Read only boards have nothing to add, so an empty one stays shut.
+                const has_subs = item.subs.length > 0;
+                const is_subitems_shown = is_open && (has_subs || !state.read_only);
 
                 return (
                   // One block per item with its open subitems, so they slide together (see `RowMoveAnimator`).
                   <div key={item.id} data-row-flip-key={item.id}>
                     <ItemRow item={item} group={group} name_col_width={name_col_width} min_width={min_width} state={state} actions={actions} />
 
-                    {is_open && item.subs.length > 0 && (
-                      <>
+                    {is_subitems_shown && (
+                      <div className="subitems-section" data-empty={!has_subs || undefined}>
                         <SubitemHeaderRow
                           item={item}
                           group={group}
@@ -285,12 +289,12 @@ export default function GroupSection({
                           <SubitemRow key={sub.id} sub={sub} item={item} group={group} name_col_width={sub_name_col_width} min_width={sub_min_width} state={state} actions={actions} />
                         ))}
                         {!state.read_only && (
-                          <AddSubitemRow min_width={sub_min_width} color={group.color} tint={group.tint} onAdd={() => actions.addSubitem(item.id)} />
+                          <AddSubitemRow min_width={sub_min_width} color={group.color} tint={group.tint} is_first={!has_subs} onAdd={() => actions.addSubitem(item.id)} />
                         )}
                         <div className="flex items-stretch" style={{ minWidth: sub_min_width, height: 16 }}>
                           <TreeBar variant="gap" color={group.color} tint={group.tint} />
                         </div>
-                      </>
+                      </div>
                     )}
                   </div>
                 );

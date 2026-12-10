@@ -280,14 +280,15 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
             ...frozenCellFill(is_editing ? "var(--color-boardtree-surface)" : row_bg),
           }}
         >
-          {/* The expand arrow only shows for items with subitems (or on hover, to add the first one), like monday.com. */}
+          {/* The expand arrow always shows for items with subitems or an open subitems table, and on hover for the rest,
+              like monday.com. It opens the subitems table even when it is empty, so the first one can be added there. */}
           <button
             type="button"
             onClick={() => actions.toggleItemOpen(item.id)}
             aria-label={is_open ? "Hide subitems" : "Show subitems"}
             aria-expanded={is_open}
+            data-shown={has_subs || is_open || (is_hovered && !is_editing) || undefined}
             className="item-expand-toggle flex h-5 w-5 flex-none items-center justify-center rounded-[4px] text-boardtree-text hover:bg-boardtree-hover-strong"
-            style={{ opacity: has_subs || (is_hovered && !is_editing) ? 1 : 0 }}
           >
             <svg className="item-expand-toggle__icon" viewBox="0 0 12 12" width="11" height="11"><path d="M4.5 3 L8 6 L4.5 9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>

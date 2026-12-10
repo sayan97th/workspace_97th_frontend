@@ -1,3 +1,4 @@
+import "./subitems-section.scss";
 import TreeBar from "./TreeBar";
 import TreeHook from "./TreeHook";
 import { stickyCellStyle, useStickyColumns } from "../stickyColumns";
@@ -6,10 +7,12 @@ interface AddSubitemRowProps {
   min_width: number;
   color: string;
   tint: string;
+  /** No subitems yet: the row is the only one in the table, so it leads with the accent color to invite the first one. */
+  is_first?: boolean;
   onAdd: () => void;
 }
 
-export default function AddSubitemRow({ min_width, color, tint, onAdd }: AddSubitemRowProps) {
+export default function AddSubitemRow({ min_width, color, tint, is_first = false, onAdd }: AddSubitemRowProps) {
   const is_sticky_columns = useStickyColumns();
   return (
     <div className="flex items-stretch" style={{ minWidth: min_width }}>
@@ -23,10 +26,14 @@ export default function AddSubitemRow({ min_width, color, tint, onAdd }: AddSubi
         <button
           type="button"
           onClick={onAdd}
-          className="flex h-9 items-center pr-3 pl-5 text-board-cell text-boardtree-text-secondary hover:text-boardtree-accent"
+          data-first={is_first || undefined}
+          className="add-subitem-button flex h-9 items-center gap-1.5 pr-3 pl-5 text-board-cell text-boardtree-text-secondary hover:text-boardtree-accent"
           style={{ ...stickyCellStyle(is_sticky_columns, 34), zIndex: 15, background: "var(--color-boardtree-surface)" }}
         >
-          + Add subitem
+          <svg className="add-subitem-button__icon" viewBox="0 0 14 14" width="12" height="12" aria-hidden>
+            <path d="M7 2.5 V11.5 M2.5 7 H11.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          Add subitem
         </button>
         {/* Filler track: the button only takes its own width, so it has room to stay frozen while the row scrolls. */}
         <div aria-hidden />

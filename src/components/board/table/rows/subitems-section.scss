@@ -1,0 +1,61 @@
+// Subitems table under an item (`GroupSection`): header row, subitem rows and
+// the "Add subitem" row. The item's expand arrow opens it even with no
+// subitems yet, like monday.com, so the add row is the way in.
+
+$open-duration: 200ms;
+// Same quick start, soft landing as the expand arrow (`item-name-cell.scss`).
+$open-easing: cubic-bezier(0.2, 0.9, 0.3, 1);
+
+@keyframes subitems-section-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// Fades in as the arrow turns down. No fill mode, so once it lands the block
+// keeps no transform and the frozen (sticky) cells inside behave as before.
+.subitems-section {
+  animation: subitems-section-open $open-duration $open-easing;
+}
+
+.add-subitem-button {
+  transition: color 120ms ease;
+
+  &__icon {
+    flex: none;
+    transition: transform 160ms $open-easing;
+  }
+
+  &:hover &__icon {
+    transform: rotate(90deg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-boardtree-accent);
+    outline-offset: -2px;
+  }
+
+  // Empty table: the add row is the only row, so it leads in the accent color
+  // and reads as the obvious next step.
+  &[data-first="true"] {
+    color: var(--color-boardtree-accent);
+    font-weight: 500;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subitems-section {
+    animation: none;
+  }
+
+  .add-subitem-button,
+  .add-subitem-button__icon {
+    transition: none;
+  }
+}
