@@ -19,6 +19,11 @@ import { useLatchWhileOpen } from "./useLatchWhileOpen";
 
 export type BoardItemDrawerProps<TRow> = {
   drawer: BoardItemDrawerApi<TRow>;
+  /**
+   * Floats over the page instead of narrowing it, like monday.com's item panel on a
+   * dashboard: the widgets keep their layout while the panel is open.
+   */
+  is_floating?: boolean;
 };
 
 const TAB_ID_PREFIX = "board-item-drawer";
@@ -31,7 +36,7 @@ const TAB_ID_PREFIX = "board-item-drawer";
  * by {@link useBoardItemDrawer} and generic over the row type, so any board
  * view can reuse it as is.
  */
-function BoardItemDrawer<TRow>({ drawer }: BoardItemDrawerProps<TRow>) {
+function BoardItemDrawer<TRow>({ drawer, is_floating = false }: BoardItemDrawerProps<TRow>) {
   // Keeps showing the row that was open while `SlideOverPanel` slides the
   // panel closed, `drawer.close()` clears `open_row` (and everything derived
   // from it) synchronously, well before that exit animation ends.
@@ -68,6 +73,7 @@ function BoardItemDrawer<TRow>({ drawer }: BoardItemDrawerProps<TRow>) {
       // another item or subitem can be picked while this one is open (its row
       // is highlighted, see `BoardTable`'s `active_row_id`). Expanded, it is a centered dialog again.
       is_modal={is_expanded}
+      can_reserve_page_space={!is_floating}
     >
       <BoardDrawerHeader
         title={content.open_row_title}

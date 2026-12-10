@@ -8,13 +8,13 @@ import { useActiveRowHighlight } from "@/components/board/table/rows/useActiveRo
 describe("SlideOverPanel", () => {
   test("modal by default, the backdrop closes it", () => {
     const onClose = vi.fn();
-    const { container } = render(
+    render(
       <SlideOverPanel is_open onClose={onClose} aria_label="Item">
         <p>Body</p>
       </SlideOverPanel>
     );
     expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
-    const backdrop = container.querySelector(".board-drawer-backdrop");
+    const backdrop = document.querySelector(".board-drawer-backdrop");
     expect(backdrop).not.toBeNull();
     fireEvent.click(backdrop as Element);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -22,7 +22,7 @@ describe("SlideOverPanel", () => {
 
   test("docked (is_modal false) has no backdrop and leaves the page usable", () => {
     const onClose = vi.fn();
-    const { container } = render(
+    render(
       <>
         <button type="button">Other item</button>
         <SlideOverPanel is_open is_modal={false} onClose={onClose} aria_label="Item">
@@ -33,7 +33,7 @@ describe("SlideOverPanel", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveAttribute("aria-modal", "false");
     expect(dialog).toHaveAttribute("data-docked", "true");
-    expect(container.querySelector(".board-drawer-backdrop")).toBeNull();
+    expect(document.querySelector(".board-drawer-backdrop")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Other item" }));
     expect(onClose).not.toHaveBeenCalled();
   });

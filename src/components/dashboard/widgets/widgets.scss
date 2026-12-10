@@ -186,6 +186,7 @@ html.dark .dashboard-page__scroll {
   .dashboard-grid__item {
     position: relative;
     transform: none;
+    will-change: auto;
   }
 }
 

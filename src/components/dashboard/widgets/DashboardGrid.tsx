@@ -17,6 +17,15 @@ import {
 /** Below this width the grid becomes one column, widgets stacked in reading order. */
 const STACK_BREAKPOINT = 720;
 
+/** Stacked widgets are neither dragged nor resized. */
+const STACKED_CONTROLS: GridItemControls = {
+  onDragPointerDown: () => {},
+  onResizePointerDown: () => {},
+  is_dragging: false,
+  is_resizing: false,
+  is_stacked: true,
+};
+
 export type GridItemControls = {
   /** Spread on the element that starts a drag (the widget's grip). */
   onDragPointerDown: (event: React.PointerEvent) => void;
@@ -152,37 +161,29 @@ const DashboardGrid: React.FC<DashboardGridProps> = ({ widgets, is_editing, onLa
     };
   }, [interaction, column_width, entries, onLayoutCommit]);
 
-  if (is_stacked) {
-    const ordered = [...widgets].sort((a, b) => a.layout.y - b.layout.y || a.layout.x - b.layout.x);
-    return (
-      <div ref={container_ref} className="dashboard-grid dashboard-grid--stacked">
-        {ordered.map((widget) => (
-          <div key={widget.id} className="dashboard-grid__item" style={{ height: Math.min(rowsToPixels(widget.layout.h), 640) }}>
-            {renderWidget(widget, {
-              onDragPointerDown: () => {},
-              onResizePointerDown: () => {},
-              is_dragging: false,
-              is_resizing: false,
-              is_stacked: true,
-            })}
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  const placeholder = interaction ? by_id.get(interaction.id) : undefined;
+  const placeholder = interaction && !is_stacked ? by_id.get(interaction.id) : undefined;
   const height = rowsToPixels(Math.max(bottomRow(shown), 1)) + (is_editing ? GRID_ROW_HEIGHT * 2 : 0);
+  // Stacked, widgets follow in reading order. Same keyed children either way, so crossing the
+  // breakpoint (a window resize, a side panel opening) only lays them out again: a widget never
+  // remounts, and the boards, scroll positions and open item panels inside it survive.
+  const ordered = is_stacked ? [...widgets].sort((a, b) => a.layout.y - b.layout.y || a.layout.x - b.layout.x) : widgets;
+  const grid_class = is_stacked
+    ? "dashboard-grid dashboard-grid--stacked"
+    : `dashboard-grid ${is_editing ? "dashboard-grid--editing" : ""} ${interaction ? "dashboard-grid--active" : ""}`;
 
   return (
-    <div
-      ref={container_ref}
-      className={`dashboard-grid ${is_editing ? "dashboard-grid--editing" : ""} ${interaction ? "dashboard-grid--active" : ""}`}
-      style={{ height }}
-    >
+    <div ref={container_ref} className={grid_class} style={is_stacked ? undefined : { height }}>
       {width > 0 && placeholder && <div className="dashboard-grid__placeholder" style={toPixels(placeholder)} aria-hidden="true" />}
       {width > 0 &&
-        widgets.map((widget) => {
+        ordered.map((widget) => {
+          if (is_stacked) {
+            return (
+              <div key={widget.id} className="dashboard-grid__item" style={{ height: Math.min(rowsToPixels(widget.layout.h), 640) }}>
+                {renderWidget(widget, STACKED_CONTROLS)}
+              </div>
+            );
+          }
+
           const entry = by_id.get(widget.id);
           if (!entry) return null;
           const is_active = interaction?.id === widget.id;

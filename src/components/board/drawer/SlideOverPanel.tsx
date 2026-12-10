@@ -1,7 +1,19 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useDockedDrawerSpace } from "./useDockedDrawerSpace";
 import "./board-drawer.css";
+
+/**
+ * Marks an element a drawer opened inside it renders into instead of `<body>`, e.g. a full
+ * screen overlay that sits above the page: the drawer then stays above that overlay too.
+ */
+export const DRAWER_PORTAL_HOST_ATTRIBUTE = "data-drawer-portal-host";
+
+/** Where a drawer rendered at `anchor` goes: the closest portal host, else `<body>`. */
+export function findDrawerPortalHost(anchor: Element): HTMLElement {
+  return anchor.closest<HTMLElement>(`[${DRAWER_PORTAL_HOST_ATTRIBUTE}]`) ?? document.body;
+}
 
 export type SlideOverPanelProps = {
   is_open: boolean;
@@ -24,6 +36,12 @@ export type SlideOverPanelProps = {
    * board stays scrollable beside it (see {@link useDockedDrawerSpace}).
    */
   is_modal?: boolean;
+  /**
+   * With the default `true` a docked drawer on a wide screen narrows the page so it sits
+   * beside it. `false` lets it float over the page instead, e.g. on a dashboard, where
+   * narrowing the canvas would lay every widget out again.
+   */
+  can_reserve_page_space?: boolean;
 };
 
 const TRANSITION_DURATION_MS = 260;
@@ -38,6 +56,11 @@ const TRANSITION_DURATION_MS = 260;
  * to `false` so the close has something to animate. Callers should pair
  * this with {@link useLatchWhileOpen} so the panel keeps showing its last
  * row's content while it slides away, instead of going blank mid animation.
+ *
+ * The panel renders through a portal (`<body>`, or the closest
+ * {@link DRAWER_PORTAL_HOST_ATTRIBUTE}), so wherever its owner sits it always
+ * covers the window's right edge: inside a dashboard widget, a transformed or
+ * clipped ancestor would otherwise trap the fixed panel inside that widget.
  */
 function SlideOverPanel({
   is_open,
@@ -48,11 +71,21 @@ function SlideOverPanel({
   aria_label,
   is_expanded = false,
   is_modal = true,
+  can_reserve_page_space = true,
 }: SlideOverPanelProps) {
   const [is_mounted, setIsMounted] = useState(is_open);
   const [is_visible, setIsVisible] = useState(false);
+  const [portal_host, setPortalHost] = useState<HTMLElement | null>(null);
   const panel_ref = useRef<HTMLDivElement>(null);
-  const has_docked_space = useDockedDrawerSpace(panel_ref, is_open && is_mounted && !is_modal);
+  const has_docked_space = useDockedDrawerSpace(
+    panel_ref,
+    is_open && is_mounted && portal_host !== null && !is_modal && can_reserve_page_space
+  );
+
+  // A hidden marker stays where the drawer is declared, so the portal host is found from there.
+  const attachAnchor = useCallback((anchor: HTMLSpanElement | null) => {
+    if (anchor) setPortalHost(findDrawerPortalHost(anchor));
+  }, []);
 
   useEffect(() => {
     if (is_open) {
@@ -109,7 +142,7 @@ function SlideOverPanel({
 
   if (!is_mounted) return null;
 
-  return (
+  const panel = (
     <>
       {is_modal && <div onClick={onClose} data-visible={is_visible || undefined} className={`board-drawer-backdrop ${overlay_class_name}`} />}
       <div
@@ -126,6 +159,13 @@ function SlideOverPanel({
       >
         {children}
       </div>
+    </>
+  );
+
+  return (
+    <>
+      <span ref={attachAnchor} hidden aria-hidden="true" />
+      {portal_host && createPortal(panel, portal_host)}
     </>
   );
 }

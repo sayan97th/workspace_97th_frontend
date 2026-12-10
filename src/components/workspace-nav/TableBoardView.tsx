@@ -250,6 +250,13 @@ export type DashboardBoardEmbed = {
   onMatchCountChange?: (board_id: number, count: number | null) => void;
   /** Narrows the tables to some items, e.g. the chart segment clicked in a Chart full screen. */
   scope?: DashboardBoardScope | null;
+  /**
+   * The board whose item panel is open on the dashboard, like monday.com only one item
+   * panel shows at a time: every other board closes its own when this changes.
+   */
+  open_item_board_id?: number | null;
+  /** Tells the dashboard this board just opened an item panel. */
+  onItemOpen?: (board_id: number) => void;
 };
 
 /**
@@ -3525,13 +3532,24 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     drawer.openRow(row);
     fetchItemDetail(String(row.id));
     // On a dashboard the drawer opens in place, the page stays on the dashboard.
-    if (is_embedded) return;
+    if (is_embedded) {
+      embed?.onItemOpen?.(board_id);
+      return;
+    }
     // Carries the active tab along so the board underneath the drawer keeps
     // showing that tab's content instead of falling back to the primary tab.
     const suffix =
       view_tabs.active_view && !view_tabs.active_view.is_primary ? `?view_id=${view_tabs.active_view.id}` : "";
     router.push(`/boards/${board_id}/pulses/${row.id}${suffix}`);
   };
+
+  // One item panel at a time on a dashboard: another connected board opening its own closes this one.
+  const embed_open_item_board_id = embed?.open_item_board_id ?? null;
+  useEffect(() => {
+    if (!is_embedded || embed_open_item_board_id === null || embed_open_item_board_id === board_id) return;
+    if (drawer.is_open) drawer.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [is_embedded, embed_open_item_board_id, board_id]);
 
   const handleDrawerClose = () => {
     drawer.close();
@@ -5932,7 +5950,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
           }
         />
       ) : (
-        <BoardItemDrawer drawer={{ ...drawer, close: handleDrawerClose }} />
+        <BoardItemDrawer drawer={{ ...drawer, close: handleDrawerClose }} is_floating={is_embedded} />
       )}
 
       <AutomationActivityToasts

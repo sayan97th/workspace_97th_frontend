@@ -120,6 +120,8 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
   const [is_connect_open, setIsConnectOpen] = useState(false);
   const [match_counts, setMatchCounts] = useState<Record<number, number | null>>({});
   const [collapsed_ids, setCollapsedIds] = useState<number[]>(() => readCollapsedIds(dashboard_id));
+  // The connected board whose item panel is open, so only one panel shows at a time.
+  const [open_item_board_id, setOpenItemBoardId] = useState<number | null>(null);
   const [is_favorite, setIsFavorite] = useState(node.is_favorite);
   const [people, setPeople] = useState<BoardPersonOption[]>([]);
   const [board_filters, setBoardFilters] = useState<Record<string, DashboardBoardFilter>>({});
@@ -331,8 +333,14 @@ const DashboardPageView: React.FC<WorkspaceViewProps> = ({ node }) => {
     expanded_accessible_ids.every((id) => match_counts[id] === 0);
 
   const embed_base = useMemo(
-    () => ({ search_query: trimmed_search, person_ids, onMatchCountChange: handleMatchCountChange }),
-    [trimmed_search, person_ids, handleMatchCountChange]
+    () => ({
+      search_query: trimmed_search,
+      person_ids,
+      onMatchCountChange: handleMatchCountChange,
+      open_item_board_id,
+      onItemOpen: setOpenItemBoardId,
+    }),
+    [trimmed_search, person_ids, handleMatchCountChange, open_item_board_id]
   );
 
   const connected_count = connected?.length ?? 0;

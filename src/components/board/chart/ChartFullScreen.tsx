@@ -30,6 +30,7 @@ import { BOARD_SCROLL_ROOT_ATTRIBUTE } from "@/components/board/table/scrollRoot
 import { buildBoardScopes, buildColumnScopes } from "./chartItemsTable";
 import { chartTable, exportChartCsv, exportChartPng, exportChartSvg, funnelTable, printChart, type ChartLegendEntry, type ChartTable } from "./chartExport";
 import "./board-chart-view.scss";
+import { DRAWER_PORTAL_HOST_ATTRIBUTE } from "@/components/board/drawer/SlideOverPanel";
 
 /** How long the "Type to filter" box waits after the last keystroke. */
 const FILTER_DELAY_MS = 300;
@@ -228,7 +229,7 @@ const ChartFullScreen: React.FC<ChartFullScreenProps> = ({ widget, is_settings_o
   if (typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="widget-expanded-overlay chart-full-screen-overlay board-chrome-theme" role="dialog" aria-modal="true" aria-label={widget.title}>
+    <div className="widget-expanded-overlay chart-full-screen-overlay board-chrome-theme" role="dialog" {...{ [DRAWER_PORTAL_HOST_ATTRIBUTE]: "" }} aria-modal="true" aria-label={widget.title}>
       <div className="widget-expanded-backdrop" onClick={onClose} />
       <div className="chart-full-screen">
         <header className="chart-full-screen__head">

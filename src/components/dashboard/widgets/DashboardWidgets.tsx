@@ -13,6 +13,7 @@ import { WIDGET_CATALOG, WidgetThumbnail, getCatalogEntry } from "./widgetCatalo
 import type { GridEntry } from "./gridLayout";
 import { countBoardFilterPicks } from "../filter/dashboardFilter";
 import type { ChartSelection } from "./widgetData";
+import { DRAWER_PORTAL_HOST_ATTRIBUTE } from "@/components/board/drawer/SlideOverPanel";
 
 /** How long a widget that was just added keeps its glow. */
 const HIGHLIGHT_MS = 1600;
@@ -196,7 +197,7 @@ const DashboardWidgets: React.FC<DashboardWidgetsProps> = ({
       {expanded && expanded_widget && expanded_widget.kind !== "chart" &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="widget-expanded-overlay board-chrome-theme" role="dialog" aria-modal="true" aria-label={expanded_widget.title}>
+          <div className="widget-expanded-overlay board-chrome-theme" role="dialog" {...{ [DRAWER_PORTAL_HOST_ATTRIBUTE]: "" }} aria-modal="true" aria-label={expanded_widget.title}>
             <div className="widget-expanded-backdrop" onClick={() => setExpanded(null)} />
             <button type="button" className="widget-expanded__close" onClick={() => setExpanded(null)}>
               Exit full screen
