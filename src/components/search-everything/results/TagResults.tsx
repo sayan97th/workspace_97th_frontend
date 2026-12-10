@@ -50,7 +50,7 @@ export default function TagResults({ tags, onPickTag, is_compact = false }: TagR
             <div className="search-everything__tag-grid">
               {letter_tags.map((tag) => (
                 <button key={tag.id} type="button" className="search-everything__tag" onClick={() => onPickTag(tag)} title={`Search ${tag.label}`}>
-                  <span className="search-everything__tag-label" style={{ color: tag.color || "#9699a6" }}>
+                  <span className="search-everything__tag-label" style={{ color: tag.color || "#7e8889" }}>
                     {tag.label.startsWith("#") ? tag.label : `#${tag.label}`}
                   </span>
                   <span className="search-everything__tag-count">({tag.usage_count})</span>

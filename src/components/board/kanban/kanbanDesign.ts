@@ -27,11 +27,11 @@ export const KANBAN_COLORS = {
   hover_bg: "var(--color-shell-hover-strong)",
   icon_default: "var(--color-shell-text-faint)",
 
-  success: "#12B76A",
+  success: "#60943F",
 
   red: "#E53E2E",
   amber: "#D55B08",
-  blue: "#0BA5EC",
+  blue: "#2783C5",
   gray: "var(--color-shell-text-muted)",
   danger_bg: "rgba(229, 62, 46, 0.14)",
 

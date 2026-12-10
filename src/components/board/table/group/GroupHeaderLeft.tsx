@@ -117,7 +117,7 @@ export default function GroupHeaderLeft({ group, state, actions, show_menu_butto
       </button>
 
       {group.is_priority && (
-        <span className="flex-none rounded-[9px] bg-[#fdab3d1a] px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#b9760a]">
+        <span className="flex-none rounded-[9px] bg-[#e297031f] px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#ab350d]">
           Priority client
         </span>
       )}
