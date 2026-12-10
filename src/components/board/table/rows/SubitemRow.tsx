@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, type CSSProperties } from "react";
 import type { BoardTableActions, BoardTableState } from "../useBoardTable";
 import type { BoardTableGroup, BoardTableItem, BoardTableNode } from "../types";
 import { SUB_ROW_HEIGHT_PX, subGridTemplate, subStickyOffsets } from "../layoutUtils";
@@ -25,6 +25,9 @@ import { useActiveRowHighlight } from "./useActiveRowHighlight";
 import { useIsOpenRowMarker } from "../activeRow";
 import "./active-row.scss";
 import { useRowDrawerClicks } from "./useRowDrawerClicks";
+import { areRowPropsEqual } from "./rowMemo";
+
+const NO_TARGETS: RowMenuTarget[] = [];
 
 interface SubitemRowProps {
   sub: BoardTableNode;
@@ -36,7 +39,7 @@ interface SubitemRowProps {
   actions: BoardTableActions;
 }
 
-export default function SubitemRow({ sub, item, group, name_col_width, min_width, state, actions }: SubitemRowProps) {
+function SubitemRow({ sub, item, group, name_col_width, min_width, state, actions }: SubitemRowProps) {
   const is_sticky_columns = useStickyColumns();
   const is_selected = !!state.selected_map[sub.id];
   const is_editing = state.editing_id === sub.id;
@@ -68,7 +71,11 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
         : "var(--color-boardtree-surface)";
   const sticky_offsets = subStickyOffsets(name_col_width);
 
-  const move_targets: RowMenuTarget[] = state.groups.flatMap((g) => g.items.map((it) => ({ id: it.id, label: it.name, current: it.id === item.id })));
+  // Every item on the board, so only built while this row's menu is open (see `ItemRow`).
+  const move_targets = useMemo<RowMenuTarget[]>(
+    () => (is_row_menu_open ? state.groups.flatMap((g) => g.items.map((it) => ({ id: it.id, label: it.name, current: it.id === item.id }))) : NO_TARGETS),
+    [is_row_menu_open, state.groups, item.id]
+  );
   const row_apps = actions.getRowApps();
   const sub_tpl = subGridTemplate(name_col_width, group.sub_base_columns, group.sub_custom_columns);
   const menu_btn_ref = useRef<HTMLButtonElement>(null);
@@ -340,3 +347,6 @@ export default function SubitemRow({ sub, item, group, name_col_width, min_width
     </div>
   );
 }
+
+/** Re-renders only when something this row shows changed, see `rowMemo.ts`. */
+export default memo(SubitemRow, areRowPropsEqual<SubitemRowProps>((props) => props.sub.id));

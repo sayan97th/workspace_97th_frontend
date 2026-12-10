@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import type { BoardTableActions, BoardTableState } from "../useBoardTable";
 import type { BoardTableGroup, ColumnAutomationShortcut, RowDropEdge } from "../types";
 import { canPreviewRowInGroup, itemGroupKey } from "../rowDragUtils";
-import { PHONE_SUB_NAME_COL_WIDTH, computeSubNameColWidth, fitNameColWidth, mainMinWidth, subMinWidth } from "../layoutUtils";
+import { HEADER_HEIGHT_PX, PHONE_SUB_NAME_COL_WIDTH, ROW_HEIGHT_PX, computeSubNameColWidth, fitNameColWidth, mainMinWidth, subMinWidth } from "../layoutUtils";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { PHONE_QUERY } from "@/lib/breakpoints";
 import { applySort } from "../sortUtils";
@@ -20,6 +20,9 @@ import GroupSkeletonRows from "../rows/GroupSkeletonRows";
 import TreeBar from "../rows/TreeBar";
 import GroupHeaderBar from "./GroupHeaderBar";
 import GroupColumnHeaderRow from "./GroupColumnHeaderRow";
+import RowWindowChunk from "./RowWindowChunk";
+import { liveRowMatcher } from "../rows/rowMemo";
+import type { BoardTableItem } from "../types";
 import { COLLAPSED_GROUP_GAP, EXPANDED_GROUP_GAP } from "../constants";
 
 /**
@@ -43,6 +46,23 @@ function isStuckHeader(header: Element, section: HTMLElement, section_gap: numbe
  * own network-level lazy loading.
  */
 const RENDER_CHUNK_SIZE = 50;
+
+/**
+ * Group windowing, like monday.com's virtualized boards: a table far from the visible area keeps
+ * only its header bar, and its column header, rows and footer become one empty box of the same
+ * height. A board with dozens of groups used to mount every group's column header (hundreds of
+ * elements each with many columns) and rows at once, most of them far out of sight.
+ * The first few tables render right away, the rest start as boxes until they come near.
+ */
+const INITIAL_MOUNTED_GROUPS = 4;
+const GROUP_WINDOW_MARGIN = "2000px 0px";
+/** Add item row plus summary row, for a table whose height was never measured. */
+const GROUP_FOOTER_ESTIMATE_PX = 73;
+/** The grid line under each row and around the column header. */
+const GRID_BORDER_PX = 1;
+
+/** A table body set aside: its measured height, or null while only an estimate is known. */
+type FarBody = { height: number | null; row_count: number };
 
 interface GroupSectionProps {
   group: BoardTableGroup;
@@ -84,7 +104,11 @@ export default function GroupSection({
   const is_collapsed = !!state.collapsed_groups[group.key];
   const is_phone = useMediaQuery(PHONE_QUERY);
   const min_width =mainMinWidth(name_col_width, group.base_columns, group.custom_columns);
-  const sorted_items = applySort(group.items, state.sort, `main:${group.key}`, group.base_columns.concat(group.custom_columns));
+  // Sorting a big table is the costliest step of a render, so it only runs when the rows or the sort change.
+  const sorted_items = useMemo(
+    () => applySort(group.items, state.sort, `main:${group.key}`, group.base_columns.concat(group.custom_columns)),
+    [group.items, state.sort, group.key, group.base_columns, group.custom_columns]
+  );
   const is_items_loaded = group.is_items_loaded !== false;
   const has_more_items = is_items_loaded && !!group.has_more_items;
 
@@ -98,6 +122,32 @@ export default function GroupSection({
   // eager-loaded tabs) whose groups never set `is_items_loaded` at all.
   const section_ref = useRef<HTMLDivElement>(null);
   const has_requested_ref = useRef(false);
+
+  // Group windowing, see `INITIAL_MOUNTED_GROUPS`. `body_ref` measures the body before it is set aside.
+  const body_ref = useRef<HTMLDivElement>(null);
+  const shown_row_count_ref = useRef(0);
+  const [far_body, setFarBody] = useState<FarBody | null>(() =>
+    group_index >= INITIAL_MOUNTED_GROUPS && typeof IntersectionObserver !== "undefined" ? { height: null, row_count: 0 } : null
+  );
+  useEffect(() => {
+    const node = section_ref.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setFarBody(null);
+          return;
+        }
+        const body = body_ref.current;
+        const height = body ? Math.round(body.getBoundingClientRect().height) : 0;
+        if (height <= 0) return;
+        setFarBody((current) => current ?? { height, row_count: shown_row_count_ref.current });
+      },
+      { root: findScrollRoot(node), rootMargin: GROUP_WINDOW_MARGIN }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     // Loaded rows can go stale (a dashboard's search or filter changed what the table shows):
     // a table that turns back to "not loaded" asks again.
@@ -196,6 +246,80 @@ export default function GroupSection({
         : undefined;
   const section_gap = group_index === 0 || is_reordering ? 0 : is_collapsed ? COLLAPSED_GROUP_GAP : EXPANDED_GROUP_GAP;
 
+  // One block per item with its open subitems. Rows are grouped in blocks of RENDER_CHUNK_SIZE
+  // (`RowWindowChunk`): a block far from the visible area is swapped for a spacer of its height.
+  const row_height_px = ROW_HEIGHT_PX[state.row_height];
+  const isLiveRow = liveRowMatcher(state);
+
+  // A far table stays whole while something in it is in use (a dragged row counts, see `liveRowMatcher`).
+  // Rows not loaded yet are counted as they will show once loaded (the first chunk), so the box keeps its size when they arrive.
+  const shown_row_count = is_items_loaded ? Math.min(visible_count, sorted_items.length) : Math.min(RENDER_CHUNK_SIZE, Math.max(1, group.item_count ?? 3));
+  shown_row_count_ref.current = shown_row_count;
+  const is_body_set_aside =
+    !!far_body &&
+    !is_collapsed &&
+    state.editing_group_key !== group.key &&
+    state.open_group_menu_key !== group.key &&
+    state.editing_column?.group_key !== group.key &&
+    !(isLiveRow && group.items.some((item) => isLiveRow(item.id) || item.subs.some((sub) => isLiveRow(sub.id))));
+  const far_body_height =
+    far_body && far_body.height !== null && far_body.row_count === shown_row_count
+      ? far_body.height
+      : HEADER_HEIGHT_PX[state.header_height] + GRID_BORDER_PX * 2 + shown_row_count * (row_height_px + GRID_BORDER_PX) + GROUP_FOOTER_ESTIMATE_PX;
+  const renderItemBlock = (item: BoardTableItem) => {
+    const is_open = !!state.open_map[item.id];
+    // `state.sub_column_width` is set once the user drags the Subitem column's
+    // own resize handle (or a real board loads with one already persisted) —
+    // until then this still auto-sizes per item from its own longest subitem
+    // name, exactly as before (see `BoardTable`'s `name_col_width` for the
+    // Item column's identical fallback).
+    const sub_name_col_width = fitNameColWidth(
+      state.sub_column_width ?? computeSubNameColWidth(item.subs.map((s) => s.name)),
+      is_phone,
+      PHONE_SUB_NAME_COL_WIDTH
+    );
+    const sub_min_width = subMinWidth(min_width, sub_name_col_width, group.sub_base_columns, group.sub_custom_columns);
+    const sorted_subs = applySort(item.subs, state.sort, `sub:${item.id}`, group.sub_base_columns.concat(group.sub_custom_columns));
+    // Like monday.com, the arrow opens the subitems table even with no subitems yet, so the
+    // "Add subitem" row is right there. Read only boards have nothing to add, so an empty one stays shut.
+    const has_subs = item.subs.length > 0;
+    const is_subitems_shown = is_open && (has_subs || !state.read_only);
+
+    return (
+      // One block per item with its open subitems, so they slide together (see `RowMoveAnimator`).
+      <div key={item.id} data-row-flip-key={item.id}>
+        <ItemRow item={item} group={group} name_col_width={name_col_width} min_width={min_width} state={state} actions={actions} />
+
+        {is_subitems_shown && (
+          <div className="subitems-section" data-empty={!has_subs || undefined}>
+            <SubitemHeaderRow
+              item={item}
+              group={group}
+              name_col_width={sub_name_col_width}
+              min_width={sub_min_width}
+              state={state}
+              actions={actions}
+              onRequestColumnFilter={onRequestColumnFilter}
+              onRequestColumnPermissions={onRequestColumnPermissions}
+              column_automation={column_automation}
+              onRequestGroupByColumn={onRequestGroupByColumn}
+              onHideColumn={onHideColumn}
+            />
+            {sorted_subs.map((sub) => (
+              <SubitemRow key={sub.id} sub={sub} item={item} group={group} name_col_width={sub_name_col_width} min_width={sub_min_width} state={state} actions={actions} />
+            ))}
+            {!state.read_only && (
+              <AddSubitemRow min_width={sub_min_width} color={group.color} tint={group.tint} is_first={!has_subs} onAdd={() => actions.addSubitem(item.id)} />
+            )}
+            <div className="flex items-stretch" style={{ minWidth: sub_min_width, height: 16 }}>
+              <TreeBar variant="gap" color={group.color} tint={group.tint} />
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     // `paddingTop`, not `marginTop`. A sticky child (`GroupHeaderBar`) can only stay pinned
     // to `top: 0` while some part of ITS OWN containing block (this very div) is still on
@@ -219,8 +343,12 @@ export default function GroupSection({
         <GroupHeaderBar group={group} min_width={min_width} state={state} actions={actions} />
       )}
 
-      {!is_collapsed && (
-        <div>
+      {!is_collapsed && is_body_set_aside && (
+        <div className="board-group-section__far-body" aria-hidden="true" style={{ height: far_body_height, minWidth: min_width }} />
+      )}
+
+      {!is_collapsed && !is_body_set_aside && (
+        <div ref={body_ref}>
           <GroupColumnHeaderRow
             group={group}
             name_col_width={name_col_width}
@@ -252,57 +380,16 @@ export default function GroupSection({
             </div>
           ) : (
             <>
-              {sorted_items.slice(0, visible_count).map((item) => {
-                const is_open = !!state.open_map[item.id];
-                // `state.sub_column_width` is set once the user drags the Subitem column's
-                // own resize handle (or a real board loads with one already persisted) —
-                // until then this still auto-sizes per item from its own longest subitem
-                // name, exactly as before (see `BoardTable`'s `name_col_width` for the
-                // Item column's identical fallback).
-                const sub_name_col_width = fitNameColWidth(
-                  state.sub_column_width ?? computeSubNameColWidth(item.subs.map((s) => s.name)),
-                  is_phone,
-                  PHONE_SUB_NAME_COL_WIDTH
-                );
-                const sub_min_width = subMinWidth(min_width, sub_name_col_width, group.sub_base_columns, group.sub_custom_columns);
-                const sorted_subs = applySort(item.subs, state.sort, `sub:${item.id}`, group.sub_base_columns.concat(group.sub_custom_columns));
-                // Like monday.com, the arrow opens the subitems table even with no subitems yet, so the
-                // "Add subitem" row is right there. Read only boards have nothing to add, so an empty one stays shut.
-                const has_subs = item.subs.length > 0;
-                const is_subitems_shown = is_open && (has_subs || !state.read_only);
-
+              {chunkRanges(Math.min(visible_count, sorted_items.length)).map(([start, end], chunk_index) => {
+                const chunk_items = sorted_items.slice(start, end);
                 return (
-                  // One block per item with its open subitems, so they slide together (see `RowMoveAnimator`).
-                  <div key={item.id} data-row-flip-key={item.id}>
-                    <ItemRow item={item} group={group} name_col_width={name_col_width} min_width={min_width} state={state} actions={actions} />
-
-                    {is_subitems_shown && (
-                      <div className="subitems-section" data-empty={!has_subs || undefined}>
-                        <SubitemHeaderRow
-                          item={item}
-                          group={group}
-                          name_col_width={sub_name_col_width}
-                          min_width={sub_min_width}
-                          state={state}
-                          actions={actions}
-                          onRequestColumnFilter={onRequestColumnFilter}
-                          onRequestColumnPermissions={onRequestColumnPermissions}
-            column_automation={column_automation}
-                          onRequestGroupByColumn={onRequestGroupByColumn}
-                          onHideColumn={onHideColumn}
-                        />
-                        {sorted_subs.map((sub) => (
-                          <SubitemRow key={sub.id} sub={sub} item={item} group={group} name_col_width={sub_name_col_width} min_width={sub_min_width} state={state} actions={actions} />
-                        ))}
-                        {!state.read_only && (
-                          <AddSubitemRow min_width={sub_min_width} color={group.color} tint={group.tint} is_first={!has_subs} onAdd={() => actions.addSubitem(item.id)} />
-                        )}
-                        <div className="flex items-stretch" style={{ minWidth: sub_min_width, height: 16 }}>
-                          <TreeBar variant="gap" color={group.color} tint={group.tint} />
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <RowWindowChunk
+                    key={chunk_index}
+                    row_count={chunk_items.length}
+                    row_height_px={row_height_px}
+                    is_pinned={!!isLiveRow && chunk_items.some((item) => isLiveRow(item.id) || item.subs.some((sub) => isLiveRow(sub.id)))}
+                    renderRows={() => chunk_items.map(renderItemBlock)}
+                  />
                 );
               })}
 
@@ -339,4 +426,11 @@ export default function GroupSection({
       )}
     </div>
   );
+}
+
+/** [start, end) index pairs splitting the first `count` rows into blocks of RENDER_CHUNK_SIZE. */
+function chunkRanges(count: number): Array<[number, number]> {
+  const ranges: Array<[number, number]> = [];
+  for (let start = 0; start < count; start += RENDER_CHUNK_SIZE) ranges.push([start, Math.min(count, start + RENDER_CHUNK_SIZE)]);
+  return ranges;
 }

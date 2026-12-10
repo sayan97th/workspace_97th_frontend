@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, type CSSProperties } from "react";
 import type { BoardTableActions, BoardTableState } from "../useBoardTable";
 import type { BoardTableGroup, BoardTableItem } from "../types";
 import { ROW_HEIGHT_PX, mainGridTemplate, mainStickyOffsets } from "../layoutUtils";
@@ -29,6 +29,9 @@ import { useRowDrawerClicks } from "./useRowDrawerClicks";
 import { useRowHoldBadge, useRowHoldControls } from "../../row-hold/RowHoldContext";
 import { RowHoldBadge, RowHoldTimerLine } from "../../row-hold/RowHoldBadge";
 import { PendingMoveBadge, PendingMoveTimerLine, usePendingMove } from "../../automations/pending-move/PendingMoveBadge";
+import { areRowPropsEqual } from "./rowMemo";
+
+const NO_TARGETS: RowMenuTarget[] = [];
 
 /** Wraps the (case-insensitive) first occurrence of `query` inside `text` in a `<mark>`, for the item-title span's Ctrl/Cmd+F active-match highlight. Returns `text` unchanged when there's no match. */
 interface ItemRowProps {
@@ -40,7 +43,7 @@ interface ItemRowProps {
   actions: BoardTableActions;
 }
 
-export default function ItemRow({ item, group, name_col_width, min_width, state, actions }: ItemRowProps) {
+function ItemRow({ item, group, name_col_width, min_width, state, actions }: ItemRowProps) {
   const is_sticky_columns = useStickyColumns();
   const is_open = !!state.open_map[item.id];
   const is_selected = !!state.selected_map[item.id];
@@ -90,8 +93,16 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
   const pinned_columns = is_sticky_columns ? group.base_columns.slice(0, state.pinned_column_count) : [];
   const sticky_offsets = mainStickyOffsets(name_col_width, pinned_columns);
 
-  const move_targets: RowMenuTarget[] = state.groups.map((g) => ({ id: g.key, label: g.title, current: g.key === group.key, color: g.color }));
-  const convert_targets: RowMenuTarget[] = state.groups.flatMap((g) => g.items.filter((it) => it.id !== item.id).map((it) => ({ id: it.id, label: it.name })));
+  // Built only while this row's menu is open: "Convert to subitem of" lists every item on the board,
+  // and building it on each render of each row cost rows x items on a big board.
+  const move_targets = useMemo<RowMenuTarget[]>(
+    () => (is_row_menu_open ? state.groups.map((g) => ({ id: g.key, label: g.title, current: g.key === group.key, color: g.color })) : NO_TARGETS),
+    [is_row_menu_open, state.groups, group.key]
+  );
+  const convert_targets = useMemo<RowMenuTarget[]>(
+    () => (is_row_menu_open ? state.groups.flatMap((g) => g.items.filter((it) => it.id !== item.id).map((it) => ({ id: it.id, label: it.name }))) : NO_TARGETS),
+    [is_row_menu_open, state.groups, item.id]
+  );
 
   const row_apps = actions.getRowApps();
   const main_tpl = mainGridTemplate(name_col_width, group.base_columns, group.custom_columns);
@@ -483,3 +494,6 @@ export default function ItemRow({ item, group, name_col_width, min_width, state,
     </div>
   );
 }
+
+/** Re-renders only when something this row shows changed, see `rowMemo.ts`. */
+export default memo(ItemRow, areRowPropsEqual<ItemRowProps>((props) => props.item.id));
