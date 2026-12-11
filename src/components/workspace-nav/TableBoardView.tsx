@@ -224,6 +224,8 @@ import { useTableRowHolds } from "./useTableRowHolds";
 import { useRowHolds, type RowHoldEntry } from "@/components/board/row-hold/useRowHolds";
 import { RowHoldProvider } from "@/components/board/row-hold/RowHoldContext";
 import { PendingMoveProvider } from "@/components/board/automations/pending-move/PendingMoveBadge";
+import StatusMoveSuggestionCard from "@/components/board/automations/status-move-suggestion/StatusMoveSuggestionCard";
+import { useStatusMoveSuggestion } from "@/components/board/automations/status-move-suggestion/useStatusMoveSuggestion";
 import { automationToastRuns, usePendingAutomationMoves } from "@/components/board/automations/pending-move/usePendingAutomationMoves";
 import { BoardPrivacyProvider, type BoardPrivacy } from "@/components/board/privacy/BoardPrivacyContext";
 import type { DashboardBoardFilter } from "@/types/dashboard";
@@ -2793,6 +2795,7 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         }))
       );
       applyServerItems(moved_items);
+      offerStatusMove(item_id, column_id, value);
     } catch {
       setItems(previous);
     }
@@ -4016,6 +4019,45 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
     }),
     [board_id, automation_columns, selection_move_targets, assignable_table_people]
   );
+
+  // ── "Move to Done automatically?" (monday.com's "When status changes to something, move item to
+  // group" recipe, offered in one click): after a status change on a board whose groups carry the
+  // label names, while no rule covers that label yet. ──
+  const status_move_groups = useMemo(
+    () => groups.map((group) => ({ id: String(group.id), label: group.name, color: group.accent_color })),
+    [groups]
+  );
+  const status_move_suggestion = useStatusMoveSuggestion({
+    board_id,
+    can_offer: node.can_edit && active_view_type === "table" && !is_embedded && view_tabs.active_view_id != null,
+    columns: automation_columns,
+    groups: status_move_groups,
+    automations,
+    createAutomation: async (payload) => {
+      if (view_tabs.active_view_id == null) return;
+      const created = await boardAutomationService.createAutomation(board_id, { ...payload, view_id: view_tabs.active_view_id });
+      setAutomations((current) => [created, ...current]);
+      return created;
+    },
+    moveItemNow: (item_id, group_id) => handleDrawerMoveItemToGroup(String(item_id), group_id),
+    itemHoldsValue: (item_id, column_id, option_id) => {
+      const item = findItemInTree(bulk_items_ref.current, item_id);
+      return !!item && String(item.values[column_id] ?? "") === option_id;
+    },
+    onTurnedOn: (count, group_label) =>
+      toast.showToast({
+        variant: "success",
+        title: count === 1 ? `Items now move to "${group_label}" automatically` : `${count} move automations turned on`,
+        action_text: "Edit",
+        onAction: () => openAutomationCenter(),
+      }),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Couldn't turn on the automation. Please try again.")),
+  });
+  function offerStatusMove(item_id: number, column_id: string, value: BoardItemValue) {
+    const item = findItemInTree(bulk_items_ref.current, item_id);
+    if (!item) return;
+    status_move_suggestion.offer({ id: item_id, group_id: String(item.group_id), is_subitem: item.parent_id !== null }, column_id, value);
+  }
 
   // Hide/Pin columns come from the board toolbar (`toolbar.hidden_column_ids`/
   // `pinned_column_ids`) — hidden columns are dropped and pinned ones moved
@@ -6208,6 +6250,16 @@ const TableBoardBody: React.FC<TableBoardBodyProps> = ({
         onOpenItem={handleOpenAutomationItem}
         onOpenAutomations={active_view_type === "table" ? () => openAutomationCenter() : undefined}
       />
+
+      {status_move_suggestion.suggestion && (
+        <StatusMoveSuggestionCard
+          suggestion={status_move_suggestion.suggestion}
+          is_saving={status_move_suggestion.is_saving}
+          onTurnOn={(include_others) => void status_move_suggestion.turnOn(include_others)}
+          onDismiss={status_move_suggestion.dismiss}
+          onTimeout={status_move_suggestion.close}
+        />
+      )}
 
       {/* A Doc tab shows the board's discussion as its inline Comments panel instead. */}
       {!(active_view_type === "doc" && active_doc_view) && <BoardDiscussionDrawer drawer={discussion_drawer} />}

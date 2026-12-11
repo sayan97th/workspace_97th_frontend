@@ -1,0 +1,286 @@
+@use "sass:list";
+@use "sass:map";
+@use "../../../ui/toast/toast-kit" as *;
+@use "../../../../styles/responsive/breakpoints" as *;
+
+/*
+ * "Move to Done automatically?" card, offered after a status change when a group carries the
+ * label's name (see StatusMoveSuggestionCard.tsx). Same family as the "Automation ran" cards
+ * (shared toast kit), centered at the bottom so it never stacks over them (left) or the app
+ * toasts (right). The flow row draws the rule itself: status pill, wait, destination group.
+ */
+
+.status-move-suggestion {
+  @include toast-tokens;
+  @include toast-stack(left, bottom);
+
+  left: 50%;
+  z-index: 1090;
+  transform: translateX(-50%);
+
+  @include phone {
+    right: $phone-gutter;
+    left: $phone-gutter;
+    bottom: max(#{$phone-gutter}, calc(env(safe-area-inset-bottom) + 8px));
+    width: auto;
+    max-width: none;
+    transform: none;
+
+    body:has(.mobile-bottom-nav) & {
+      bottom: calc(#{$mobile-nav-height} + env(safe-area-inset-bottom, 0px) + #{$phone-gutter});
+    }
+  }
+}
+
+.status-move-suggestion__card {
+  @include toast-card;
+  @include toast-accent(list.nth(map.get($toast-variants, "info"), 1), list.nth(map.get($toast-variants, "info"), 2));
+
+  &.is-saving {
+    cursor: progress;
+  }
+}
+
+.status-move-suggestion__badge {
+  @include toast-badge;
+  @include toast-badge-pulse(status-move-suggestion-pulse);
+}
+
+.status-move-suggestion__body {
+  flex: 1;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.status-move-suggestion__eyebrow {
+  @include toast-eyebrow;
+
+  > span:first-child {
+    color: var(--toast-accent-text);
+  }
+
+  > span:last-child {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.status-move-suggestion__dot {
+  @include toast-dot;
+}
+
+// Long group names wrap to a second line instead of cutting "automatically" off.
+.status-move-suggestion__title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+// ── The rule, drawn: [Done] → 3s → ▍Done ──
+.status-move-suggestion__flow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--toast-hover);
+
+  &--compact {
+    margin-top: 0;
+    padding: 0;
+    background: transparent;
+    gap: 4px;
+  }
+}
+
+.status-move-suggestion__status {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .status-move-suggestion__flow--compact & {
+    padding: 1px 7px;
+    font-size: 11px;
+    line-height: 14px;
+  }
+}
+
+.status-move-suggestion__wait {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--toast-text-faint);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  svg:first-child {
+    color: var(--toast-accent-text);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    svg:first-child {
+      animation: status-move-suggestion-nudge 1.4s ease-in-out infinite;
+    }
+  }
+}
+
+.status-move-suggestion__group {
+  --group-color: var(--toast-accent);
+
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 8px 2px 7px;
+  border-left: 3px solid var(--group-color);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--group-color) 12%, var(--toast-surface));
+  color: color-mix(in srgb, var(--group-color) 78%, var(--toast-text));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .status-move-suggestion__flow--compact & {
+    padding: 0 6px 0 5px;
+    border-left-width: 2px;
+    font-size: 11px;
+    line-height: 16px;
+  }
+}
+
+.status-move-suggestion__others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 8px;
+  padding-left: 2px;
+}
+
+.status-move-suggestion__more {
+  color: var(--toast-text-faint);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.status-move-suggestion__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 12px 0 0 -2px;
+}
+
+.status-move-suggestion__action {
+  @include toast-action;
+
+  &--primary {
+    @include toast-action-primary;
+  }
+
+  @include touch {
+    height: 34px;
+  }
+}
+
+.status-move-suggestion__spin {
+  animation: status-move-suggestion-spin 900ms linear infinite;
+}
+
+.status-move-suggestion__close {
+  @include toast-close;
+
+  @include touch {
+    width: 32px;
+    height: 32px;
+    margin: -8px -6px 0 0;
+  }
+}
+
+.status-move-suggestion__progress {
+  @include toast-progress(status-move-suggestion-countdown);
+}
+
+.status-move-suggestion__card:hover .status-move-suggestion__progress,
+.status-move-suggestion__card:focus-within .status-move-suggestion__progress {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status-move-suggestion__card {
+    animation: status-move-suggestion-enter 300ms $toast-ease-spring;
+  }
+}
+
+@keyframes status-move-suggestion-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes status-move-suggestion-countdown {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes status-move-suggestion-pulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.9);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes status-move-suggestion-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  50% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes status-move-suggestion-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
