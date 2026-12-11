@@ -1,13 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { findScrollRoot } from "../scrollRoot";
-
-/**
- * How far outside the visible area a block of rows stays mounted. Wide enough that normal
- * scrolling, keyboard moves and drag auto scroll always land on real rows.
- */
-const WINDOW_MARGIN = "2000px 0px";
+import { observeRowWindow, watchHiddenBlock } from "../rowWindow";
 
 interface RowWindowChunkProps {
   /** Rows in this block, used to tell whether a remembered height still fits it. */
@@ -19,6 +13,9 @@ interface RowWindowChunkProps {
   /** Renders the rows. Only called while the block is mounted, so a far away block costs nothing. */
   renderRows: () => ReactNode;
 }
+
+/** The grid line under each row. */
+const GRID_BORDER_PX = 1;
 
 type HiddenBlock = { height: number; row_count: number; row_height_px: number };
 
@@ -39,22 +36,21 @@ export default function RowWindowChunk({ row_count, row_height_px, is_pinned, re
 
   useEffect(() => {
     const node = ref.current;
-    if (!node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setHidden(null);
-          return;
-        }
-        const height = Math.round(entry.boundingClientRect.height);
-        if (height <= 0) return;
-        setHidden((current) => current ?? { height, row_count: row_count_ref.current, row_height_px: row_height_ref.current });
-      },
-      { root: findScrollRoot(node), rootMargin: WINDOW_MARGIN }
+    if (!node) return;
+    return observeRowWindow(
+      node,
+      () => setHidden(null),
+      (height) => setHidden((current) => current ?? { height, row_count: row_count_ref.current, row_height_px: row_height_ref.current })
     );
-    observer.observe(node);
-    return () => observer.disconnect();
   }, []);
+
+  // Safety net while set aside: comes back as soon as it scrolls near, even if the observer missed it.
+  const is_set_aside = hidden !== null;
+  useEffect(() => {
+    const node = ref.current;
+    if (!is_set_aside || !node) return;
+    return watchHiddenBlock(node, () => setHidden(null));
+  }, [is_set_aside]);
 
   const is_hidden = hidden !== null && !is_pinned;
   // Rows added, removed or resized while away: the remembered height no longer fits, estimate it.
@@ -62,7 +58,7 @@ export default function RowWindowChunk({ row_count, row_height_px, is_pinned, re
     ? 0
     : hidden.row_count === row_count && hidden.row_height_px === row_height_px
       ? hidden.height
-      : row_count * row_height_px;
+      : row_count * (row_height_px + GRID_BORDER_PX);
 
   return (
     <div ref={ref} className="board-row-window" data-row-window-hidden={is_hidden || undefined} style={is_hidden ? { height: spacer_height } : undefined}>

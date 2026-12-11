@@ -21,6 +21,7 @@ import TreeBar from "../rows/TreeBar";
 import GroupHeaderBar from "./GroupHeaderBar";
 import GroupColumnHeaderRow from "./GroupColumnHeaderRow";
 import RowWindowChunk from "./RowWindowChunk";
+import { observeRowWindow, watchHiddenBlock } from "../rowWindow";
 import { liveRowMatcher } from "../rows/rowMemo";
 import type { BoardTableItem } from "../types";
 import { COLLAPSED_GROUP_GAP, EXPANDED_GROUP_GAP } from "../constants";
@@ -55,7 +56,6 @@ const RENDER_CHUNK_SIZE = 50;
  * The first few tables render right away, the rest start as boxes until they come near.
  */
 const INITIAL_MOUNTED_GROUPS = 4;
-const GROUP_WINDOW_MARGIN = "2000px 0px";
 /** Add item row plus summary row, for a table whose height was never measured. */
 const GROUP_FOOTER_ESTIMATE_PX = 73;
 /** The grid line under each row and around the column header. */
@@ -131,23 +131,25 @@ export default function GroupSection({
   );
   useEffect(() => {
     const node = section_ref.current;
-    if (!node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setFarBody(null);
-          return;
-        }
+    if (!node) return;
+    return observeRowWindow(
+      node,
+      () => setFarBody(null),
+      () => {
         const body = body_ref.current;
         const height = body ? Math.round(body.getBoundingClientRect().height) : 0;
         if (height <= 0) return;
         setFarBody((current) => current ?? { height, row_count: shown_row_count_ref.current });
-      },
-      { root: findScrollRoot(node), rootMargin: GROUP_WINDOW_MARGIN }
+      }
     );
-    observer.observe(node);
-    return () => observer.disconnect();
   }, []);
+  // Safety net while the body is set aside: comes back as soon as the table scrolls near, even if the observer missed it.
+  const is_far = far_body !== null;
+  useEffect(() => {
+    const node = section_ref.current;
+    if (!is_far || !node) return;
+    return watchHiddenBlock(node, () => setFarBody(null));
+  }, [is_far]);
   useEffect(() => {
     // Loaded rows can go stale (a dashboard's search or filter changed what the table shows):
     // a table that turns back to "not loaded" asks again.
